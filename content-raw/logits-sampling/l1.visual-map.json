@@ -1,0 +1,42 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：输入“我今天想喝”依次经过 Tokenizer、Embedding、Transformer、LM Head 得到 Logits，再经 Softmax 和采样输出“咖啡”"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：咖啡、茶、水的 Logits 为正且依次变短，牛奶为零，汽车为负的横向条形图"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：4096 维隐藏向量 h 乘以 50000 × 4096 的 LM Head 矩阵，得到 50000 个 Logits"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：Logits 3、2、1、0、-2 经 Softmax 变成 64.11%、23.59%、8.68%、3.19%、0.43%，总和 100%"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：按五个候选词的概率分布随机采样，带“采样一次”和“重置”按钮及各词计数"
+  },
+  "6": {
+    "file": "l1-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Temperature 滑块和 0.1 到 3.0 预设按钮，当前 1.00 时显示原始概率分布"
+  },
+  "7": {
+    "file": "l1-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：贪心解码只选概率最高的咖啡 (64.1%)，茶、水、牛奶、汽车全部打叉"
+  },
+  "8": {
+    "file": "l1-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Top-K 标签页 K=2 时只保留咖啡和茶，重新归一化为 73.1% 和 26.9%"
+  },
+  "9": {
+    "file": "l1-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：五轮迭代逐个生成咖啡、逗号、然后、去、工作，拼成“我今天想喝咖啡，然后去工作”"
+  },
+  "10": {
+    "file": "l1-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：Logits、Softmax、Temperature/Top-K/Top-P、Sampling、自回归生成五个步骤的要点清单"
+  }
+}

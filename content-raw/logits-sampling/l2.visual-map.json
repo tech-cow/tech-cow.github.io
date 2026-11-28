@@ -1,0 +1,86 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：[1, 8] token 经 12 层 Transformer 和 LM Head 得 [1, 1, 50257] logits，采样出 407 (' not')"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：提示词切成 8 个 token，各自的 ID 与位置 pos 0 到 7，组成 shape [1, 8] 的 idx"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：8 行 768 维隐藏状态矩阵，高亮最后一行 h[0, -1, :] 作为 last hidden state"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：1×768 隐藏状态乘 768×50257 的 Wᵀ，每一列点积得到一个 logit"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：token 407 (' not') 手动点积与 LM Head 输出均为 -94.6812，误差 4.6×10⁻⁵"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：Token Embedding 与 LM Head 共用同一个 50257×768 权重 W"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：8 个位置输出 z0 到 z7，前 7 个对应已知的下一个 token，只有 z7 预测新 token"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：视频对 8 行都算 LM Head 再丢弃前 7 行，nanoGPT 先取最后一行只算一次"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：温度 1.0 下 Top 10 候选的 logit 与概率，' not' 16.47% 最高，合计 68.07%"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：切换 τ = 0.5/1.0/1.5 看 Top 5 概率与熵，τ = 1.0 时熵 4.1255"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：τ 为 0.5、1.0、1.5 时熵分别为 1.6399、4.1255、8.1510 nats"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：k = 5 截断后 5 个候选重新归一化，' not' 从 16.47% 升到 28.90%"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：Top 5 保留 56.99% 原始概率质量，Top 50 保留 80.61%"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：点选 Top-5 候选，torch.gather 把位置索引 2 换成词表 ID 314 (' I')"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：视频先 softmax 再 top-k 和 gather，nanoGPT 先 -inf 屏蔽再 softmax，分布相同"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Greedy 总选 ' not' (28.90%)，点按钮按 Top-5 概率随机采样并计数"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：每步追加一个生成 token，idx.shape 从 [1, 8] 增长到 [1, 12]"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：Greedy 续写 not a programming language，种子 1337 采样续写 not an object"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：两条路径先都生成 ' not'，第 2 步分叉为 a programming language 与 an object."
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的示意图：Hidden State 到 LM Head、Temperature、Top-k、采样、拼接的 8 步流程及 shape"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：可展开的 7 道核心知识检查题，如为何推理只需最后一个位置的 logits"
+  }
+}

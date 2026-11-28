@@ -1,0 +1,70 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：上方是论文的采样目标，下方并排对比 nanoGPT 与 vLLM V1 的采样流水线"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：[1, T, 768] 的 hidden states 只取最后一行过 lm_head，得到 [1,1,V] logits"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：打包批次按 logits_indices = [3, 6, 8] 取三个请求的末位，再过 lm_head"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：温度滑块为 1.0 时 logits [4, 3, 2, 1, 0] 的概率条，最大 63.6%"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：同一批次四行 logits 各配温度 0.0、0.5、1.2、1.0，对应跳过、×2、÷1.2、跳过的原地更新"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Top-p 设为 0.90，尖锐分布只保留 A、B 两个 token，平坦分布五个全保留"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：Top-p 0.9 的升序累计实现，E、D、C 累计 8% 被设为负无穷，保留 B、A 共 92%"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：四个 token 的 logit 加 Gumbel 噪声后 argmax 选中 B，附理论与实测频率"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：左为 softmax 加 multinomial 需要概率张量，右为 Gumbel-max 生成噪声加到 logits 后直接取最大值"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：全局 RNG 下两种调度方案，加入请求 C 后请求 A 的第二次抽样从 R3 变为 R4"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：seed 42、位置 128、token ID 502 经 Murmur3 哈希变为 Gumbel 噪声"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：Truncate、Softmax、Sample 三个 kernel 各自往返 HBM，对比单个融合 kernel"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：融合采样器资格检查，符合走 FlashInfer / XPU，否则先掩码再 Gumbel-max"
+  },
+  "14": {
+    "file": "l3-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：raw logits 依次经 processors、温度、min-p、top-k / top-p 到 Gumbel-max"
+  },
+  "15": {
+    "file": "l3-visual-15.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：温度 0.5、top-p 0.9 时，先温度后截断保留 2 个候选，先截断后温度保留 3 个"
+  },
+  "16": {
+    "file": "l3-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：从 Logits & Sampling 延伸到自回归解码、连续批处理、GPU 显存带宽、推测解码四个后续主题"
+  },
+  "17": {
+    "file": "l3-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：五道单选题的 Frontier 知识检查，含 gather、Gumbel-max、种子噪声"
+  }
+}

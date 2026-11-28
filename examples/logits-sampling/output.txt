@@ -1,0 +1,96 @@
+Logits and sampling in GPT-2 small (nanoGPT GPT, pinned Hugging Face weights)
+
+Prompt: "Hello, I'm a language model,"
+Tokens (GPT-2 tokenizer), T = 8:
+   0  id 15496  'Hello'
+   1  id    11  ','
+   2  id   314  ' I'
+   3  id  1101  "'m"
+   4  id   257  ' a'
+   5  id  3303  ' language'
+   6  id  2746  ' model'
+   7  id    11  ','
+
+Shapes (B = batch, T = tokens, C = n_embd, V = vocab_size):
+  token ids                      idx.shape      = [1, 8]          (B, T)
+  ln_f output, last layer        h.shape        = [1, 8, 768]     (B, T, C)
+  lm_head.weight (tied to wte)   W.shape        = [50257, 768]    (V, C)
+  lm_head(h), every position     logits.shape   = [1, 8, 50257]   (B, T, V)
+  nanoGPT forward, no targets    logits.shape   = [1, 1, 50257]   (B, 1, V)
+  last position only             z.shape        = [50257]         (V,)
+  lm_head.weight is transformer.wte.weight: True
+  max abs difference, lm_head(h)[:, -1] vs nanoGPT forward: 1.8e-04
+  (float32 rounding: one matmul over T rows vs one over 1 row; |logits| reach 122)
+
+Why only the last position: row t of the logits scores the token at position t + 1.
+  pos  token            top-1 guess for next     actual next
+    0  'Hello'          ','                      ','
+    1  ','              ' I'                     ' I'
+    2  ' I'             "'m"                     "'m"
+    3  "'m"             ' sorry'                 ' a'
+    4  ' a'             ' little'                ' language'
+    5  ' language'      ' expert'                ' model'
+    6  ' model'         'er'                     ','
+    7  ','              ' not'                   (unknown: this is the one we sample)
+  Rows 0 to 6 predict tokens the prompt already contains; only row 7 is new.
+
+A logit is a dot product: z[407] = h[-1] . wte[407]
+  h[-1] . wte[407] = -94.6812, z[407] = -94.6812, abs difference 4.6e-05
+
+softmax(z), top 10 of 50257 tokens:
+  rank     id  token          logit    prob
+     1    407  ' not'       -94.6812  0.1647
+     2    290  ' and'       -94.7665  0.1512
+     3    314  ' I'         -95.1060  0.1077
+     4    523  ' so'        -95.4805  0.0740
+     5    475  ' but'       -95.5044  0.0723
+     6    257  ' a'         -95.7917  0.0542
+     7    345  ' you'       -96.7619  0.0206
+     8    543  ' which'     -96.9149  0.0176
+     9    340  ' it'        -97.3784  0.0111
+    10    616  ' my'        -97.8051  0.0072
+  top 10 mass = 0.6807, sum over all 50257 = 1.0000, entropy = 4.1255 nats
+
+Temperature: softmax(z / temperature), the same 5 tokens:
+  token          T=0.5    T=1.0    T=1.5
+  ' not'        0.3536   0.1647   0.0364
+  ' and'        0.2982   0.1512   0.0344
+  ' I'          0.1512   0.1077   0.0274
+  ' so'         0.0715   0.0740   0.0214
+  ' but'        0.0682   0.0723   0.0210
+  top 5 mass   0.9426   0.5699   0.1405
+  entropy      1.6399   4.1255   8.1510
+  order of the top 5 unchanged: T=0.5 True, T=1.0 True, T=1.5 True
+  Lower temperature sharpens the distribution, higher flattens it; the ranking never changes.
+
+Top-k: keep the k largest logits, set the rest to -inf, softmax again (k = 5):
+  token        before   after
+  ' not'       0.1647   0.2890
+  ' and'       0.1512   0.2653
+  ' I'         0.1077   0.1889
+  ' so'        0.0740   0.1299
+  ' but'       0.0723   0.1269
+  tokens with nonzero probability: 50257 before, 5 after
+  after = before / 0.5699 (the mass the 5 kept tokens had)
+  With k = 50: 50 tokens kept, they held 0.8061 of the original mass.
+
+Generation, 8 new tokens, one forward per token on the whole sequence (no KV cache):
+  greedy: argmax at every step
+  sampled: temperature 1.0, top-k 50, torch.Generator(cpu) seeded with 1337
+  prob = probability of the chosen token in the distribution it was drawn from
+  (greedy: full softmax; sampled: after temperature and top-k 50, renormalized)
+  step  input T  logits.shape     greedy (prob)            sampled (prob)
+     1        8  [1, 1, 50257]    ' not' (0.1647)          ' not' (0.2043)
+     2        9  [1, 1, 50257]    ' a' (0.7159)            ' an' (0.1036)
+     3       10  [1, 1, 50257]    ' programming' (0.0861)  ' object' (0.1523)
+     4       11  [1, 1, 50257]    ' language' (0.5870)     '.' (0.1081)
+     5       12  [1, 1, 50257]    '.' (0.5883)             '\n\n' (0.0087)
+     6       13  [1, 1, 50257]    ' I' (0.2447)            '\n' (0.9997)
+     7       14  [1, 1, 50257]    "'m" (0.3248)            '"' (0.0335)
+     8       15  [1, 1, 50257]    ' a' (0.2050)            'Well' (0.0329)
+  greedy:  "Hello, I'm a language model, not a programming language. I'm a"
+  sampled: 'Hello, I\'m a language model, not an object.\n\n\n"Well'
+  Greedy is the same on every run by construction; the sampled text depends on the seed.
+  The input grows by one token per step, but each forward still keeps only the last row.
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e
