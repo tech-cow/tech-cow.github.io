@@ -36,7 +36,8 @@ Tokens (GPT-2 tokenizer), T = 10:
   ReLU cuts every negative input to 0; GELU lets small negatives through, smallest about -0.17.
 
 3. Residual stream through the 12 blocks (L2 norm of a token's 768-dim vector):
-  'rest' = mean over tokens 1 to 9; 'attn' and 'mlp' = mean norm of the update each adds
+  'rest' = mean ||x|| over tokens 1 to 9; 'attn update' and 'mlp update' = mean norm
+  of what each sublayer adds, over the same tokens 1 to 9 (token 0 excluded)
   layer  ||x|| token 0  ||x|| rest  attn update  mlp update
       0          10.13        5.19        30.66       32.87
       1         132.81       56.66        10.30       10.92
@@ -51,7 +52,8 @@ Tokens (GPT-2 tokenizer), T = 10:
      10        3111.45      168.05        19.14       96.78
      11        3112.50      253.19       201.54      112.34
     out         379.51      463.29   (after block 11, before ln_f)
-  Each block only adds to x; nothing overwrites it. Token 0 grows far larger than the rest.
+  Each block only adds to x; nothing overwrites it. Token 0 grows far larger than the rest
+  through block 11, and the update added by block 11 brings it back down.
   Check, hand-written loop + ln_f + lm_head vs GPT.forward logits, max abs difference: 0.000e+00
 
 4. ln_1 of block 0, per token (mean and variance over the 768 features, biased variance):

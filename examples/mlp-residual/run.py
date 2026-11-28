@@ -24,7 +24,6 @@ import contextlib
 import importlib.util
 import io
 import json
-import math
 import os
 import sys
 from pathlib import Path
@@ -201,7 +200,7 @@ def main():
         n_final = x[0].norm(dim=-1)
         final_tok0 = n_final[0].item()
         final_rest = n_final[1:].mean().item()
-        # GPT.forward applies lm_head to the last position only (model.py line 193); do the same,
+        # GPT.forward applies lm_head to the last position only (model.py line 190); do the same,
         # so both sides run the same matmul shapes.
         logits_manual = model.lm_head(model.transformer.ln_f(x)[:, [-1], :])
         logits_model, _ = model(idx)
@@ -274,12 +273,14 @@ def main():
     out("  ReLU cuts every negative input to 0; GELU lets small negatives through, smallest about -0.17.")
     out("")
     out("3. Residual stream through the 12 blocks (L2 norm of a token's 768-dim vector):")
-    out("  'rest' = mean over tokens 1 to 9; 'attn' and 'mlp' = mean norm of the update each adds")
+    out(f"  'rest' = mean ||x|| over tokens 1 to {T - 1}; 'attn update' and 'mlp update' = mean norm")
+    out(f"  of what each sublayer adds, over the same tokens 1 to {T - 1} (token 0 excluded)")
     out(f"  {'layer':>5} {'||x|| token 0':>14} {'||x|| rest':>11} {'attn update':>12} {'mlp update':>11}")
     for r in rows:
         out(f"  {r['layer']:>5d} {r['tok0']:>14.2f} {r['rest']:>11.2f} {r['attn']:>12.2f} {r['mlp']:>11.2f}")
     out(f"  {'out':>5} {final_tok0:>14.2f} {final_rest:>11.2f}   (after block 11, before ln_f)")
-    out("  Each block only adds to x; nothing overwrites it. Token 0 grows far larger than the rest.")
+    out("  Each block only adds to x; nothing overwrites it. Token 0 grows far larger than the rest")
+    out("  through block 11, and the update added by block 11 brings it back down.")
     out(f"  Check, hand-written loop + ln_f + lm_head vs GPT.forward logits, max abs difference: "
         f"{max_diff_logits:.3e}")
     out("")

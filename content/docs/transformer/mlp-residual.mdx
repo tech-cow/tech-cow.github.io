@@ -2203,7 +2203,7 @@ vLLM 的 Merged Projection、SiluAndMul、Fused Add RMSNorm、Tensor Parallelism
     "解释 residual 连接 x = x + f(x) 为什么让深层网络更容易训练 (从反向传播里加法怎么分配梯度说起)，以及为什么 residual stream 的形状从第一层到最后一层都是 [B, T, 768]。",
     "解释 LayerNorm 在哪一维上求均值和方差、和 BatchNorm 有什么不同；为什么 GPT-2 第 0 层 ln_1 归一化那一步的方差约等于 1，而 ln_1 的最终输出方差只有 0.005 到 0.015。",
   ]}
-  transfer="Tensor Parallelism 把 MLP 的 c_fc 按列切、c_proj 按行切到 p 张卡上。为什么中间的激活函数可以在每张卡上本地算，整个 MLP 只需要一次 all-reduce？如果反过来让 c_fc 按行切，会多出什么通信？(提示：联系 vLLM 的 MergedColumnParallelLinear 和 RowParallelLinear)"
+  transfer="Tensor Parallelism 把 MLP 的 c_fc 按列切、c_proj 按行切到 p 张卡上 (按 Y = XW 的写法：c_fc 切的是 3072 维的输出，c_proj 切的是 3072 维的输入，和 vLLM 的 ColumnParallelLinear、RowParallelLinear 一致)。为什么中间的激活函数可以在每张卡上本地算，整个 MLP 只需要一次 all-reduce？如果反过来让 c_fc 按行切，会多出什么通信？(提示：联系 vLLM 的 MergedColumnParallelLinear 和 RowParallelLinear)"
 />
 
-**实验**：运行 `uv run python examples/mlp-residual/run.py`，把 `SENTENCE` 换成你自己的一句话 (句子里要保留 ` cat` 这个词，或者同时把 `PROBE_TOKEN` 改成句子里的另一个词，否则脚本找不到它会报错)，看第 3 部分里 token 0 那一列是否仍然远大于其余 token 的平均范数 (rest 那一列)；再在第 3 部分的循环里把 `n_in` (每个 token 进入这一层时的范数) 整行打印出来，找出每层范数最大的位置，并结合 residual stream 只做加法这一点，解释这个差别是怎样一层一层累加出来的。
+**实验**：运行 `uv run python examples/mlp-residual/run.py`，把 `SENTENCE` 换成你自己的一句英文句子 (脚本按 ASCII 写输出文件，中文句子会报错；句子里要保留 ` cat` 这个词，或者同时把 `PROBE_TOKEN` 改成句子里的另一个词，否则脚本找不到它会报错)，看第 3 部分里 token 0 那一列是否仍然远大于其余 token 的平均范数 (rest 那一列)；再在第 3 部分的循环里把 `n_in` (每个 token 进入这一层时的范数) 整行打印出来，找出每层范数最大的位置，并结合 residual stream 只做加法这一点，解释这个差别是怎样一层一层累加出来的。
