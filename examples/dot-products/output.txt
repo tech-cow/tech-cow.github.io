@@ -1,0 +1,85 @@
+Dot products: two arrows, then GPT-2 small (nanoGPT, explicit attention path)
+
+1. Two vectors in 2D: v = (4, 1), w = (2, -1)
+  multiply pairs and add:           4*2 + 1*(-1) = 7.0000
+  lengths:                          |v| = sqrt(17) = 4.1231, |w| = sqrt(5) = 2.2361
+  angle between them (from atan2):  theta = 40.60 degrees, cos(theta) = 0.7593
+  |v| * |w| * cos(theta)          = 7.0000
+  projection of w onto v:           signed length |w| cos(theta) = 1.6977, vector = (1.6471, 0.4118)
+  (length of w's projection) * |v| = 7.0000
+  (length of v's projection) * |w| = 7.0000   (same number, either order)
+  sign of v . x for three choices of x:
+    v . w  = (2, -1)   =   7.0   positive: roughly the same direction
+    v . p  = (-1, 4)   =   0.0   zero: perpendicular
+    v . o  = (-3, -2)  = -14.0   negative: roughly opposite directions
+
+Sentence: 'The cat sat on the mat because it was tired'
+Tokens (GPT-2 tokenizer), T = 10:
+   0  id   464  'The'
+   1  id  3797  ' cat'
+   2  id  3332  ' sat'
+   3  id   319  ' on'
+   4  id   262  ' the'
+   5  id  2603  ' mat'
+   6  id   780  ' because'
+   7  id   340  ' it'
+   8  id   373  ' was'
+   9  id 10032  ' tired'
+
+2. Attention scores are dot products (layer 0, head 0)
+  x = ln_1(wte(idx) + wpe(pos))   x.shape = [1, 10, 768]   (B, T, C)
+  q, k for head 0                 q0.shape = [10, 64], k0.shape = [10, 64]   (T, hs)
+  scores = q0 @ k0.T              scores.shape = [10, 10]   (T, T)
+  one pair by hand: q[7 ' it'] . k[1 ' cat'] = sum of 64 products = -11.3908
+    same entry of q0 @ k0.T                          = -11.3908
+    |q| = 5.2592, |k| = 10.0133, cos = -0.2163, |q| |k| cos = -11.3908
+  all 100 pairs by hand vs q0 @ k0.T: max abs difference = 3.8e-06
+  Raw scores q0 @ k0.T (rows = query token, columns = key token, before scaling and mask):
+                    0       1       2       3       4       5       6       7       8       9
+ 0 'The'        -0.90   -9.16  -12.46  -20.32  -18.70   -8.18  -12.12  -16.50  -19.03   -9.38
+ 1 ' cat'        8.28    1.33  -10.13   -9.55   -9.28  -14.49   -4.56  -12.98  -26.40  -13.63
+ 2 ' sat'        9.92   -4.07    4.06   -7.28   -5.38  -13.29    2.76   -3.79    2.93    0.38
+ 3 ' on'        -2.39   -9.54   -4.97  -21.84  -16.80   -7.02  -11.45  -15.43  -14.61   -6.64
+ 4 ' the'       -6.36  -13.97  -10.25  -27.09  -25.17  -10.23  -16.83  -20.78  -19.12  -10.38
+ 5 ' mat'        7.02   -2.56   -8.94   -2.02   -0.21    6.55    3.13   -1.05   -5.24   -6.53
+ 6 ' because'   -6.92  -14.57  -11.97  -22.56  -16.09  -11.74   -9.26  -10.51   -8.44  -14.08
+ 7 ' it'        -7.14  -11.39  -10.91  -25.07  -23.78   -6.07  -17.78  -20.81  -17.90   -7.70
+ 8 ' was'       -3.94  -16.61   -1.56  -24.14  -23.13  -13.82  -12.47  -14.40   -1.20  -15.73
+ 9 ' tired'      1.61   -6.64   -0.59   -9.11   -7.17  -10.65   -7.12   -8.74   -8.20   -1.04
+  softmax(mask(scores / sqrt(64))) vs the module's own attention matrix: max abs difference = 0.0e+00
+  Row 7 ' it' after scaling, mask and softmax (the attention weights):
+    0.2481 0.1458 0.1549 0.0264 0.0310 0.2833 0.0656 0.0449 0.0000 0.0000
+
+3. Cosine similarity of token embeddings (rows of wte, 768 numbers each)
+  cos(a, b) = (a . b) / (|a| |b|): the dot product with both lengths divided out
+                ' cat'    ' dog' ' kitten'    ' car'  ' truck' ' banana'    |e|
+  ' cat'        1.0000    0.5498    0.5012    0.3815    0.2688    0.2872  3.2578
+  ' dog'        0.5498    1.0000    0.4772    0.4180    0.3343    0.2658  3.2137
+  ' kitten'     0.5012    0.4772    1.0000    0.2852    0.3048    0.3263  3.9990
+  ' car'        0.3815    0.4180    0.2852    1.0000    0.5395    0.2524  3.0273
+  ' truck'      0.2688    0.3343    0.3048    0.5395    1.0000    0.3077  3.3024
+  ' banana'     0.2872    0.2658    0.3263    0.2524    0.3077    1.0000  3.6582
+  formula vs torch.nn.functional.cosine_similarity: max abs difference = 1.2e-07
+  Nearest to ' cat' among all 50257 embeddings by cosine (itself excluded):
+    ' Cat'         0.7066
+    ' cats'        0.6934
+    'Cat'          0.6424
+    'cat'          0.6032
+    ' dog'         0.5498
+
+4. Logits are dot products with every token embedding
+  lm_head.weight is wte.weight (same tensor): True
+  h = ln_f(last block output)     h.shape = [10, 768]   (T, C)
+  logits = h @ wte.T              logits.shape = [10, 50257]   (T, V)
+  last position vs the model's own lm_head output: max abs difference = 1.8e-04
+  position 4 ' the' vs running the prefix 'The cat sat on the' alone: max abs difference = 1.8e-04
+  Only differences between logits matter: softmax gives the same probabilities if a constant is added.
+  Top 5 next tokens after 'The cat sat on the':
+    1  ' floor'   logit -80.6629   prob 0.0764
+    2  ' bed'     logit -80.8197   prob 0.0653
+    3  ' couch'   logit -81.0074   prob 0.0541
+    4  ' ground'  logit -81.0444   prob 0.0521
+    5  ' edge'    logit -81.1324   prob 0.0478
+  top 1 by hand: h[4] . wte[4314] = sum of 768 products = -80.6629
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e

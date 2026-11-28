@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "lesson_id": "dot-products",
+  "segments": [
+    {
+      "name": "l1",
+      "raw": "l1.md",
+      "target": "content/docs/linear-algebra/dot-products.mdx",
+      "base_level": 3,
+      "visual_map": "l1.visual-map.json"
+    },
+    {
+      "name": "l2",
+      "raw": "l2.md",
+      "target": "content/docs/linear-algebra/dot-products.mdx",
+      "base_level": 3,
+      "visual_map": "l2.visual-map.json"
+    }
+  ]
+}
