@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1100" width="920" height="1100" role="img" aria-label="Vectors with 2 numbers and with 768 numbers. Top: in 2D, (1, 2) plus (3, -1) tip to tail gives (4, 1), and 2 times (3, 1) gives (6, 2). Bottom: in GPT-2 small, token ids idx [1, 10] are looked up in wte [50257, 768] to give tok_emb [1, 10, 768]; positions [10] are looked up in wpe [1024, 768] to give pos_emb [10, 768]; their sum is x [1, 10, 768]. For the token cat at position 1, wte[3797] has norm 3.2578, wpe[1] has norm 5.1922 and their sum has norm 6.0581. One token vector is 768 x 4 = 3,072 bytes in float32.">
+  <rect id="ls-bg" x="0" y="0" width="920" height="1100" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e8590c"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none">
+
+    
+    <text x="30" y="48" font-size="26" font-weight="700">2 numbers: arrows in the plane</text>
+
+    <g stroke="#1f2937" stroke-opacity="0.35" stroke-width="1.5">
+      <path d="M40 270H430"/>
+      <path d="M90 330V70"/>
+      <path d="M150 264V276M210 264V276M270 264V276M330 264V276M390 264V276"/>
+      <path d="M84 210H96M84 150H96M84 90H96M84 330H96"/>
+    </g>
+    <g font-size="16" fill-opacity="0.6" text-anchor="middle">
+      <text x="150" y="296">1</text>
+      <text x="210" y="296">2</text>
+      <text x="270" y="296">3</text>
+      <text x="330" y="296">4</text>
+      <text x="390" y="296">5</text>
+      <text x="74" y="215">1</text>
+      <text x="74" y="155">2</text>
+      <text x="74" y="95">3</text>
+    </g>
+    <g stroke-width="3" fill="none">
+      <path d="M90 270L148 154" stroke="#1f2937" marker-end="url(#arrow)"/>
+      <path d="M150 150L328 209" stroke="#1f2937" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+      <path d="M90 270L326 211" stroke="#e8590c" stroke-width="3.5" marker-end="url(#arrow-accent)"/>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18">
+      <text x="98" y="140">(1, 2)</text>
+      <text x="240" y="160">(3, -1)</text>
+      <text x="338" y="226" fill="#e8590c" font-weight="700">(4, 1)</text>
+    </g>
+
+    <g font-size="20">
+      <text x="470" y="100">Addition, tip to tail:</text>
+      <text x="470" y="210">Scaling by a number:</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22">
+      <text x="470" y="140">(1, 2) + (3, -1) = <tspan fill="#e8590c" font-weight="700">(4, 1)</tspan></text>
+      <text x="470" y="170" font-size="17" fill-opacity="0.7">add matching components</text>
+      <text x="470" y="250">2 * (3, 1) = (6, 2)</text>
+      <text x="470" y="280" font-size="17" fill-opacity="0.7">length 3.1623 becomes 6.3246</text>
+    </g>
+
+    <path d="M30 360H890" stroke="#1f2937" stroke-opacity="0.2" stroke-width="2"/>
+
+    
+    <text x="30" y="408" font-size="26" font-weight="700">768 numbers: GPT-2 small, T = 10 tokens</text>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="50" y="440" width="380" height="84" rx="12"/>
+      <rect x="490" y="440" width="380" height="84" rx="12"/>
+      <rect x="50" y="610" width="380" height="84" rx="12"/>
+      <rect x="490" y="610" width="380" height="84" rx="12"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="3" fill="#e8590c" fill-opacity="0.12">
+      <rect x="170" y="790" width="580" height="84" rx="12"/>
+    </g>
+
+    <g font-size="24" font-weight="700" text-anchor="middle">
+      <text x="240" y="474">idx (token ids)</text>
+      <text x="680" y="474">pos = 0 .. 9</text>
+      <text x="240" y="644">tok_emb = wte(idx)</text>
+      <text x="680" y="644">pos_emb = wpe(pos)</text>
+      <text x="460" y="824">x = tok_emb + pos_emb</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" text-anchor="middle">
+      <text x="240" y="508">[1, 10]</text>
+      <text x="680" y="508">[10]</text>
+      <text x="240" y="678">[1, 10, 768]</text>
+      <text x="680" y="678">[10, 768]</text>
+      <text x="460" y="858">[1, 10, 768]</text>
+    </g>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M240 524V606" marker-end="url(#arrow)"/>
+      <path d="M680 524V606" marker-end="url(#arrow)"/>
+      <path d="M240 694V736H680V694"/>
+      <path d="M460 736V786" marker-end="url(#arrow)"/>
+    </g>
+    <g font-size="18" text-anchor="start">
+      <text x="252" y="560">pick row id from</text>
+      <text x="252" y="584" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">wte [50257, 768]</text>
+      <text x="692" y="560">pick row t from</text>
+      <text x="692" y="584" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">wpe [1024, 768]</text>
+      <text x="472" y="768">add component by component</text>
+    </g>
+
+    
+    <text x="30" y="932" font-size="20">One row of each, ' cat' (id 3797) at position 1:</text>
+    <g stroke="#1f2937" stroke-width="2" fill="#1f2937" fill-opacity="0.06">
+      <rect x="30" y="952" width="240" height="70" rx="10"/>
+      <rect x="330" y="952" width="240" height="70" rx="10"/>
+    </g>
+    <rect x="630" y="952" width="260" height="70" rx="10" stroke="#e8590c" stroke-width="2.5" fill="#e8590c" fill-opacity="0.12"/>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">
+      <text x="150" y="980" font-size="19">wte[3797]  [768]</text>
+      <text x="150" y="1008" font-size="17" fill-opacity="0.75">norm 3.2578</text>
+      <text x="450" y="980" font-size="19">wpe[1]  [768]</text>
+      <text x="450" y="1008" font-size="17" fill-opacity="0.75">norm 5.1922</text>
+      <text x="760" y="980" font-size="19">x[0, 1]  [768]</text>
+      <text x="760" y="1008" font-size="17" fill-opacity="0.75">norm 6.0581</text>
+      <text x="300" y="996" font-size="30">+</text>
+      <text x="600" y="996" font-size="30">=</text>
+    </g>
+    <text x="30" y="1052" font-size="18">Each vector is 768 x 4 bytes = 3,072 bytes in float32.</text>
+
+    <text x="460" y="1084" font-size="15" text-anchor="middle" fill-opacity="0.7">Agent-drawn. Shapes and numbers from a real run of run.py (GPT-2 small, "The cat sat on the mat because it was tired").</text>
+  </g>
+</svg>
