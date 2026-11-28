@@ -1,18 +1,22 @@
 {
   "1": {
     "file": "l1-visual-1.png",
-    "alt": "ChatGPT 生成的示意图：A (m × n) 乘 B (n × p) 得到 C (m × p)，中间的维度必须相同"
+    "alt": "ChatGPT 生成的交互图 (截图)：矩阵乘法的行乘列规则，(AB) 的第 1 行第 1 列等于 2×5 + 1×1 + 3×3 = 20"
   },
   "2": {
     "file": "l1-visual-2.png",
-    "alt": "ChatGPT 生成的示意图：矩阵乘向量：每个输出都是输入按权重的线性组合"
+    "alt": "ChatGPT 生成的示意图：A (m × n) 乘 B (n × p) 得到 C (m × p)，中间的维度必须相同"
   },
   "3": {
     "file": "l1-visual-3.png",
-    "alt": "ChatGPT 生成的示意图：线性变换把原始空间变成变换后的空间"
+    "alt": "ChatGPT 生成的示意图：矩阵乘向量：每个输出都是输入按权重的线性组合"
   },
   "4": {
     "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：线性变换把原始空间变成变换后的空间"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
     "alt": "ChatGPT 生成的示意图：attention 里 Q 乘 Kᵀ 得到 N × N 的相关度矩阵 S"
   }
 }
