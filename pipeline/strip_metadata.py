@@ -11,8 +11,11 @@ What is removed:
         Whitelist: IHDR PLTE IDAT IEND tRNS cHRM gAMA iCCP sBIT sRGB pHYs
         bKGD hIST sPLT cICP mDCv cLLi acTL fcTL fdAT. Unknown critical
         chunks are kept so the image never breaks.
-  JPEG  APP1 to APP15 and COM segments. APP0 (JFIF) and everything from
-        SOS onward are copied byte for byte.
+  JPEG  APP1 to APP15 and COM segments, except the APP2 ICC profile and the
+        APP14 Adobe color-transform segment (needed to render colors). APP0
+        (JFIF) and the scan data up to EOI are copied byte for byte; anything
+        after EOI (embedded second images, motion-photo trailers, their EXIF)
+        is dropped.
   WebP  EXIF and XMP chunks; the VP8X flags for EXIF (0x08) and XMP (0x04)
         are cleared and the RIFF size is recomputed.
   SVG   <metadata> elements, XML comments, sodipodi:* and inkscape:*
@@ -96,6 +99,13 @@ def _strip_png(data: bytes) -> bytes:
 
 # JPEG
 
+def _keep_jpeg_app(marker: int, payload: bytes) -> bool:
+    """Color data needed to render, not metadata: ICC profile and Adobe transform flag."""
+    return (marker == 0xE2 and payload.startswith(b"ICC_PROFILE\x00")) or (
+        marker == 0xEE and payload.startswith(b"Adobe")
+    )
+
+
 def _strip_jpeg(data: bytes) -> bytes:
     if not data.startswith(b"\xff\xd8"):
         raise MalformedImage("missing JPEG SOI marker")
@@ -125,10 +135,15 @@ def _strip_jpeg(data: bytes) -> bytes:
             raise MalformedImage("bad JPEG segment length")
         segment = bytes((0xFF, marker)) + data[pos:pos + length]
         pos += length
-        if marker == 0xDA:  # SOS: entropy coded data follows, copy verbatim
+        if marker == 0xDA:  # SOS: entropy coded data follows, copy verbatim up to EOI
             out.append(segment)
-            out.append(data[pos:])
+            # In scan data 0xFF is always followed by 0x00 or a marker, so the first FF D9 is EOI.
+            eoi = data.find(b"\xff\xd9", pos)
+            out.append(data[pos:] if eoi < 0 else data[pos:eoi + 2])
             return b"".join(out)
+        if _keep_jpeg_app(marker, segment[4:]):
+            out.append(segment)
+            continue
         if 0xE1 <= marker <= 0xEF or marker == 0xFE:
             continue
         out.append(segment)

@@ -43,6 +43,7 @@ __version__ = "1.0.0"
 
 VIDEO_FORMAT = "bv*[height<=720]+ba/b[height<=720]"
 WEBP_QUALITY = 85
+UNFINISHED_RE = re.compile(r"^video\.(?:f\d+|temp)\.|\.part-Frag\d*$|\.part$")
 PARTIAL_SUFFIXES = (".part", ".ytdl", ".temp", ".tmp")
 
 EXIT_OK = 0
@@ -103,7 +104,9 @@ def find_video(lesson_dir: Path) -> Path | None:
     if not lesson_dir.is_dir():
         return None
     for path in sorted(lesson_dir.glob("video.*")):
-        if path.is_file() and not path.name.endswith(PARTIAL_SUFFIXES):
+        # Interrupted downloads leave per-format pieces (video.f140.m4a), fragments
+        # (video.mp4.part-Frag3) and temp merges (video.temp.mp4); none is the video.
+        if path.is_file() and not path.name.endswith(PARTIAL_SUFFIXES) and not UNFINISHED_RE.search(path.name):
             return path
     return None
 

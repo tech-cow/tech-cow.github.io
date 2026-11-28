@@ -32,11 +32,12 @@ Tests never touch the network; subprocess calls are mocked. Fixtures under `test
 Turns a raw ChatGPT markdown answer into an MDX fragment. The words are never changed; only these format conversions happen:
 
 - `\( .. \)` becomes `$..$`; `\[ .. \]` and `$$ .. $$` become a display block with `$$` on lines of their own (text before or after the block on the same line moves to its own line). Existing `$..$` formulas are kept; a bare `$` that is not a delimiter (currency such as `$5` or `$10 美元`) becomes `\$`.
-- Outside code and math, `{`, `}` and every `<` are backslash escaped (MDX reads `<div>`, but also `<=`, `<3`, `<<` or a trailing `<`, as the start of JSX; `\<` always renders as `<`). Empty `\[\]` / `$$$$` and a `\(..\)` holding a `$` stay literal. HTML comments are removed (a comment never spans a blank line). `<https://..>` becomes `[https://..](https://..)`. Indented code blocks become fenced blocks, and an unclosed fence is closed at the end of the fragment so the end marker stays outside the code. `\[0\]`-style escaped brackets in the middle of a sentence stay literal.
+- Outside code and math, `{`, `}` and every `<` are backslash escaped (MDX reads `<div>`, but also `<=`, `<3`, `<<` or a trailing `<`, as the start of JSX; `\<` always renders as `<`). Empty `\[\]` / `$$$$` and a `\(..\)` holding a `$` stay literal.
+- In GFM table rows, a `|` inside a code span becomes `\|` and inside math becomes `\vert ` (GFM would otherwise split the cell), and display math stays inline so the row is not broken. HTML comments are removed (a comment never spans a blank line). `<https://..>` becomes `[https://..](https://..)`. Indented code blocks become fenced blocks, and an unclosed fence is closed at the end of the fragment so the end marker stays outside the code. `\[0\]`-style escaped brackets in the middle of a sentence stay literal.
 - `--base-level N` puts the highest heading of the answer at level N; deeper headings keep their relative depth, capped at `######`.
 - Images listed in `--image-map` (original URL or ChatGPT file id to a local file name of letters, digits, `.`, `_` or `-`) are rewritten to `/lessons/<lesson-id>/<file>`. Every other image is removed and the count goes to stderr.
 - A line that starts with `import` or `export` would be parsed as ESM by MDX, so its first letter is written as a character reference (`&#105;mport`). This renders identically.
-- ChatGPT "visual answer" widgets (a JSX-like DSL MDX cannot render) are replaced, whole, by a screenshot of the rendered widget. A visual block starts at a column-0 line `<card` or `<box` (followed by a space or `>`), includes the column-0 `{@body ...}` lines right before it, and ends at the matching column-0 `</card>` or `</box>` line; nested `<box>`, `<row>`, `<svg>`, `{#each}` and `{/each}` inside do not end it. Blocks inside code are ignored. `--visual-map` maps the 1-based block number to `{"file": "chatgpt-visual-1.png", "alt": "..."}`; block k becomes `![alt](/lessons/<lesson-id>/<file>)` on its own line with one blank line on each side. A block without a map entry stops the import with exit 1 instead of being dropped.
+- ChatGPT "visual answer" widgets (a JSX-like DSL MDX cannot render) are replaced, whole, by a screenshot of the rendered widget. A visual block starts at a column-0 line `<card` or `<box` (followed by a space or `>`), includes the column-0 `{@body ...}` lines right before it, and ends at the matching column-0 `</card>` or `</box>` line; nested `<box>`, `<row>`, `<svg>`, `{#each}` and `{/each}` inside do not end it. Blocks inside code are ignored. `--visual-map` maps the 1-based block number to `{"file": "chatgpt-visual-1.png", "alt": "..."}`; block k becomes `![alt](/lessons/<lesson-id>/<file>)` on its own line with one blank line on each side. A block without a map entry, or a map entry without a block (the numbering would no longer line up), stops the import with exit 1.
 
 Running the conversion on its own output gives the same output (tested), with known exceptions for unusual input: `\(..\)` holding only CJK text, a lone `#` right before display math, and fences inside display math. `--check` always converts from the raw file, so these never cause a false mismatch. Setext headings (`Title` over `===`) are not shifted.
 
@@ -77,7 +78,7 @@ Manifest format, `content-raw/<lesson-id>/manifest.json`:
 }
 ```
 
-`raw` and path-valued `image_map` / `visual_map` are relative to the manifest; `target` is relative to the repo root; either map may also be an inline object. Prefer ChatGPT file ids (`file-...`) as image map keys: signed download URLs carry tokens and should not be committed. On a mismatch `--check` prints the lesson, segment and the first differing line in the MDX file. Exit codes: 0 ok, 1 mismatch, missing marker or a visual block without a map entry, 2 usage or input error.
+`raw` and path-valued `image_map` / `visual_map` are relative to the manifest; `target` is relative to the repo root; either map may also be an inline object. Prefer ChatGPT file ids (`file-...`) as image map keys: signed download URLs carry tokens and should not be committed. On a mismatch `--check` prints the lesson, segment and the first differing line in the MDX file; a segment whose markers appear more than once in a page also fails. Exit codes: 0 ok, 1 mismatch, missing marker or a visual block without a map entry, 2 usage or input error.
 
 ## check_overlap.py
 
@@ -87,7 +88,7 @@ Flags runs of 20 or more consecutive English words that a generated text shares 
 pipeline/check_overlap.py <repo>/content-raw/<lesson-id>/l1.md --transcript $LS_PRIVATE_DIR/<lesson-id>/transcript.json
 ```
 
-Raw subtitle files (`.vtt`, `.json3`, `.srt`) are rejected because their timestamps would hide overlaps. Exit codes: 0 clean, 1 overlap found, 2 input error. A hit does not change the text: the lesson is regenerated in a new conversation and the redo is counted with `lesson_state.py bump <lesson-id> <layer> overlap`.
+Raw subtitle files (`.vtt`, `.json3`, `.srt`) are rejected because their timestamps would hide overlaps; `[mm:ss]` stamps in plain text (the `fetch_transcript.py --from/--to` output) are stripped, and a transcript with fewer words than the threshold is an input error. Exit codes: 0 clean, 1 overlap found, 2 input error. A hit does not change the text: the lesson is regenerated in a new conversation and the redo is counted with `lesson_state.py bump <lesson-id> <layer> overlap`.
 
 ## fetch_transcript.py
 
@@ -114,7 +115,7 @@ Exit codes: 0 ok, 1 input error, 2 usage, 3 yt-dlp failed, 4 ffmpeg or cwebp fai
 
 ## strip_metadata.py
 
-Removes metadata from images. PNG keeps only rendering chunks (IHDR, PLTE, IDAT, IEND, tRNS, color and animation chunks) and drops tEXt, zTXt, iTXt, eXIf, tIME and other ancillary chunks. JPEG drops APP1 to APP15 and COM and keeps APP0 (JFIF). WebP drops EXIF and XMP chunks and fixes the VP8X flags and RIFF size. SVG drops `<metadata>`, comments and `sodipodi:` / `inkscape:` elements and attributes. Rewrites in place (atomic, permissions kept) unless `-o` is given.
+Removes metadata from images. PNG keeps only rendering chunks (IHDR, PLTE, IDAT, IEND, tRNS, color and animation chunks) and drops tEXt, zTXt, iTXt, eXIf, tIME and other ancillary chunks. JPEG drops APP1 to APP15 and COM, keeps APP0 (JFIF), the APP2 ICC profile and the APP14 Adobe segment (color data needed to render), and drops everything after EOI (embedded second images and their EXIF). WebP drops EXIF and XMP chunks and fixes the VP8X flags and RIFF size. SVG drops `<metadata>`, comments and `sodipodi:` / `inkscape:` elements and attributes. Rewrites in place (atomic, permissions kept) unless `-o` is given.
 
 ```sh
 pipeline/strip_metadata.py <repo>/public/lessons/<lesson-id>/figure.png
@@ -125,7 +126,7 @@ Exit codes: 0 ok, 1 I/O error, 2 usage or unsupported format, 3 malformed image.
 
 ## compare_printout.py
 
-Compares two structured printouts (`output.json`) record by record. `shape`, `int`, `ints` and `strings` must match exactly; `floats` (a list or a nested list such as a 10 x 10 attention matrix, whose shape must match first) and `float` (a single number) are rounded to the record's `decimals` and compared with `--atol` (default 1e-4). The top-level `meta` object is ignored. Every difference is printed.
+Compares two structured printouts (`output.json`) record by record. `shape`, `int`, `ints` (a list or a nested list such as `[[58, 64], [139, 154]]`, whose shape must match, compared element by element) and `strings` must match exactly; `floats` (a list or a nested list such as a 10 x 10 attention matrix, whose shape must match first) and `float` (a single number) are rounded to the record's `decimals` and compared with `--atol` (default 1e-4). The top-level `meta` object is ignored. Every difference is printed.
 
 ```sh
 git show HEAD:examples/<lesson-id>/output.json > /tmp/expected.json

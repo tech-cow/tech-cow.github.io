@@ -74,6 +74,45 @@ class MathTest(unittest.TestCase):
         self.assertEqual(conv("$$$$"), r"\$\$\$\$")
         self.assertEqual(conv(r"\(\$5 + \$3\)"), r"\(\$5 + \$3\)")
 
+    def test_table_rows_protect_pipes(self):
+        src = "| term | meaning |\n|---|---|\n| `X | None` | \\( p(x_t | x_{<t}) \\) |\n| P | $P(A|B)$ and \\[ a | b \\] |\n\nafter | pipe `a|b`"
+        self.assertEqual(
+            conv(src),
+            "| term | meaning |\n|---|---|\n| `X \\| None` | $p(x_t \\vert  x_{<t})$ |\n| P | $P(A\\vert B)$ and $a \\vert  b$ |\n\nafter | pipe `a|b`",
+        )
+        self.assertEqual(conv(conv(src)), conv(src))
+
+    def test_adjacent_inline_formulas_merge(self):
+        for src, once in [(r"\(a\)\(b\)", "$a b$"), (r"\(a\)$x$ and", "$a x$ and"), (r"$x$\(a\)", "$x a$")]:
+            self.assertEqual(conv(src), once, src)
+            self.assertEqual(conv(once), once, src)
+
+    def test_dollar_closer_matches_remark_math(self):
+        # remark-math has no escapes inside $..$: a "\\$" would close the formula, so this stays text
+        self.assertEqual(conv(r"Total $\$5 \cdot n_{i}$"), r"Total \$\$5 \cdot n_\{i\}\$")
+        self.assertEqual(conv("$x {y}$$"), r"\$x \{y\}\$\$")
+
+    def test_line_start_markers_guarded_after_split(self):
+        for src, once in [
+            (r"Then \[ \sum_i p_i \] > 0 holds", "Then\n$$\n\\sum_i p_i\n$$\n\\> 0 holds"),
+            (r"\[ x \] - 1 is the bound", "$$\nx\n$$\n\\- 1 is the bound"),
+            ("![f](https://img.example.org/f.png) > see", " \\> see"),
+        ]:
+            self.assertEqual(conv(src), once, src)
+            self.assertEqual(conv(once), once, src)
+
+    def test_heading_with_only_display_math(self):
+        self.assertEqual(conv("### \\[\nW_{q} x\n\\]", base_level=3), "###\n$$\nW_{q} x\n$$")
+
+    def test_nested_self_closing_without_space(self):
+        r = ic.convert("<box>\n<box/>\n</box>\nafter", lesson_id="demo", visual_map={"1": {"file": "a.png"}})
+        self.assertEqual(r.body, "![](/lessons/demo/a.png)\n\nafter")
+
+    def test_duplicate_markers_fail_check(self):
+        page = ic.wrap("l1", "a") + "\n\n" + ic.wrap("l1", "edited by hand")
+        with self.assertRaises(ic.DuplicateMarkers):
+            ic.extract_marked(page, "l1")
+
     def test_alt_trailing_backslash(self):
         r = ic.convert("<card>\n</card>", lesson_id="demo", visual_map={"1": {"file": "v.png", "alt": "q\\"}})
         self.assertEqual(r.body, r"![q\\](/lessons/demo/v.png)")
@@ -562,12 +601,12 @@ class CliTest(unittest.TestCase):
         self.manifest.write_text(json.dumps(manifest), encoding="utf-8")
         self.assertEqual(self.run_main(["--check", "--all"])[0], 0)
 
-    def test_unused_visual_map_entry_warns(self):
+    def test_unused_visual_map_entry_is_error(self):
         raw = self.repo / "content-raw" / "self-attention" / "l1.md"
         vm = raw.parent / "visuals.json"
         vm.write_text(json.dumps({"3": {"file": "x.png"}}), encoding="utf-8")
         code, _, err = self.run_main([str(raw), "--lesson-id", "self-attention", "--segment", "l1", "--visual-map", str(vm), "--no-sidecar"])
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 1)  # positional numbering: extra entries mean screenshots would land in the wrong place
         self.assertIn("visual map entries 3 match no visual block", err)
 
     def test_check_rejects_bad_manifest_values(self):

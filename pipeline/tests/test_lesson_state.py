@@ -100,6 +100,13 @@ class LessonStateTest(unittest.TestCase):
         (self.state_dir / "vectors.json").write_text("{oops")
         self.assertEqual(self.run_cmd("show", "vectors")[0], 2)
 
+    def test_wrong_field_types_are_usage_errors(self):
+        self.state_dir.mkdir(parents=True)
+        (self.state_dir / "vectors.json").write_text('{"attempts": []}')
+        self.assertEqual(self.run_cmd("bump", "vectors", "L1", "overlap")[0], 2)
+        (self.state_dir / "vectors.json").write_text('{"conversation_urls": null}')
+        self.assertEqual(self.run_cmd("set", "vectors", "conversation_url", "https://chatgpt.example/c/1")[0], 2)
+
     def test_atomic_write_leaves_no_temp_files(self):
         self.run_cmd("bump", "self-attention", "L2", "reviewer-fail")
         self.run_cmd("set", "self-attention", "phase", "L3")

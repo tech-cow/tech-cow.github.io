@@ -101,6 +101,14 @@ def load(lesson_id: str) -> dict:
         if not isinstance(data, dict):
             raise UsageError(f"corrupt state file for {lesson_id}: not an object")
         state.update(data)
+        attempts, urls = state.get("attempts"), state.get("conversation_urls")
+        if not isinstance(attempts, dict) or not all(
+            isinstance(v, dict) and isinstance(v.get("count", 0), int) and isinstance(v.get("reasons", []), list)
+            for v in attempts.values()
+        ):
+            raise UsageError(f"corrupt state file for {lesson_id}: attempts must map layers to objects")
+        if not isinstance(urls, list):
+            raise UsageError(f"corrupt state file for {lesson_id}: conversation_urls must be a list")
     return state
 
 

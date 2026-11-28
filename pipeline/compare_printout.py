@@ -14,7 +14,9 @@ A printout file looks like:
 
 Rules:
   * Records are matched by name. A missing, extra or retyped record is a difference.
-  * shape, int, ints (list of integers) and strings must match exactly.
+  * shape, int, ints and strings must match exactly. ints may be a list or a
+    nested list (for example [[58, 64], [139, 154]]); its shape must match and
+    every element is compared, each difference printed with its index.
   * floats (a list, or a nested list such as a 10 x 10 attention matrix) and
     float (a single number) are rounded to the record's "decimals" and then
     compared element by element with an absolute tolerance (--atol, default
@@ -72,10 +74,12 @@ def load(path: str) -> dict[str, dict]:
                 raise InputError(f"{path}: {rec['type']} record {rec['name']!r} needs a non-negative int \"decimals\"")
         if rec["type"] in ("int",) and not _is_int(rec["value"]):
             raise InputError(f"{path}: int record {rec['name']!r} needs an integer value")
-        if rec["type"] in ("ints", "shape") and not (
+        if rec["type"] == "shape" and not (
             isinstance(rec["value"], list) and all(_is_int(v) for v in rec["value"])
         ):
-            raise InputError(f"{path}: {rec['type']} record {rec['name']!r} needs a list of integers")
+            raise InputError(f"{path}: shape record {rec['name']!r} needs a list of integers")
+        if rec["type"] == "ints" and not (isinstance(rec["value"], list) and _all_ints(rec["value"])):
+            raise InputError(f"{path}: ints record {rec['name']!r} needs a (nested) list of integers")
         if rec["type"] == "float" and not _is_number(rec["value"]):
             raise InputError(f"{path}: float record {rec['name']!r} needs a single number")
         if rec["name"] in out:
@@ -90,6 +94,20 @@ def _is_number(x) -> bool:
 
 def _is_int(x) -> bool:
     return isinstance(x, int) and not isinstance(x, bool)
+
+
+def _all_ints(value) -> bool:
+    """True for an integer or a (nested) list whose leaves are all integers."""
+    return all(_all_ints(v) for v in value) if isinstance(value, list) else _is_int(value)
+
+
+def _compare_ints(name, exp, act, index, diffs):
+    """Element-wise exact comparison for (nested) integer lists of the same shape."""
+    if isinstance(exp, list) and isinstance(act, list):
+        for i, (e, a) in enumerate(zip(exp, act)):
+            _compare_ints(name, e, a, f"{index}[{i}]", diffs)
+    elif exp != act:
+        diffs.append(f"{name}{index}: expected {exp}, actual {act}")
 
 
 def nested_shape(value):
@@ -150,6 +168,12 @@ def compare(expected: dict[str, dict], actual: dict[str, dict], atol: float = 1e
             _compare_floats(name, exp["value"], act["value"], exp["decimals"], atol, "", diffs)
         elif exp["type"] == "float":
             _compare_floats(name, exp["value"], act["value"], exp["decimals"], atol, "", diffs)
+        elif exp["type"] == "ints":
+            es, as_ = nested_shape(exp["value"]), nested_shape(act["value"])
+            if es is None or as_ is None or es != as_:
+                diffs.append(f"{name}: shape differs: expected {es or 'ragged'}, actual {as_ or 'ragged'}")
+                continue
+            _compare_ints(name, exp["value"], act["value"], "", diffs)
         elif exp["value"] != act["value"] or type(exp["value"]) is not type(act["value"]):
             diffs.append(f"{name}: expected {json.dumps(exp['value'], ensure_ascii=False)}, actual {json.dumps(act['value'], ensure_ascii=False)}")
     for name in actual:

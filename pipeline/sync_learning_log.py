@@ -65,6 +65,10 @@ class DataError(Exception):
     pass
 
 
+class UnclosedFrontmatter(ValueError):
+    """An opening --- without a closing one (for example a sync conflict)."""
+
+
 class NoNotes(Exception):
     """The notes dir has no *.md files (wrong folder, notes not synced yet)."""
 
@@ -101,7 +105,7 @@ def _scalar(raw: str):
 
 def parse_frontmatter(text: str) -> dict | None:
     """Return the frontmatter mapping, or None if the text has no frontmatter."""
-    lines = text.splitlines()
+    lines = text.removeprefix("\ufeff").splitlines()
     if not lines or lines[0].strip() != "---":
         return None
     data: dict = {}
@@ -120,7 +124,7 @@ def parse_frontmatter(text: str) -> dict | None:
             data[m.group(1)] = _scalar(value)
         except ValueError:
             continue
-    return None  # no closing delimiter
+    raise UnclosedFrontmatter("frontmatter has no closing --- line")
 
 
 def to_date(value) -> str | None:
@@ -144,7 +148,11 @@ def collect(obsidian_dir: Path) -> list[dict]:
         # A wrong or not-yet-synced folder must not wipe the public log.
         raise NoNotes(f"no *.md notes in {obsidian_dir.name}; refusing to rewrite the log")
     for path in notes:
-        fm = parse_frontmatter(path.read_text(encoding="utf-8"))
+        try:
+            fm = parse_frontmatter(path.read_text(encoding="utf-8"))
+        except UnclosedFrontmatter as exc:
+            # Skipping it would silently drop a published entry.
+            raise DataError(f"{path.name}: {exc}") from exc
         if fm is None:
             continue
         status = fm.get("status")

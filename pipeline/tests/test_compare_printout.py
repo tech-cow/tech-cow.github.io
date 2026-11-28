@@ -133,6 +133,27 @@ class ExtraTypesTest(unittest.TestCase):
         self.assertIn("token_ids", diffs[0])
         self.assertEqual(len(compare_printout.compare(exp, {"token_ids": rec("token_ids", "ints", [15496, 995])})), 1)
 
+    def test_ints_2d_elementwise(self):
+        exp = {"m": rec("m", "ints", [[58, 64], [139, 154]])}
+        self.assertEqual(compare_printout.compare(exp, {"m": rec("m", "ints", [[58, 64], [139, 154]])}), [])
+        diffs = compare_printout.compare(exp, {"m": rec("m", "ints", [[58, 64], [139, 155]])})
+        self.assertEqual(diffs, ["m[1][1]: expected 154, actual 155"])
+        diffs = compare_printout.compare(exp, {"m": rec("m", "ints", [[58, 64, 0], [139, 154, 0]])})
+        self.assertEqual(diffs, ["m: shape differs: expected [2, 2], actual [2, 3]"])
+        diffs = compare_printout.compare(exp, {"m": rec("m", "ints", [58, 64, 139, 154])})
+        self.assertEqual(diffs, ["m: shape differs: expected [2, 2], actual [4]"])
+        diffs = compare_printout.compare(exp, {"m": rec("m", "ints", [[58, 64], [139]])})
+        self.assertEqual(diffs, ["m: shape differs: expected [2, 2], actual ragged"])
+
+    def test_ints_2d_via_cli_and_validation(self):
+        a = self.write("a.json", [rec("m", "ints", [[1, 2], [3, 4]])])
+        b = self.write("b.json", [rec("m", "ints", [[1, 2], [3, 5]])])
+        code, out, _ = run(a, b)
+        self.assertEqual(code, 1)
+        self.assertIn("m[1][1]: expected 4, actual 5", out)
+        bad = self.write("bad.json", [rec("m", "ints", [[1, 2.0]])])
+        self.assertEqual(run(bad, bad)[0], 2)
+
     def test_ints_rejects_floats_in_input(self):
         a = self.write("a.json", [rec("ids", "ints", [1, 2.0])])
         code, _, err = run(a, a)

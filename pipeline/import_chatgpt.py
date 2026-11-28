@@ -107,7 +107,8 @@ CJK_RE = re.compile(r"[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]")
 TEX_SIGNAL_RE = re.compile(r"[\\^_=+*/{}()|]")
 TEXT_MACRO_RE = re.compile(r"\\(?:text|mbox|mathrm|operatorname|textrm)\b")
 BLANK_LINE_RE = re.compile(r"\n[ \t]*\n")
-LITERAL_BRACKETS_RE = re.compile(r"[A-Za-z0-9_.,:;'-](?:[A-Za-z0-9_.,:;' -]{0,38}[A-Za-z0-9_.,:;'-])?")
+LINE_START_MARK_RE = re.compile(r"[ \t]*(>|[-+*](?=[ \t])|(?<=\d)[.)](?=[ \t]))")
+LITERAL_BRACKETS_RE = re.compile(r"[A-Za-z0-9_.,:;'+*/=-](?:[A-Za-z0-9_.,:;' +*/=-]{0,38}[A-Za-z0-9_.,:;'+*/=-])?")
 ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
@@ -117,6 +118,10 @@ VISUAL_BODY_RE = re.compile(r"^\{@body\b")
 
 class ImportError_(Exception):
     """Input problem that maps to exit code 2."""
+
+
+class DuplicateMarkers(Exception):
+    """A segment's begin or end marker appears more than once in the page."""
 
 
 class VisualError(Exception):
@@ -134,7 +139,7 @@ class Block:
 
 def _visual_end(lines: list[str], start: int, tag: str) -> int:
     """Index of the column-0 closing line that matches the opening tag at lines[start], or -1."""
-    open_re = re.compile(r"<" + tag + r"(?=[\s>]|$)")
+    open_re = re.compile(r"<" + tag + r"(?=[\s>/]|$)")
     self_close_re = re.compile(r"<" + tag + r"(?=[\s/])[^<>]*/>")
     close_re = re.compile(r"</" + tag + r"\s*>")
     lone_close_re = re.compile(r"^</" + tag + r"\s*>[ \t]*$")
@@ -306,7 +311,7 @@ def _find_dollar_close(s: str, start: int, double: bool) -> int:
     i = start
     while i < len(s):
         ch = s[i]
-        if ch == "\\":
+        if ch == "\\" and double:
             i += 2
             continue
         if double:
@@ -328,6 +333,8 @@ def _is_inline_formula(s: str, open_idx: int, close_idx: int) -> bool:
     content = s[open_idx + 1 : close_idx]
     if not content or content[0].isspace() or content[-1].isspace():
         return False
+    if content.endswith("\\") or s.startswith("$$", close_idx):
+        return False  # remark-math would close at a "\\$" or misread a "$$" run
     if content[0].isdigit() and close_idx + 1 < len(s) and s[close_idx + 1].isdigit():
         return False  # "between $5-$10": the second $ opens a number
     if CJK_RE.search(content) and not TEXT_MACRO_RE.search(content):
@@ -377,6 +384,30 @@ def _escape_plain(text: str, brackets: bool = False) -> str:
     return "".join(out)
 
 
+TABLE_DELIM_RE = re.compile(r"[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*")
+
+
+def _table_row_spans(text: str) -> list[tuple[int, int]]:
+    """Character spans of GFM table rows: header, delimiter row and body rows."""
+    lines = text.split("\n")
+    offsets, pos = [], 0
+    for line in lines:
+        offsets.append(pos)
+        pos += len(line) + 1
+    spans = []
+    k = 1
+    while k < len(lines):
+        if "|" in lines[k - 1] and "|" in lines[k] and TABLE_DELIM_RE.fullmatch(lines[k]):
+            end = k + 1
+            while end < len(lines) and lines[end].strip() and "|" in lines[end]:
+                end += 1
+            spans.extend((offsets[r], offsets[r] + len(lines[r])) for r in range(k - 1, end))
+            k = end + 1
+        else:
+            k += 1
+    return spans
+
+
 class _Scanner:
     def __init__(self, text: str, lesson_id: str | None, image_map: dict[str, str]):
         self.s = text
@@ -384,12 +415,37 @@ class _Scanner:
         self.image_map = image_map
         self.res = ScanResult()
         self.out: list[str] = []  # current text accumulator, flushed into res.parts
+        self.last_formula = False  # the last thing emitted was an inline formula
+        self.table_rows = _table_row_spans(text)
+
+    def in_table(self, pos: int) -> bool:
+        return any(a <= pos < b for a, b in self.table_rows)
+
+    def protect_pipes(self, pos: int, span: str, math: bool) -> str:
+        """GFM splits a table row on every unescaped "|", even inside code or math.
+        Code spans take "\\|" (rendered as "|"); math takes "\\vert " (same glyph)."""
+        if not self.in_table(pos):
+            return span
+        if math:
+            return re.sub(r"(?<!\\)\|", r"\\vert ", span)
+        return re.sub(r"(?<!\\)\|", r"\\|", span)
 
     # output helpers
     def emit(self, piece: str) -> None:
         self.out.append(piece)
+        self.last_formula = False
+
+    def emit_formula(self, content: str) -> None:
+        """Inline math. Two formulas back to back ("$a$$b$") are misread by
+        remark-math, so an adjacent one is merged: "$a b$" renders the same."""
+        if self.last_formula and self.out and self.out[-1].endswith("$"):
+            self.out[-1] = self.out[-1][:-1] + " " + content + "$"
+        else:
+            self.out.append("$" + content + "$")
+        self.last_formula = True
 
     def flush(self) -> None:
+        self.last_formula = False
         if self.out:
             self.res.parts.append("".join(self.out))
             self.out = []
@@ -402,10 +458,11 @@ class _Scanner:
                 tail.append(piece[nl + 1 :])
                 return "".join(reversed(tail))
             tail.append(piece)
-        # Continue into already flushed parts (headings are line starts, so stop there).
+        # Continue into already flushed parts; a heading marker is content on its line.
         for part in reversed(self.res.parts):
             if not isinstance(part, str):
-                break
+                tail.append("#" * part.level)
+                return "".join(reversed(tail))
             nl = part.rfind("\n")
             if nl >= 0:
                 tail.append(part[nl + 1 :])
@@ -455,6 +512,10 @@ class _Scanner:
         if not before and ESM_RE.match(self.s, j):
             self.emit("&#%d;" % ord(self.s[j]))
             return j + 1
+        m = LINE_START_MARK_RE.match(self.s, j)
+        if m:  # blockquote or list marker would swallow a character of the text
+            self.emit(self.s[j : m.start(1)] + "\\" + m.group(1))
+            return m.end(1)
         if re.match(r"[ \t]*(?:`{3}|~{3})", self.s[j:]):
             k = j + len(self.s[j:]) - len(self.s[j:].lstrip(" \t"))
             self.emit(self.s[j:k] + "\\" + self.s[k])  # a fence would open a code block here
@@ -467,6 +528,13 @@ class _Scanner:
             self.res.removed_images += 1
             return
         self.emit(f"![{_escape_plain(alt, brackets=True)}]({local})")
+
+    def emit_math_at(self, pos: int, inner: str, after: int) -> int:
+        """Display math, except inside a table row, where a line break would end the row."""
+        if self.in_table(pos):
+            self.emit("$" + self.protect_pipes(pos, " ".join(inner.split()), math=True) + "$")
+            return after
+        return self.emit_display(pos, inner, after)
 
     def is_literal_brackets(self, inner: str) -> bool:
         """``arr\\[0\\]`` or ``cite \\[1\\]``: escaped brackets inside a sentence, not display math."""
@@ -532,7 +600,7 @@ class _Scanner:
                 close = re.compile(r"(?<!`)" + ticks + r"(?!`)")
                 m = close.search(s, run_end)
                 if m and not BLANK_LINE_RE.search(s, run_end, m.start()):
-                    self.emit(s[i : m.end()])
+                    self.emit(self.protect_pipes(i, s[i : m.end()], math=False))
                     i = m.end()
                 else:
                     self.emit(ticks)
@@ -550,13 +618,13 @@ class _Scanner:
                     # An empty \(\) stays literal, and so does one holding "$" (remark-math has no
                     # escape for it inside $..$). Line breaks inside become spaces.
                     if inner and "$" not in inner:
-                        self.emit("$" + inner + "$")
+                        self.emit_formula(self.protect_pipes(i, inner, math=True))
                         i = close + 2
                         continue
                 elif nxt == "[":
                     close = _find_tex_close(s, i + 2, "]")
                     if close >= 0 and s[i + 2 : close].strip() and not self.is_literal_brackets(s[i + 2 : close]):
-                        i = self.emit_display(i, s[i + 2 : close], close + 2)
+                        i = self.emit_math_at(i, s[i + 2 : close], close + 2)
                         continue
                 if nxt in ASCII_PUNCT:
                     self.emit(s[i : i + 2])
@@ -570,14 +638,14 @@ class _Scanner:
                 if s.startswith("$$", i):
                     close = _find_dollar_close(s, i + 2, double=True)
                     if close >= 0 and s[i + 2 : close].strip():  # an empty $$$$ is not math
-                        i = self.emit_display(i, s[i + 2 : close], close + 2)
+                        i = self.emit_math_at(i, s[i + 2 : close], close + 2)
                     else:
                         self.emit("\\$\\$")
                         i += 2
                     continue
                 close = _find_dollar_close(s, i + 1, double=False)
                 if close >= 0 and _is_inline_formula(s, i, close):
-                    self.emit(s[i : close + 1])
+                    self.emit_formula(self.protect_pipes(i, s[i + 1 : close], math=True))
                     i = close + 1
                 else:
                     self.emit("\\$")
@@ -686,6 +754,11 @@ def convert(
             removed += res.removed_images
             pieces.append(res.parts)
 
+    unused = sorted(set(visual_map) - {str(k) for k in range(1, visuals + 1)}, key=int)
+    if unused:
+        # Numbering is positional; extra entries mean the screenshots no longer line up with the blocks.
+        raise VisualError(f"visual map entries {', '.join(unused)} match no visual block ({visuals} found)")
+
     levels = [p.level for blk in pieces if isinstance(blk, list) for p in blk if isinstance(p, Heading)]
     shift = (base_level - min(levels)) if levels else 0
 
@@ -734,6 +807,8 @@ def wrap(segment: str, body: str) -> str:
 def extract_marked(mdx: str, segment: str) -> tuple[str, int] | None:
     """Return (content between markers, 1-based line of first content line) or None."""
     b, e = begin_marker(segment) + "\n", "\n" + end_marker(segment)
+    if mdx.count(begin_marker(segment)) > 1 or mdx.count(end_marker(segment)) > 1:
+        raise DuplicateMarkers(segment)
     start = mdx.find(b)
     if start < 0:
         return None
@@ -916,7 +991,11 @@ def check_manifest(manifest_path: Path, root: Path) -> list[str]:
         except OSError:
             failures.append(f"lesson {lesson} segment {name}: target {seg['target']} not found")
             continue
-        found = extract_marked(mdx, name)
+        try:
+            found = extract_marked(mdx, name)
+        except DuplicateMarkers:
+            failures.append(f"lesson {lesson} segment {name}: markers appear more than once in {seg['target']}")
+            continue
         if found is None:
             failures.append(f"lesson {lesson} segment {name}: markers not found in {seg['target']}")
             continue
@@ -1010,9 +1089,6 @@ def _run_convert(args, root: Path) -> int:
         image_map=image_map,
         visual_map=visual_map,
     )
-    unused = sorted(set(visual_map) - {str(k) for k in range(1, conv.visual_blocks + 1)}, key=int)
-    if unused:
-        print(f"import_chatgpt: warning: visual map entries {', '.join(unused)} match no visual block", file=sys.stderr)
     fragment = wrap(args.segment, conv.body)
 
     if args.into:

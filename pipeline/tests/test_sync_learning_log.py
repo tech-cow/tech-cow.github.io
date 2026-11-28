@@ -49,7 +49,9 @@ class ParserTest(unittest.TestCase):
 
     def test_no_frontmatter(self):
         self.assertIsNone(sll.parse_frontmatter("# title\n"))
-        self.assertIsNone(sll.parse_frontmatter("---\na: 1\n"))  # never closed
+        with self.assertRaises(sll.UnclosedFrontmatter):  # never closed: must not be skipped silently
+            sll.parse_frontmatter("---\na: 1\n")
+        self.assertEqual(sll.parse_frontmatter("\ufeff---\nstatus: passed\n---\n"), {"status": "passed"})
 
     def test_to_date(self):
         self.assertEqual(sll.to_date("2026-12-01"), "2026-12-01")
@@ -135,6 +137,12 @@ class SyncTest(unittest.TestCase):
         self.assertIn("zz-private.md", err)
         self.assertNotIn("reflection", err)
         self.assertFalse(self.log.exists())
+
+    def test_unclosed_frontmatter_is_data_error(self):
+        (self.notes / "zz-conflict.md").write_text("---\nlesson_id: vectors\nstatus: passed\n", encoding="utf-8")
+        code, _, err = self.run_sync("--obsidian-dir", str(self.notes))
+        self.assertEqual(code, 1)
+        self.assertIn("zz-conflict.md", err)
 
     def test_empty_notes_dir_does_not_wipe_log(self):
         self.assertEqual(self.run_sync("--obsidian-dir", str(self.notes))[0], 0)

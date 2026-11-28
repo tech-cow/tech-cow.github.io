@@ -113,6 +113,24 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("error", err)
 
+    def test_stamped_window_text_still_detects_overlap(self):
+        words = TRANSCRIPT_TEXT.split()
+        stamped = "\n".join(f"[00:{i:02d}] " + " ".join(words[i * 6 : i * 6 + 6]) for i in range(6))
+        tr = self.dir / "window.txt"
+        tr.write_text(stamped, encoding="utf-8")
+        gen = self.dir / "gen.md"
+        gen.write_text(" ".join(words[0:30]), encoding="utf-8")
+        code, out, _ = self.run_main([str(gen), "--transcript", str(tr)])
+        self.assertEqual(code, 1)
+        self.assertIn("overlap of 30 words", out)
+
+    def test_empty_transcript_exit_2(self):
+        tr = self.dir / "empty.txt"
+        tr.write_text("", encoding="utf-8")
+        gen = self.dir / "gen.md"
+        gen.write_text("text", encoding="utf-8")
+        self.assertEqual(self.run_main([str(gen), "--transcript", str(tr)])[0], 2)
+
     def test_raw_subtitle_file_rejected(self):
         tr = self.dir / "subs.vtt"
         tr.write_text("WEBVTT\n\n00:00:00.000 --> 00:00:05.000\n" + TRANSCRIPT_TEXT, encoding="utf-8")

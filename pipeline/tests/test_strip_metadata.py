@@ -97,11 +97,25 @@ class JpegTests(unittest.TestCase):
         app13 = jpeg_segment(0xED, b"Photoshop 3.0\x00")
         app15 = jpeg_segment(0xEF, b"vendor")
         com = jpeg_segment(0xFE, b"made by Zhang Weiwei")
-        src = make_jpeg([exif, xmp, app2, app13, app15, com])
+        src = make_jpeg([exif, xmp, app13, app15, com])
         out = sm.strip_bytes(src, "jpeg")
         self.assertEqual(out, make_jpeg([]))
         self.assertNotIn(b"Zhang", out)
         self.assertIn(b"JFIF", out)
+
+    def test_keeps_icc_profile_and_adobe_segments(self):
+        icc = jpeg_segment(0xE2, b"ICC_PROFILE\x00\x01\x01data")
+        adobe = jpeg_segment(0xEE, b"Adobe\x00\x64\x00\x00\x00\x00\x02")
+        other_app2 = jpeg_segment(0xE2, b"MPF\x00secondary image index")
+        src = make_jpeg([icc, adobe, other_app2])
+        self.assertEqual(sm.strip_bytes(src, "jpeg"), make_jpeg([icc, adobe]))
+
+    def test_data_after_eoi_is_dropped(self):
+        clean = make_jpeg([])
+        trailer = b"\xff\xd8\xff\xe1\x00\x10Exif\x00\x00GPS Zhang"  # embedded second image with EXIF
+        out = sm.strip_bytes(clean + trailer, "jpeg")
+        self.assertEqual(out, clean)
+        self.assertNotIn(b"GPS", out)
 
     def test_scan_data_is_copied_verbatim(self):
         src = make_jpeg([])

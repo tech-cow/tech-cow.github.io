@@ -74,6 +74,7 @@ def tokenize(text: str) -> list[Token]:
     return tokens
 
 
+STAMP_RE = re.compile(r"^\[\d{1,2}(?::\d{2}){1,2}\][ \t]*", re.MULTILINE)
 RAW_SUBTITLE_SUFFIXES = {".vtt", ".json3", ".srt", ".srv3", ".ttml"}
 
 
@@ -92,7 +93,9 @@ def load_transcript(path: Path) -> str:
                 raise ValueError("each transcript segment needs a string 'text'")
             parts.append(seg["text"])
         return "\n".join(parts)
-    return raw
+    # Plain text from `fetch_transcript.py --from/--to` carries a [mm:ss] stamp per segment;
+    # the stamp digits would break every word run, so drop them.
+    return STAMP_RE.sub(" ", raw)
 
 
 def _line_col(text: str, offset: int) -> tuple[int, int]:
@@ -152,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         generated = args.generated.read_text(encoding="utf-8")
         transcript = load_transcript(args.transcript)
+        if len([t for t in tokenize(transcript) if t.word]) < args.min_words:
+            raise ValueError("transcript has fewer words than --min-words; wrong or empty file?")
         hits = find_overlaps(generated, transcript, args.min_words)
     except (OSError, ValueError) as exc:
         # Do not echo transcript content; the exception text only names the problem.

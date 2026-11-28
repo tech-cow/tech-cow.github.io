@@ -81,6 +81,15 @@ class HelperTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ef.parse_timestamp(bad)
 
+    def test_unfinished_download_is_not_reused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for name in ("video.f140.m4a", "video.f398.mp4", "video.temp.mp4", "video.mp4.part-Frag3", "video.mp4.part"):
+                (d / name).write_bytes(b"x")
+            self.assertIsNone(ef.find_video(d))
+            (d / "video.mp4").write_bytes(b"x")
+            self.assertEqual(ef.find_video(d), d / "video.mp4")
+
     def test_frame_name(self):
         self.assertEqual(ef.frame_name(3733.9), "frame-01h02m13s.webp")
         self.assertEqual(ef.frame_name(5), "frame-00h00m05s.webp")
