@@ -968,7 +968,7 @@ x equals the tok_emb + pos_emb
 inside nanoGPT's GPT.forward: True
 ```
 
-![ChatGPT 生成的示意图：GPT-2 输入流程：idx \[1, 10\] 分别经过 wte 和 wpe，相加得到 tok_emb + pos_emb \[1, 10, 768\] (hook 捕获并验证)，再经过 Dropout 和 12 个 Transformer Block](/lessons/vectors/l2-visual-11.png)
+![ChatGPT 生成的示意图：GPT-2 输入流程：idx \[1, 10\] 经过 wte、pos 经过 wpe，相加得到 tok_emb + pos_emb \[1, 10, 768\] (hook 捕获并验证)，再经过 Dropout 和 12 个 Transformer Block](/lessons/vectors/l2-visual-11.png)
 
 `model.eval()` 用于切换到评估模式，`torch.no_grad()` 用于关闭这段推理过程的梯度记录。
 

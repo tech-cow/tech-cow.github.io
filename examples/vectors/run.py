@@ -41,7 +41,7 @@ GPT2_MODEL = "gpt2"
 GPT2_REVISION = "607a30d783dfa663caf39e06633721c8d4cfcd7e"
 NANOGPT_COMMIT = "3adf61e154c3fe3fca428ad6bc3818b27a3b8291"
 SENTENCE = "The cat sat on the mat because it was tired"
-LOOKUP_TOKENS = ["The", " cat", " mat"]  # tokens whose vectors are printed
+LOOKUP_TOKENS = ["The", " cat", " mat"]  # tokens whose vectors are printed (skipped if not in SENTENCE)
 ADD_TOKEN = " cat"  # token used for wte + wpe, scaling and norms
 FIRST = 8  # how many of the 768 numbers to print
 DECIMALS = 4
@@ -253,7 +253,7 @@ def main():
 
     out(f"  Token vectors (rows of wte), first {FIRST} of 768 numbers:")
     with torch.no_grad():
-        for tok in LOOKUP_TOKENS:
+        for tok in [t for t in LOOKUP_TOKENS if t in tokens]:
             tid = ids[tokens.index(tok)]
             row = wte[tid]
             out(f"    wte[{tid:5d}] {tok!r:<{label_w}} shape {fmt_shape(shape(row))}  "
@@ -261,7 +261,7 @@ def main():
             rec(f"c.wte[{tid}].shape", "shape", shape(row))
             rec(f"c.wte[{tid}][:{FIRST}]", "floats", rnd(row[:FIRST]), DECIMALS)
 
-        tok_emb = model.transformer.wte(idx)  # model.py line 175
+        tok_emb = model.transformer.wte(idx)  # model.py line 177
         same_rows = all(torch.equal(tok_emb[0, i], wte[ids[i]]) for i in range(T))
         assert same_rows
     out(f"  wte(idx).shape = {fmt_shape(shape(tok_emb))}  (B, T, n_embd): the sentence is {T} vectors of 768")
@@ -279,9 +279,9 @@ def main():
     handle = model.transformer.drop.register_forward_hook(hook)
     with torch.no_grad():
         pos = torch.arange(0, T, dtype=torch.long, device=device)
-        pos_emb = model.transformer.wpe(pos)  # model.py line 176, (T, n_embd)
+        pos_emb = model.transformer.wpe(pos)  # model.py line 178, (T, n_embd)
         x = tok_emb + pos_emb  # broadcast over the batch dimension
-        model(idx)  # GPT.forward, model.py line 177: x = self.transformer.drop(tok_emb + pos_emb)
+        model(idx)  # GPT.forward, model.py line 179: x = self.transformer.drop(tok_emb + pos_emb)
     handle.remove()
     model_equal = bool(torch.equal(x, captured["x"]))
     assert model_equal

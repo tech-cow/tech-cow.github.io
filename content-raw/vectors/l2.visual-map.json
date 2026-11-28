@@ -41,7 +41,7 @@
   },
   "11": {
     "file": "l2-visual-11.png",
-    "alt": "ChatGPT 生成的示意图：GPT-2 输入流程：idx [1, 10] 分别经过 wte 和 wpe，相加得到 tok_emb + pos_emb [1, 10, 768] (hook 捕获并验证)，再经过 Dropout 和 12 个 Transformer Block"
+    "alt": "ChatGPT 生成的示意图：GPT-2 输入流程：idx [1, 10] 经过 wte、pos 经过 wpe，相加得到 tok_emb + pos_emb [1, 10, 768] (hook 捕获并验证)，再经过 Dropout 和 12 个 Transformer Block"
   },
   "12": {
     "file": "l2-visual-12.png",
