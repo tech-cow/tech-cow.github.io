@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 812" width="900" height="812" role="img" aria-label="Left: the video's 2x2 matrix M with columns (1, -2) and (3, 0) is where i-hat and j-hat land; v = (-1, 2) lands on -1 times (1, -2) plus 2 times (3, 0) = (5, 2). Right: GPT-2 small block 0 c_attn.weight has shape [2304, 768]; applied to basis vector e_0 it returns column 0, a 2304-number vector that splits into q, k and v of 768 each. Bottom: the linearity check f(a x + b y) minus (a f(x) + b f(y)) is 0 for M with integers x = (3, 1), y = (-2, 5), a = 2, b = -3; with a = 2, b = -0.5 on real GPT-2 vectors it is 1.907e-06 for c_attn without bias (float32 rounding), 0.6685 with the bias, 0.2765 for LayerNorm ln_1 and 1.6237 for GELU.">
+  <rect id="ls-bg" x="0" y="0" width="900" height="812" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e8590c"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none">
+
+    <text x="40" y="44" font-size="22" font-weight="700">A matrix's columns are where the basis vectors land</text>
+
+    
+    <text x="40" y="84" font-size="16" font-weight="700">2x2, from the video</text>
+    <g stroke="#1f2937" stroke-width="1" stroke-opacity="0.15">
+      <path d="M60 140 V380 M100 140 V380 M180 140 V380 M220 140 V380 M260 140 V380 M300 140 V380 M340 140 V380 M380 140 V380"/>
+      <path d="M60 140 H380 M60 180 H380 M60 220 H380 M60 300 H380 M60 340 H380 M60 380 H380"/>
+    </g>
+    <g stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.5">
+      <path d="M60 260 H380 M140 140 V380"/>
+    </g>
+    <g fill="none" stroke-width="2.5">
+      <path d="M140 260 L180 340" stroke="#1f2937" marker-end="url(#arrow)"/>
+      <path d="M140 260 L260 260" stroke="#1f2937" marker-end="url(#arrow)"/>
+      <path d="M140 260 L100 180" stroke="#1f2937" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+      <path d="M100 180 L340 180" stroke="#1f2937" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+      <path d="M140 260 L340 180" stroke="#e8590c" stroke-width="3" marker-end="url(#arrow-accent)"/>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+      <text x="188" y="360">M i-hat = (1, -2)</text>
+      <text x="232" y="282">M j-hat = (3, 0)</text>
+      <text x="112" y="230" text-anchor="end">-1 (1, -2)</text>
+      <text x="196" y="170">+ 2 (3, 0)</text>
+      <text x="300" y="158" fill="#e8590c" font-weight="700">M v = (5, 2)</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="40" y="414" xml:space="preserve">M = [ 1  3]   v = (-1, 2)</text>
+      <text x="40" y="434" xml:space="preserve">    [-2  0]</text>
+      <text x="40" y="460">column 0 = M (1, 0) = (1, -2)</text>
+      <text x="40" y="482">column 1 = M (0, 1) = (3, 0)</text>
+    </g>
+
+    
+    <text x="470" y="84" font-size="16" font-weight="700">GPT-2 small, block 0 c_attn (bias removed)</text>
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="500" y="140" width="64" height="192" rx="3"/>
+      <rect x="616" y="204" width="14" height="64" rx="2"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="2" fill="#e8590c" fill-opacity="0.35">
+      <rect x="500" y="140" width="7" height="192"/>
+      <rect x="616" y="204" width="14" height="7"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="3" fill="#e8590c" fill-opacity="0.12">
+      <rect x="676" y="140" width="14" height="192" rx="2"/>
+    </g>
+    <path d="M676 204 H690 M676 268 H690" stroke="#e8590c" stroke-width="2"/>
+    <g font-size="28" text-anchor="middle">
+      <text x="590" y="246">&#215;</text>
+      <text x="653" y="246">=</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" text-anchor="middle">
+      <text x="532" y="118" font-weight="700">c_attn.weight</text>
+      <text x="532" y="354">[2304, 768]</text>
+      <text x="623" y="190" font-weight="700">e_0</text>
+      <text x="623" y="290">[768]</text>
+      <text x="683" y="118" font-weight="700" fill="#e8590c">f(e_0)</text>
+      <text x="683" y="354">[2304]</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+      <text x="700" y="177" xml:space="preserve">q  768</text>
+      <text x="700" y="241" xml:space="preserve">k  768</text>
+      <text x="700" y="305" xml:space="preserve">v  768</text>
+    </g>
+    <g font-size="14">
+      <text x="470" y="392">e_0 is a 1 in slot 0 and 767 zeros.</text>
+      <text x="470" y="414">f(e_0) equals <tspan fill="#e8590c" font-weight="700">column 0</tspan> of c_attn.weight exactly</text>
+      <text x="470" y="436">(max difference 0 over 2304 numbers).</text>
+      <text x="470" y="462">Each of the 768 columns is where one input</text>
+      <text x="470" y="484">direction lands: the 2x2 picture, 768 wide.</text>
+    </g>
+
+    
+    <rect x="20" y="512" width="860" height="248" rx="12" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.35"/>
+    <text x="40" y="540" font-size="15" font-weight="700">Linearity check: max |f(a x + b y) - (a f(x) + b f(y))|</text>
+    <text x="40" y="562" font-size="13" fill-opacity="0.75">2x2 row: x = (3, 1), y = (-2, 5), a = 2, b = -3. GPT-2 rows: a = 2, b = -0.5; x, y = token positions 1 and 2 (' cat', ' sat')</text>
+    <text x="40" y="580" font-size="13" fill-opacity="0.75">of 'The cat sat on the mat because it was tired', taken from each map's input: u for c_attn, h for ln_1, qkv for GELU.</text>
+    <g font-size="14" font-weight="700">
+      <text x="40" y="610">map</text>
+      <text x="330" y="610">gap</text>
+      <text x="640" y="610">verdict</text>
+    </g>
+    <path d="M40 620 H860" stroke="#1f2937" stroke-width="1" stroke-opacity="0.35"/>
+    <g font-size="14">
+      <text x="40" y="644">2x2 matrix M (integers)</text>
+      <text x="40" y="668">c_attn without bias, 768 to 2304</text>
+      <text x="40" y="692">c_attn with bias</text>
+      <text x="40" y="716">ln_1 (LayerNorm)</text>
+      <text x="40" y="740">GELU</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+      <text x="330" y="644">0 (exact)</text>
+      <text x="330" y="668">1.907e-06 (float64 1.776e-15)</text>
+      <text x="330" y="692">0.6685 = 0.5 x max |bias|</text>
+      <text x="330" y="716">0.2765 (outputs up to 0.6711)</text>
+      <text x="330" y="740">1.6237 (outputs up to 10.9361)</text>
+    </g>
+    <g font-size="14">
+      <text x="640" y="644" fill="#e8590c" font-weight="700">linear</text>
+      <text x="640" y="668" fill="#e8590c" font-weight="700">linear (float32 rounding)</text>
+      <text x="640" y="692">origin moves: linear + shift</text>
+      <text x="640" y="716">not linear</text>
+      <text x="640" y="740">not linear</text>
+    </g>
+
+    <text x="450" y="792" font-size="14" text-anchor="middle" fill-opacity="0.75">L2: real shapes and numbers from run.py (GPT-2 small, block 0). Drawn by an agent.</text>
+  </g>
+</svg>
