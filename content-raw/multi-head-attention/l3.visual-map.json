@@ -1,0 +1,58 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：从 Transformer 论文的多头定义，到 nanoGPT 的融合 QKV 和 view/transpose 批量计算，再到 vLLM 的 GQA、按 head 切分和 all-reduce"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：论文 §3.2.2 的结构，输入 [B, T, 768] 经过 12 个 768 到 64 的投影，各自做 attention，拼接成 768 维后经过 W^O"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：8 个 query head 时 MHA (8 个 KV head)、GQA (2 个 KV head) 和 MQA (1 个 KV head) 的对应关系"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：每个 token 的 KV Cache，MHA 36 KiB，GQA-4 12 KiB (缩小 3 倍)，MQA 3 KiB (缩小 12 倍)"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：选择 KV head 数、序列长度和 batch size，比较 MHA、GQA-4、MQA 的 KV Cache 总占用 (假设的模型形状)"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：nanoGPT 的融合 QKV 三段等宽 (768、768、768)，GQA-4 的融合 QKV 不等宽 (768、256、256)"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：[B, T, 768] 经过 view 变成 [B, T, 12, 64]，再经过 transpose(1, 2) 变成 [B, 12, T, 64]"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：4 张 GPU 各负责 3 个 head (192 维)，最后做输出投影和 all-reduce"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：column parallel，权重沿输出维度切成 4 份，每张 GPU 用完整输入算出自己那部分输出"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：32 个 query head、8 个 KV head、head_dim 128 时选择 TP size (这里是 16)，显示每张 GPU 分到的 query head 和 KV head，以及 KV head 的复制"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：TP size 从 1 到 32 时，每层每个 token 的 KV 数据在单张 GPU 上和所有 GPU 合计的变化"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：row parallel 输出投影，4 张 GPU 各用自己的 Z_i 乘 W_i^O 得到部分结果，再 all-reduce 求和"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：一张 GPU 上的完整流程 (32 个 query head、8 个 KV head、TP 4 的示例)：QKVParallelLinear、切出 Q/K/V、RoPE、本地 GQA attention 和 KV Cache、RowParallelLinear、all-reduce"
+  },
+  "14": {
+    "file": "l3-visual-14.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：L3 的 5 道选择题自测，覆盖 GQA 的 KV Cache、每张 GPU 的融合 QKV 宽度、KV head 复制、o_proj 和架构改动与并行策略的区别"
+  }
+}

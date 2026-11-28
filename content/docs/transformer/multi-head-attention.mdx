@@ -2,32 +2,2241 @@
 title: "Multi-head Attention"
 description: "为什么把 768 维拆成 12 个 64 维的 head 并行做 attention，batched 实现里的 view 和 transpose 在做什么。"
 lesson_id: multi-head-attention
-status: planned
+status: draft
 author_reviewed_at:
 video_start: 4919
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释 Transformer 里 multi-head attention 的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### Transformer 中的 Multi-Head Attention（多头注意力机制）
+
+#### 1. 核心概念
+
+**Multi-Head Attention 是将多个独立的 Attention 并行执行，再将它们的计算结果拼接、融合的机制。**
+
+如果说 Self-Attention（自注意力）解决的是 Token 之间如何建立关联的问题，那么 Multi-Head Attention 解决的就是如何从多个不同的特征空间理解这种关联。
+
+例如下面这句话：
+
+> 小猫没有过马路，因为它太累了。
+
+当模型处理「它」这个 Token 时，不同的注意力头可能学习到不同的关系。
+
+![ChatGPT 生成的示意图：同一句「小猫 过马路 它 太累了」里，三个 head 从「它」出发分别关注不同的词 (指代、状态、上下文关系，仅为示意)](/lessons/multi-head-attention/l1-visual-1.png)
+
+单头注意力使用一套注意力权重进行信息聚合，而多头注意力能够同时使用多套不同的注意力权重进行信息聚合。
+
+#### 2. 整体计算流程
+
+假设 Transformer 的输入矩阵为：
+
+$$
+X\in\mathbb{R}^{n\times d_{\text{model}}}
+$$
+
+其中 $n$ 是 Token 数量，$d_{\text{model}}$ 是每个 Token 的向量维度。
+
+![ChatGPT 生成的示意图：输入 X (n × 512) 进入 8 个 head，每个 head 有自己的 WQ、WK、WV 投影并输出 n × 64，拼接成 n × 512 后经过 W^O 得到输出](/lessons/multi-head-attention/l1-visual-2.png)
+
+整个过程可以分为四个步骤：线性投影、并行注意力计算、结果拼接、输出映射。
+
+#### 3. 具体计算步骤
+
+假设以下模型参数：
+
+| 参数 | 数值 |
+|---|---:|
+| Token 数量 $n$ | 4 |
+| Embedding 维度 $d_{\text{model}}$ | 512 |
+| 注意力头数量 $h$ | 8 |
+| 每个头的维度 $d_k=d_v$ | 64 |
+
+其中：
+
+$$
+d_k=d_v=\frac{d_{\text{model}}}{h}
+=\frac{512}{8}=64
+$$
+
+##### Step 1：生成每个 Head 的 Q、K、V
+
+每个注意力头都有自己独立的、可学习的权重矩阵：
+
+$$
+W_i^Q,\ W_i^K,\ W_i^V
+$$
+
+通过矩阵乘法，将输入矩阵 $X$ 投影到不同的特征空间：
+
+$$
+Q_i=XW_i^Q
+$$
+
+$$
+K_i=XW_i^K
+$$
+
+$$
+V_i=XW_i^V
+$$
+
+矩阵维度变化如下：
+
+![ChatGPT 生成的示意图：X (4 × 512) 乘某个 head 的投影矩阵 (512 × 64) 得到这个 head 的 Q_i (4 × 64)](/lessons/multi-head-attention/l1-visual-3.png)
+
+每个 Head 最终获得：
+
+$$
+Q_i,K_i,V_i\in\mathbb{R}^{4\times64}
+$$
+
+**注意：这里不是简单地将原始 Embedding 切成 8 份，而是通过不同的权重矩阵，将完整的输入向量投影到 8 个不同的特征空间。**
+
+##### Step 2：每个 Head 独立执行 Self-Attention
+
+每个 Head 使用相同的 Scaled Dot-Product Attention 计算公式：
+
+$$
+\text{head}_i=
+\underbrace{\text{softmax}
+\left(\frac{Q_iK_i^T}{\sqrt{d_k}}\right)}_{\text{Attention 权重矩阵}}
+V_i
+$$
+
+矩阵维度变化：
+
+| 计算过程 | 输出维度 |
+|---|---|
+| $Q_iK_i^T$ | $4\times4$ |
+| 除以 $\sqrt{64}=8$ | $4\times4$ |
+| Softmax（按行） | $4\times4$ |
+| 乘以 $V_i$ | $4\times64$ |
+
+由于每个 Head 的 Q、K、V 不同，因此可以产生不同的 Attention 权重矩阵。
+
+![ChatGPT 生成的示意图：三个 head 在 4 个 token 上的示例 attention 权重矩阵，每个 head 的高权重位置不同](/lessons/multi-head-attention/l1-visual-4.png)
+
+8 个 Head 并行计算，最终得到 8 个输出矩阵，每个矩阵的维度都是 $4\times64$。
+
+##### Step 3：Concat（拼接）
+
+沿着特征维度，将所有 Head 的输出拼接起来：
+
+$$
+H=\text{Concat}(\text{head}_1,\ldots,\text{head}_8)
+$$
+
+![ChatGPT 生成的示意图：8 个 head 各输出 4 × 64，沿特征维拼接成 4 × 512](/lessons/multi-head-attention/l1-visual-5.png)
+
+拼接后的矩阵维度恢复为：
+
+$$
+4\times(8\times64)=4\times512
+$$
+
+这里是拼接，而不是相加或取平均值，因此不同 Head 提取的特征得以保留。
+
+##### Step 4：Output Projection（输出映射）
+
+最后通过一个可学习的权重矩阵 $W^O$，对所有 Head 的特征进行融合：
+
+$$
+Y=HW^O
+$$
+
+其中：
+
+$$
+W^O\in\mathbb{R}^{512\times512}
+$$
+
+最终输出：
+
+$$
+\underbrace{(4\times512)}_{H}
+\times
+\underbrace{(512\times512)}_{W^O}
+=
+\underbrace{(4\times512)}_{Y}
+$$
+
+输出矩阵与输入矩阵维度相同，便于后续进行残差连接（Residual Connection）。
+
+#### 4. 完整数学公式
+
+Multi-Head Attention 的完整公式为：
+
+$$
+\boxed{
+\text{MultiHead}(Q,K,V)=
+\text{Concat}(\text{head}_1,\ldots,\text{head}_h)W^O
+}
+$$
+
+其中：
+
+$$
+\text{head}_i=
+\text{Attention}(QW_i^Q,KW_i^K,VW_i^V)
+$$
+
+$$
+\text{Attention}(Q,K,V)=
+\text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+$$
+
+在 Multi-Head Self-Attention 中，投影前的 $Q,K,V$ 均来自同一个输入矩阵 $X$。
+
+#### 5. 交互理解 Head 数量与矩阵维度
+
+![ChatGPT 生成的交互图 (截图)：选择 d_model 和 head 数量 (这里是 512 和 8)，显示每个 head 64 维以及单头 Q/K/V、attention 矩阵、拼接后矩阵的形状和投影参数量](/lessons/multi-head-attention/l1-visual-6.png)
+
+可以看到，在标准多头注意力结构中，当模型总维度固定时，Head 数量越多，每个 Head 的维度就越小，而投影权重的总参数量保持不变。
+
+#### 6. Single-Head 和 Multi-Head 的区别
+
+| 对比维度 | Single-Head | Multi-Head |
+|---|---|---|
+| 注意力头数量 | 1 | 多个 |
+| 特征空间 | 单个 | 多个 |
+| Attention 权重矩阵 | 一套 | 多套 |
+| 信息聚合 | 单次聚合 | 多路独立聚合 |
+| 每个头的维度 | 较高 | 较低 |
+| 输出维度 | 不变 | 不变 |
+| 表达能力 | 单一注意力模式 | 多种注意力模式 |
+
+多头注意力的优势并不是单纯增加计算量，而是让模型能够在不同的特征子空间中同时学习不同的 Token 关联关系。不过，Head 数量并非越多越好，不同 Head 也可能学习到重复的模式。
+
+#### 7. 从本质上理解
+
+Multi-Head Attention 可以抽象为：
+
+![ChatGPT 生成的示意图：从 token embedding 经过线性投影、多个 head 各自聚合信息、拼接、输出投影，得到包含上下文信息的 token 向量](/lessons/multi-head-attention/l1-visual-7.png)
+
+**Self-Attention 的本质是根据 Token 之间的关联程度进行信息的加权聚合。**
+
+**Multi-Head Attention 的本质是在多个可学习的特征空间中，并行进行信息的加权聚合，再将不同空间的信息融合成新的 Token 表示。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+代码检查的是 nanoGPT 的 `CausalSelfAttention`，固定在 commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L29-L76) (model.py 第 29 到 76 行)。[`examples/multi-head-attention/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/multi-head-attention/run.py) 用 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`) 在 CPU 上做四件事：把第 0 层 c_attn 的输出一步步 split、view、transpose 成 (B, nh, T, hs)，打印每一步的形状和 stride；列出 12 个 head 里最后一个 token 各自最看重哪个 key；把 12 个 head 当成 12 个独立的单 head 算完、拼接、过 c_proj，和模块自己的输出比较；最后算 GPT-2 small 每个 token 的 KV Cache 字节数，并和这句话实际产生的 12 层 K、V 张量按 fp16 计算的大小对照。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/multi-head-attention/run.py
+```
+
+<OutputBlock src="examples/multi-head-attention/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：GPT-2 small 第 0 层把 768 维拆成 12 个 64 维 head、并行做 attention、再拼回 768 维的每一步真实形状 (T = 10)](/lessons/multi-head-attention/head-split.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：MultiHeadAttention 类，用 nn.ModuleList 放多个 Head，再用 torch.cat 沿最后一维拼接](/lessons/multi-head-attention/frame-01h22m45s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=4965s) 1:22:45。*
+
+![视频截图：nanoGPT 的 CausalSelfAttention，用 view 和 transpose 把所有 head 放进一个批量维度](/lessons/multi-head-attention/frame-01h47m25s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=6445s) 1:47:25。画面里是 nanoGPT model.py 较早的版本，行号和上面固定的 commit 不同，view 和 transpose 这几行相同。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 和它检查的 nanoGPT 代码、上面的真实运行输出、视频 1:21:59 到 1:24:25 以及 1:27:11、1:30:51、1:39:57、1:46:21 起的几小段字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构，并和视频里先写 Head 列表再拼接、后来在 nanoGPT 里改成 view 和 transpose 批量计算的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+### Multi-head Attention：从独立 Head 到批量矩阵运算
+
+这一节的核心，是理解 **Multi-head Attention 在数学上是多个独立的 Self-Attention，在工程实现上则是把这些 Head 合并成一次批量张量运算。**
+
+视频里的两种实现并不是两种不同的注意力机制，而是同一种机制的不同代码组织方式：
+
+- **教学版（1:22:45）：** 创建多个独立的 `Head` 对象，分别计算，再用 `torch.cat` 拼接结果。
+- **nanoGPT 版（1:47:25）：** 将所有 Head 的投影权重合并，通过 `split`、`view` 和 `transpose` 组织张量，批量完成 Attention 运算。
+
+本节的 `run.py` 使用真实的 GPT-2 small 预训练权重，通过张量形状、内存布局和数值误差验证这两种实现的等价性，并进一步计算 KV Cache 的大小。
+
+#### 1. 整体计算流程
+
+GPT-2 small 的基本配置如下：
+
+| 参数 | 含义 | 数值 |
+|---|---|---:|
+| B | Batch size | 1 |
+| T | 输入 token 数量 | 10 |
+| C | Embedding 维度 | 768 |
+| nh | Attention head 数量 | 12 |
+| hs | 每个 head 的维度 | 64 |
+| L | Transformer 层数 | 12 |
+
+其中：
+
+$$
+head\_size=\frac{768}{12}=64
+$$
+
+![ChatGPT 生成的示意图：输入 x (1, 10, 768) 经过 Q、K、V 投影，分给 Head 0 到 Head 11 各自做 1 × 10 × 64 的 attention，拼接回 (1, 10, 768) 后经过 c_proj](/lessons/multi-head-attention/l2-visual-1.png)
+
+需要特别注意：**并不是先把原始的 768 维输入切成 12 份，再分别交给 12 个 Head。**
+
+每个 Head 都接收完整的 768 维输入，通过自己的 Q、K、V 投影矩阵，将其投影到各自的 64 维空间。真正被拆分的是投影后的 Q、K、V。
+
+#### 2. 视频第一种实现：多个独立 Head
+
+对应视频 1:22:45 的第一张截图。
+
+```python
+class MultiHeadAttention(nn.Module):
+
+    def __init__(self, num_heads, head_size):
+        super().__init__()
+        self.heads = nn.ModuleList(
+            [Head(head_size) for _ in range(num_heads)]
+        )
+
+    def forward(self, x):
+        return torch.cat(
+            [h(x) for h in self.heads], dim=-1
+        )
+```
+
+##### 2.1 创建多个 Head
+
+```python
+self.heads = nn.ModuleList(
+    [Head(head_size) for _ in range(num_heads)]
+)
+```
+
+如果使用 GPT-2 small 的配置，相当于创建 12 个 `Head(64)`。
+
+每个 Head 都拥有自己独立的三个可学习投影矩阵：
+
+$$
+W_Q^{(h)},W_K^{(h)},W_V^{(h)}
+$$
+
+按照数学矩阵乘法的表示方式，每个矩阵的形状都是 `(768, 64)`。
+
+![ChatGPT 生成的示意图：同一个输入 x 进入 12 个 head，每个 head 有自己的 768 × 64 的 WQ、WK、WV，输出 10 × 64](/lessons/multi-head-attention/l2-visual-2.png)
+
+对于任意一个 Head：
+
+$$
+Q_h=XW_Q^{(h)}+b_Q^{(h)}
+$$
+
+$$
+K_h=XW_K^{(h)}+b_K^{(h)}
+$$
+
+$$
+V_h=XW_V^{(h)}+b_V^{(h)}
+$$
+
+矩阵乘法的形状变化为：
+
+$$
+(1,10,768)\times(768,64)
+\rightarrow(1,10,64)
+$$
+
+接下来，每个 Head 分别执行已经学过的单头 Self-Attention。
+
+$$
+Y_h=
+\operatorname{softmax}
+\left(
+\frac{Q_hK_h^\top}{\sqrt{64}}+M
+\right)V_h
+$$
+
+最终每个 Head 输出 `(1, 10, 64)`。
+
+##### 2.2 拼接所有 Head 的输出
+
+```python
+[h(x) for h in self.heads]
+```
+
+得到一个包含 12 个 Tensor 的 Python 列表。
+
+```python
+[
+    y0,   # (1, 10, 64)
+    y1,   # (1, 10, 64)
+    y2,   # (1, 10, 64)
+    ...
+    y11   # (1, 10, 64)
+]
+```
+
+然后：
+
+```python
+torch.cat(heads, dim=-1)
+```
+
+沿着最后一个维度拼接。
+
+![ChatGPT 生成的示意图：每个 token 的 12 个 64 维 head 输出首尾相接 (cat)，得到一个 768 维向量](/lessons/multi-head-attention/l2-visual-3.png)
+
+$$
+\underbrace{(1,10,64)+\cdots+(1,10,64)}
+_{\text{12 个 Head，沿最后一维拼接}}
+\longrightarrow(1,10,768)
+$$
+
+注意，这里的拼接不是向量加法，而是 concatenation。
+
+另外，教学版的 Python 列表推导式实际上是依次调用各个 Head 的 `forward`。视频所说的 parallel，首先是指数学上的独立计算；后面的批量实现才更有利于硬件并行执行。
+
+#### 3. 为什么是 12 个 64 维 Head，而不是一个 768 维 Head？
+
+两者最重要的区别是：**Attention 权重矩阵的数量不同。**
+
+![ChatGPT 生成的示意图：单个 768 维 head 只有一个 10 × 10 attention 矩阵，12 个 64 维 head 有 12 个独立的 10 × 10 矩阵](/lessons/multi-head-attention/l2-visual-4.png)
+
+如果只有一个 Head，那么对于某个 query token，它只能产生一组 Attention 权重。这组权重应用于 V 的全部 768 个维度。
+
+如果有 12 个 Head，则同一个 query token 可以产生 12 组不同的 Attention 权重。每组权重分别聚合自己的 64 维 Value 信息。
+
+这就是视频所说的多个独立的 communication channels（通信通道）。
+
+在总维度保持 768 的前提下：
+
+| 对比项 | Single-head | Multi-head |
+|---|---:|---:|
+| Head 数量 | 1 | 12 |
+| 每个 Head 的维度 | 768 | 64 |
+| Attention 矩阵数量 | 1 | 12 |
+| 每个点积的维度 | 768 | 64 |
+| QKV 投影权重总量（不含 bias） | 1,769,472 | 1,769,472 |
+| 最终输出维度 | 768 | 768 |
+
+QK 点积的主要计算规模也相同：
+
+$$
+T^2\times768
+=12\times T^2\times64
+$$
+
+但 Multi-head 会产生更多 Attention 权重元素，因此 softmax 和显式 Attention 矩阵的存储开销并不完全相同。
+
+12 个 Head 并不是数学上唯一正确的选择，而是 GPT-2 small 的架构配置。它让模型拥有多个独立学习的信息聚合空间。
+
+---
+
+#### 4. nanoGPT 的批量实现：c_attn、split、view 和 transpose
+
+对应视频 1:47:25 的第二张截图，也是本节最重要的代码。
+
+```python
+q, k, v = self.c_attn(x).split(self.n_embd, dim=2)
+
+k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+```
+
+下面按照实际执行顺序逐步拆解。
+
+##### 4.1 输入：Embedding + Position Embedding + LayerNorm
+
+`run.py` 中：
+
+```python
+pos = torch.arange(0, T, dtype=torch.long, device=device)
+
+x_embed = model.transformer.wte(idx) + model.transformer.wpe(pos)
+
+attn = model.transformer.h[0].attn
+x = model.transformer.h[0].ln_1(x_embed)
+```
+
+输入句子：
+
+```text
+The cat sat on the mat because it was tired
+```
+
+Tokenizer 产生 10 个 token。
+
+![ChatGPT 生成的示意图：例句 10 个 token 的位置编号，以及 token ID (1, 10)、embedding 相加和 LayerNorm 之后 (1, 10, 768) 的形状](/lessons/multi-head-attention/l2-visual-5.png)
+
+这里取得的是第 0 层 Transformer Block 中 Attention 模块的实际输入，而不是随机生成的模拟向量。
+
+##### 4.2 c_attn：一次计算所有 Q、K、V
+
+nanoGPT 初始化时：
+
+```python
+self.c_attn = nn.Linear(
+    config.n_embd,
+    3 * config.n_embd,
+    bias=config.bias
+)
+```
+
+对于 GPT-2 small，相当于：
+
+```python
+self.c_attn = nn.Linear(768, 2304, bias=True)
+```
+
+这里的 2304 来自：
+
+$$
+2304=3\times12\times64
+$$
+
+`c_attn` 将 12 个 Q 投影、12 个 K 投影、12 个 V 投影，总共 36 个投影合并在一个 Linear 层里。
+
+```python
+qkv = attn.c_attn(x)
+```
+
+形状变化：
+
+$$
+(1,10,768)\rightarrow(1,10,2304)
+$$
+
+![ChatGPT 生成的示意图：c_attn (Linear 768 到 2304) 的输出依次是全部 Q、全部 K、全部 V 三段，每段 768 = 12 × 64](/lessons/multi-head-attention/l2-visual-6.png)
+
+由于 PyTorch 的 `nn.Linear` 权重采用 `(out_features, in_features)` 的存储方式：
+
+```python
+attn.c_attn.weight.shape  # (2304, 768)
+attn.c_attn.bias.shape    # (2304,)
+```
+
+其实际运算是：
+
+$$
+QKV=XW_{\text{attn}}^\top+b_{\text{attn}}
+$$
+
+##### 4.3 split：将 Q、K、V 分离
+
+```python
+q_flat, k_flat, v_flat = qkv.split(C, dim=2)
+```
+
+在第 2 个维度（最后一个维度）上，每 768 个元素分成一组。
+
+| Tensor | 取值范围 | Shape |
+|---|---|---|
+| `q_flat` | `qkv[:, :, 0:768]` | `(1, 10, 768)` |
+| `k_flat` | `qkv[:, :, 768:1536]` | `(1, 10, 768)` |
+| `v_flat` | `qkv[:, :, 1536:2304]` | `(1, 10, 768)` |
+
+现在已经将 Q、K、V 分开，但 Head 仍然隐藏在最后的 768 维中。
+
+##### 4.4 view：将 768 拆成 12 × 64
+
+```python
+q_view = q_flat.view(B, T, n_head, hs)
+```
+
+代入实际参数：
+
+```python
+q_view = q_flat.view(1, 10, 12, 64)
+```
+
+形状变化：
+
+$$
+(B,T,C)\rightarrow(B,T,nh,hs)
+$$
+
+$$
+(1,10,768)\rightarrow(1,10,12,64)
+$$
+
+`view` 将原本的一维特征索引拆解成两个索引：
+
+```python
+q_flat[b, t, h * 64 + d]
+```
+
+等价于：
+
+```python
+q_view[b, t, h, d]
+```
+
+其中 `h` 是 Head 编号，`d` 是该 Head 内部的特征编号。
+
+![ChatGPT 生成的交互图 (截图)：选择一个 head (这里是 Head 2)，显示它在 768 维 Q 向量里对应的特征 128 到 191，以及 q_flat 切片和 q_view 索引的对应关系](/lessons/multi-head-attention/l2-visual-7.png)
+
+##### 4.5 transpose：交换 Token 维度和 Head 维度
+
+```python
+q = q_view.transpose(1, 2)
+```
+
+PyTorch 的维度索引从 0 开始。
+
+| 维度索引 | transpose 之前 | transpose 之后 |
+|---|---|---|
+| 0 | B = 1 | B = 1 |
+| 1 | T = 10 | nh = 12 |
+| 2 | nh = 12 | T = 10 |
+| 3 | hs = 64 | hs = 64 |
+
+因此：
+
+$$
+(1,10,12,64)\rightarrow(1,12,10,64)
+$$
+
+![ChatGPT 生成的示意图：view 之后 (1, 10, 12, 64) 按 token 排列，transpose(1, 2) 之后 (1, 12, 10, 64) 按 head 排列](/lessons/multi-head-attention/l2-visual-8.png)
+
+现在可以直接使用：
+
+```python
+q[:, 0]  # Head 0 的全部 token
+q[:, 1]  # Head 1 的全部 token
+...
+q[:, 11] # Head 11 的全部 token
+```
+
+每一个切片的形状都是 `(1, 10, 64)`，和视频第一种实现中单个 Head 的 Q 完全对应。
+
+**为什么要交换这两个维度？**
+
+因为 PyTorch 的批量矩阵乘法 `@` 默认对最后两个维度执行矩阵乘法，而将前面的维度视为批量维度。
+
+nanoGPT 希望最后两个维度是 `(T, hs)`，这样每个 Head 就能独立地计算一个 `(T, T)` Attention 矩阵。
+
+---
+
+#### 5. stride：为什么 view 和 transpose 不需要复制数据？
+
+这是 `run.py` 相比视频增加的一项重要验证。
+
+真实运行输出：
+
+| Tensor | Shape | Stride | Contiguous |
+|---|---|---|---|
+| `x` | `(1,10,768)` | `(7680,768,1)` | True |
+| `qkv` | `(1,10,2304)` | `(23040,2304,1)` | True |
+| `q_flat` | `(1,10,768)` | `(23040,2304,1)` | False |
+| `q_view` | `(1,10,12,64)` | `(23040,2304,64,1)` | False |
+| `q` | `(1,12,10,64)` | `(23040,64,2304,1)` | False |
+
+##### 5.1 Shape 和 stride 的区别
+
+Shape 表示每个维度有多少个元素。
+
+Stride 表示在某个维度上移动一步，需要在底层内存中跨过多少个元素。
+
+例如：
+
+```python
+qkv.shape   # (1, 10, 2304)
+qkv.stride() # (23040, 2304, 1)
+```
+
+在 token 维度上移动一步，需要跨过 2304 个元素；在最后一个特征维度上移动一步，只需要跨过 1 个元素。
+
+##### 5.2 为什么 split 之后不再 contiguous？
+
+![ChatGPT 生成的示意图：qkv 的底层内存里每个 token 依次存放 Q、K、V 各 768 个数，相邻 token 的 Q 相隔 2304 个元素](/lessons/multi-head-attention/l2-visual-9.png)
+
+`split` 并没有将所有 Q 数据重新排列成一块连续内存。
+
+虽然 `q_flat.shape` 已经变成 `(1,10,768)`，但相邻 token 的 Q 在底层内存中仍然相隔 2304 个元素。
+
+所以：
+
+```python
+q_flat.stride()
+# (23040, 2304, 1)
+
+q_flat.is_contiguous()
+# False
+```
+
+##### 5.3 view 和 transpose 如何改变 stride？
+
+`view` 之前：
+
+```text
+shape:  (1, 10, 768)
+stride: (23040, 2304, 1)
+```
+
+`view` 之后：
+
+```text
+shape:  (1, 10, 12, 64)
+stride: (23040, 2304, 64, 1)
+```
+
+最后的 768 维被拆成 12 个 Head，每移动一个 Head，就跨过 64 个元素。
+
+`transpose(1, 2)` 之后：
+
+```text
+shape:  (1, 12, 10, 64)
+stride: (23040, 64, 2304, 1)
+```
+
+只是将两个维度的 shape 和 stride 对调。
+
+![ChatGPT 生成的交互图 (截图)：拖动滑块选择 head、token 和 head 内特征编号，显示 transpose 之后的索引 q\[0, 2, 3, 5\] 对应底层 qkv\[0, 3, 133\]，以及按 stride 算出的内存偏移](/lessons/multi-head-attention/l2-visual-10.png)
+
+##### 5.4 真实代码如何验证？
+
+```python
+same_storage = (
+    q.untyped_storage().data_ptr()
+        == qkv.untyped_storage().data_ptr()
+    and k.untyped_storage().data_ptr()
+        == qkv.untyped_storage().data_ptr()
+    and v.untyped_storage().data_ptr()
+        == qkv.untyped_storage().data_ptr()
+)
+```
+
+运行结果：
+
+```text
+q, k and v still share qkv's storage: True
+```
+
+说明 Q、K、V 仍然引用 `qkv` 的底层存储空间。
+
+这里比较的是 storage 的起始地址，而不是各个 Tensor 第一个元素的地址。K 和 V 在这块存储空间中分别具有 768 和 1536 个元素的起始偏移。
+
+另一项验证：
+
+```python
+slice_ok = all(
+    torch.equal(
+        t4[:, h],
+        t3[:, :, h * hs:(h + 1) * hs]
+    )
+    for t4, t3 in ((q, q_flat), (k, k_flat), (v, v_flat))
+    for h in range(n_head)
+)
+```
+
+运行结果同样是：
+
+```text
+True
+```
+
+说明批量实现中的每个 Head，确实就是原始投影结果中对应的 64 维切片。
+
+**到目前为止，`split`、`view` 和 `transpose` 都没有复制底层张量数据。** 这不意味着所有非连续 Tensor 都能任意使用 `view`，而是这里拆分最后一个维度的操作与原有 stride 兼容。
+
+---
+
+#### 6. 批量执行 12 个 Self-Attention
+
+完成前面的准备之后，Q、K、V 都具有相同的形状：
+
+```text
+(B, nh, T, hs)
+(1, 12, 10, 64)
+```
+
+nanoGPT 接下来的代码和单头 Self-Attention 几乎完全相同。
+
+##### 6.1 计算 QK 点积
+
+```python
+att = (q @ k.transpose(-2, -1)) * (
+    1.0 / math.sqrt(k.size(-1))
+)
+```
+
+注意这里的 `transpose(-2, -1)` 和前面的 `transpose(1, 2)` 目的不同。
+
+前者用于矩阵乘法，将 K 的最后两个维度交换。
+
+$$
+(1,12,10,64)\times(1,12,64,10)
+$$
+
+$$
+\longrightarrow(1,12,10,10)
+$$
+
+![ChatGPT 生成的示意图：每个 head 独立计算 Q (10 × 64) 乘 K 转置 (64 × 10)，得到 10 × 10 的 attention scores](/lessons/multi-head-attention/l2-visual-11.png)
+
+Head 0 的 Q 只会与 Head 0 的 K 计算点积，不会与 Head 1 的 K 计算点积。
+
+在数学意义上，这相当于：
+
+```python
+for h in range(12):
+    att_h = q[:, h] @ k[:, h].transpose(-2, -1)
+```
+
+只是 nanoGPT 不需要显式地写出这个 Python 循环。
+
+缩放因子为：
+
+$$
+\frac{1}{\sqrt{64}}=\frac18
+$$
+
+使用的是每个 Head 的维度 64，而不是 Embedding 的总维度 768。
+
+##### 6.2 Causal Mask
+
+```python
+att = att.masked_fill(
+    self.bias[:, :, :T, :T] == 0,
+    float('-inf')
+)
+```
+
+Mask 的初始形状是：
+
+```text
+(1, 1, 1024, 1024)
+```
+
+根据当前序列长度切片后：
+
+```text
+(1, 1, 10, 10)
+```
+
+通过 broadcasting 广播到 Attention scores 的形状：
+
+```text
+(1, 12, 10, 10)
+```
+
+12 个 Head 共享相同的 causal mask，但各自的 Attention scores 不同。
+
+![ChatGPT 生成的示意图：Head 0、Head 1、Head 11 使用同样的下三角因果 mask](/lessons/multi-head-attention/l2-visual-12.png)
+
+##### 6.3 Softmax
+
+```python
+att = F.softmax(att, dim=-1)
+att = self.attn_dropout(att)
+```
+
+在最后一个维度上执行 Softmax，也就是在所有可见 key token 之间分配权重。
+
+形状保持不变：
+
+```text
+(1, 12, 10, 10)
+```
+
+由于 `run.py` 使用 `model.eval()`，Dropout 在本次实验中不生效。
+
+因此每个 Head 的每一行 Attention 权重之和都是 1（忽略浮点误差）。
+
+##### 6.4 Attention 权重乘以 V
+
+```python
+y = att @ v
+```
+
+$$
+(1,12,10,10)\times(1,12,10,64)
+$$
+
+$$
+\longrightarrow(1,12,10,64)
+$$
+
+每个 Head 对自己的 V 进行加权求和。
+
+到这里，12 个 Head 的 Self-Attention 已全部完成。
+
+##### 6.5 SDPA 实现路径
+
+固定 commit 中还包含另一条实现路径：
+
+```python
+y = torch.nn.functional.scaled_dot_product_attention(
+    q, k, v,
+    attn_mask=None,
+    dropout_p=self.dropout if self.training else 0,
+    is_causal=True
+)
+```
+
+SDPA 是 Scaled Dot-Product Attention 的缩写，它将缩放点积、causal mask、softmax 和加权聚合封装起来。
+
+数学计算目标与显式实现相同。
+
+需要区分：代码中的 `attn.flash = True` 表示可以调用 SDPA API，并不意味着本次 CPU 实验真的使用了 GPU 上的 Flash Attention CUDA kernel。
+
+---
+
+#### 7. 如何将 12 个 Head 拼接回来？
+
+nanoGPT 的第 72 行：
+
+```python
+y = y.transpose(1, 2).contiguous().view(B, T, C)
+```
+
+这是前面 `view` 和 `transpose` 的逆向组织过程，但此处处理的已经是 Attention 输出。
+
+![ChatGPT 生成的示意图：attention 输出 (1, 12, 10, 64) 经过 transpose(1, 2)、contiguous()、view(B, T, C) 变回 (1, 10, 768)](/lessons/multi-head-attention/l2-visual-13.png)
+
+##### 为什么这里需要 contiguous()？
+
+前面的 `view` 只是将一个维度拆分成两个维度，这里的 `view` 则要将两个维度合并为一个维度。
+
+假设 Attention 输出采用普通的连续内存布局，按 Head 排列的数据顺序类似于：
+
+```text
+Head 0: token 0, token 1, ... token 9
+Head 1: token 0, token 1, ... token 9
+...
+```
+
+但是拼接结果需要按 Token 排列：
+
+```text
+Token 0: head 0, head 1, ... head 11
+Token 1: head 0, head 1, ... head 11
+...
+```
+
+`transpose` 只改变逻辑索引，不保证内存中已经按照新的顺序排列。
+
+所以使用 `.contiguous()`，在必要时将数据复制到符合当前逻辑维度顺序的连续内存中，再用 `view` 将 12 和 64 合并成 768。
+
+因此，前面的 QKV 拆分不涉及数据复制，但这里的 `.contiguous()` 可能涉及实际的数据搬运。
+
+最终结果：
+
+```python
+y = y.transpose(1, 2).contiguous().view(B, T, C)
+```
+
+在数学上等价于视频教学版中的：
+
+```python
+y = torch.cat([h(x) for h in self.heads], dim=-1)
+```
+
+前提是各 Head 使用相同的对应权重、缩放因子及 Attention 计算规则。
+
+---
+
+#### 8. c_proj：为什么拼接之后还有一次 Linear？
+
+视频在 1:30:51 后增加了这一步。
+
+```python
+self.c_proj = nn.Linear(768, 768)
+```
+
+Forward：
+
+```python
+y = self.resid_dropout(self.c_proj(y))
+```
+
+形状仍然是：
+
+$$
+(1,10,768)\rightarrow(1,10,768)
+$$
+
+既然输入输出都是 768 维，为什么还需要进行线性变换？
+
+因为 `torch.cat` 只是将不同 Head 的结果排列在一起，并没有融合各 Head 的输出特征。
+
+![ChatGPT 生成的示意图：拼接后的 12 个 head 输出经过 768 × 768 的 c_proj，每个输出特征都可以组合所有 head 的特征](/lessons/multi-head-attention/l2-visual-14.png)
+
+数学表达：
+
+$$
+Y=\operatorname{Concat}(Y_0,\ldots,Y_{11})
+$$
+
+$$
+O=YW_O^\top+b_O
+$$
+
+经过 `c_proj` 后，Attention 输出被映射回 residual stream 所使用的 768 维表示空间，之后可以与 Block 的输入执行残差连接。
+
+---
+
+#### 9. run.py 如何验证两种实现数学等价？
+
+前面介绍的是 nanoGPT 的正常 forward pass。
+
+本节的 `run.py` 还额外手动实现了一条路径，用来模拟视频最初的独立 Head 写法。
+
+##### 9.1 从真实 c_attn 权重中提取单个 Head
+
+```python
+W, b = attn.c_attn.weight, attn.c_attn.bias
+
+for h in range(n_head):
+    rq = slice(h * hs, (h + 1) * hs)
+    rk = slice(C + h * hs, C + (h + 1) * hs)
+    rv = slice(2 * C + h * hs, 2 * C + (h + 1) * hs)
+```
+
+`W` 的形状是 `(2304,768)`。
+
+假设要提取 Head 2：
+
+| 投影 | 权重切片 | Shape |
+|---|---|---|
+| Q | `W[128:192]` | `(64,768)` |
+| K | `W[896:960]` | `(64,768)` |
+| V | `W[1664:1728]` | `(64,768)` |
+
+这些权重不是重新初始化的，而是直接从 GPT-2 真实预训练参数中切出来的。
+
+##### 9.2 手动执行单头 Attention
+
+`run.py` 定义了：
+
+```python
+def single_head(x, w_q, b_q, w_k, b_k, w_v, b_v, mask):
+    T = x.size(1)
+
+    q = x @ w_q.t() + b_q
+    k = x @ w_k.t() + b_k
+    v = x @ w_v.t() + b_v
+
+    att = (q @ k.transpose(-2, -1)) * (
+        1.0 / math.sqrt(k.size(-1))
+    )
+
+    att = att.masked_fill(
+        mask[0, 0, :T, :T] == 0,
+        float("-inf")
+    )
+
+    att = F.softmax(att, dim=-1)
+
+    return att @ v, att
+```
+
+这实际上就是视频最早编写的 `Head` 类所代表的计算过程。
+
+然后分别运行 12 次：
+
+```python
+y_h, att_h = single_head(
+    x,
+    W[rq], b[rq],
+    W[rk], b[rk],
+    W[rv], b[rv],
+    mask
+)
+
+head_outs.append(y_h)
+head_atts.append(att_h)
+```
+
+最后：
+
+```python
+y_cat = torch.cat(head_outs, dim=-1)
+out_cat = attn.c_proj(y_cat)
+```
+
+##### 9.3 对照真实运行结果
+
+![ChatGPT 生成的示意图：run.py 三项检查的最大绝对误差 (5.722e-6、7.629e-6、1.144e-5) 都低于 0.0001](/lessons/multi-head-attention/l2-visual-15.png)
+
+实际代码使用：
+
+```python
+assert diff_explicit < 1e-4
+assert diff_sdpa < 1e-4
+assert diff_sum < 1e-4
+```
+
+这些微小误差主要来自浮点运算顺序及底层计算实现的差异。
+
+它验证了：在本次实验的输入、权重和运行条件下，独立 Head 实现与批量实现的结果在指定数值容差内一致。
+
+##### 9.4 为什么批量实现更高效？
+
+| 教学版 | nanoGPT |
+|---|---|
+| 12 个独立 Head 对象 | 一个 Attention 模块 |
+| 36 次独立 QKV Linear 调用 | 一次合并的 Linear 调用 |
+| 分别计算每个 Head 的 Attention | 批量计算所有 Head 的 Attention |
+| `torch.cat` 拼接 | `transpose + contiguous + view` |
+| 便于学习和理解 | 更适合高效矩阵运算 |
+
+合并后可以使用更大的矩阵乘法，减少 Python 调用和算子启动开销，提高硬件利用率。
+
+主要数学运算量并没有因为简单地增加一个 Head 维度而消失，改变的是这些运算的组织和执行方式。
+
+---
+
+#### 10. 真实的 12 个 Head 分别关注了什么？
+
+本次实验选取第 0 层最后一个 token：
+
+```text
+' tired'
+```
+
+然后对每个 Head 查看：
+
+```python
+row = head_atts[h][0, last]
+j = int(torch.argmax(row).item())
+```
+
+`row` 的形状是 `(10,)`，表示最后一个 query token 对全部 10 个 key token 的 Attention 权重。
+
+`argmax` 找到权重最大的 key token。
+
+![ChatGPT 生成的示意图：最后一个 token ' tired' 在第 0 层 12 个 head 里权重最大的 key 和对应权重](/lessons/multi-head-attention/l2-visual-16.png)
+
+![ChatGPT 生成的示意图：12 个 head 的最大权重 key 统计：The 5 个，tired 5 个，was 1 个，because 1 个](/lessons/multi-head-attention/l2-visual-17.png)
+
+这说明即使所有 Head 都在处理同一个 `tired` token，它们也可以产生完全不同的信息聚合策略。
+
+例如，Head 5 有 99.83% 的权重分配给 `tired` 自身；Head 7 最关注 `was`；Head 11 最关注 `because`。Head 10 虽然也最关注自身，但其最大权重只有 26.02%，与 Head 5 明显不同。
+
+这为视频中多个 communication channels 的讲法提供了真实的数值例子。
+
+但是，这些结果仅来自一个句子的第 0 层，不能据此断言某个 Head 专门负责语法、因果关系或指代消解。Attention 权重也不直接等同于某个 token 对最终模型预测的贡献程度。
+
+---
+
+#### 11. 与 LLM Inference 的联系：KV Cache
+
+这是这一节对于后续推理系统学习最重要的延伸。
+
+##### 11.1 为什么 KV Cache 和 Head 的维度有关？
+
+对于自回归推理，每个历史 token 在每一层 Transformer 中都产生 K 和 V。
+
+以 GPT-2 small 为例，每个 token 在每一层产生：
+
+![ChatGPT 生成的示意图：每层每个 token 的 K 和 V 各是 12 个 head × 64 个元素，合计 1536 个](/lessons/multi-head-attention/l2-visual-18.png)
+
+GPT-2 small 一共有 12 层，假设 KV Cache 使用 FP16，每个元素占 2 bytes。
+
+因此：
+
+$$
+\begin{aligned}
+\text{KV bytes/token}
+={}&2\times n_{\text{layers}}\\
+&\times n_{\text{KV heads}}\\
+&\times d_{\text{head}}\\
+&\times \text{bytes/element}
+\end{aligned}
+$$
+
+代入：
+
+$$
+2\times12\times12\times64\times2
+=36,864\text{ bytes}
+$$
+
+![ChatGPT 生成的示意图：GPT-2 small 的 fp16 KV Cache：每个 token 36864 字节，10 个 token 368640 字节，1024 个 token 36 MiB，每层每个 token 3072 字节](/lessons/multi-head-attention/l2-visual-19.png)
+
+##### 11.2 代码如何测量真实的 K 和 V？
+
+```python
+def make_hook(layer):
+    def hook(_module, _inputs, output):
+        _, k_, v_ = output.detach().split(C, dim=2)
+        kv_captured[layer] = (k_.clone(), v_.clone())
+    return hook
+```
+
+这里使用 PyTorch Forward Hook。
+
+它在每一层执行 `c_attn` 时捕获其输出，分离出 K 和 V，并保存起来。
+
+```python
+model(idx)
+```
+
+完整运行一次 GPT-2 forward pass，收集所有 12 层的 K 和 V。
+
+然后计算：
+
+```python
+kv_total_bytes = sum(
+    kk.to(KV_DTYPE).nbytes + vv.to(KV_DTYPE).nbytes
+    for kk, vv in kv_captured.values()
+)
+```
+
+真实输出：
+
+```text
+368640 bytes / 10 tokens = 36864 bytes
+```
+
+与公式完全一致。
+
+需要注意，这里测量的是捕获的真实 K、V Tensor 转换为 FP16 后的数据字节数，不是一个实际部署的 KV Cache 内存分配量。它不包含框架管理开销、内存对齐、分页和预留空间，也不意味着整个模型以 FP16 执行了 forward pass。
+
+##### 11.3 为什么 GQA 可以减少 KV Cache？
+
+传统 Multi-head Attention（MHA）中，每个 Query Head 都有自己的 Key Head 和 Value Head。
+
+GQA（Grouped Query Attention）则让多个 Query Head 共享同一组 K 和 V。
+
+![ChatGPT 生成的示意图：MHA (12 个 KV head)、GQA (4 个 KV head，每 3 个 query head 共享一组) 和 MQA (1 个 KV head) 的对比](/lessons/multi-head-attention/l2-visual-20.png)
+
+假设其他参数不变：
+
+![ChatGPT 生成的示意图：每个 token 的 KV Cache 大小，MHA 36 KiB，GQA (4 个 KV head) 12 KiB，MQA 3 KiB](/lessons/multi-head-attention/l2-visual-21.png)
+
+这正对应 `run.py` 的最后两项假设计算：
+
+```text
+hypothetical 4 KV heads: 12288 bytes per token
+hypothetical 1 KV head:   3072 bytes per token
+```
+
+GPT-2 small 本身使用的是 12 个 KV Head。这里的 GQA 和 MQA 是假设性的架构对照，并没有真的修改或运行这两种模型。
+
+##### KV Cache 交互计算器
+
+![ChatGPT 生成的交互图 (截图)：输入层数、KV head 数、head 维度、精度、上下文长度和 batch size，计算 KV Cache 大小 (GPT-2 small 配置下每个 token 36 KiB，1024 个 token 36 MiB)](/lessons/multi-head-attention/l2-visual-22.png)
+
+---
+
+#### 12. 与 Tensor Parallelism 的联系
+
+`run.py` 还有一项容易被忽略，但对推理系统很重要的验证。
+
+```python
+Wo = attn.c_proj.weight
+
+out_sum = sum(
+    head_outs[h] @ Wo[:, h * hs:(h + 1) * hs].t()
+    for h in range(n_head)
+) + attn.c_proj.bias
+```
+
+它利用了线性变换的性质：
+
+$$
+\operatorname{Concat}(Y_0,\ldots,Y_{11})W_O^\top
+=
+\sum_{h=0}^{11}Y_h(W_O^{(h)})^\top
+$$
+
+也就是说，不一定非要先拼接所有 Head，再执行完整的 `c_proj`。
+
+也可以让每个 Head 分别执行对应部分的输出投影，再将结果相加，最后只加一次 bias。
+
+假设使用 4 张 GPU 进行一种按 Head 切分的 Tensor Parallelism：
+
+![ChatGPT 生成的示意图：4 张 GPU 各负责 3 个 head (192 维)，各自做局部 c_proj 得到 768 维部分结果，再 all-reduce 求和并加上 bias](/lessons/multi-head-attention/l2-visual-23.png)
+
+每张 GPU 只需负责部分 Head 的 QKV 投影、Attention 计算以及对应的 `c_proj` 权重切片。
+
+实验结果：
+
+```text
+max abs diff, sum of per-head c_proj slices: 1.144e-05
+```
+
+这验证了上述线性分解在本次实验中的数值等价性，为理解后续 Tensor Parallelism 建立了数学基础。但 `run.py` 本身是在单个 CPU 上模拟这种分解，并没有实际执行多 GPU 通信。
+
+---
+
+#### 13. run.py 完整代码结构总结
+
+整个脚本并不是 GPT-2 的训练程序，而是一个基于真实模型的可复现实验。
+
+| 代码部分 | 作用 |
+|---|---|
+| `load_nanogpt()` | 导入固定 commit 的 nanoGPT 源码 |
+| `build_gpt2_small()` | 构建 GPT-2 small，加载固定 revision 的 Hugging Face 预训练权重 |
+| `causal_mask()` | 构建下三角 Mask |
+| `single_head()` | 手动实现一个独立 Head |
+| `rnd()`、`fmt_list()` | 整理数值和输出格式 |
+| `make_hook()` | 捕获每层真实的 K、V |
+| `main()` 中的 split/view/transpose | 验证形状、stride 和内存共享 |
+| `head_outs`、`head_atts` | 保存独立 Head 的输出和 Attention 权重 |
+| `out_module_sdpa`、`out_module_explicit` | 验证两种 nanoGPT 执行路径 |
+| `out_sum` | 验证逐 Head 输出投影求和 |
+| `kv_formula`、`kv_measured` | 对照 KV Cache 理论值和 Tensor 实测值 |
+| `output.txt`、`output.json` | 保存人类可读和机器可读的实验结果 |
+
+加载权重时有一个工程细节：
+
+```python
+sd[k].copy_(sd_hf[k].t())
+```
+
+Hugging Face GPT-2 的相关 Conv1D 权重使用 `(in, out)` 布局，而 nanoGPT 使用的 `nn.Linear` 是 `(out, in)` 布局，因此需要转置后复制。
+
+代码同时设置了随机种子、确定性算法、单线程 CPU、`model.eval()` 和 `torch.no_grad()`，以便在指定环境下稳定地进行实验对照。
+
+另外，`output.json` 中部分浮点数被四舍五入到四位小数，所以那些 $10^{-5}$ 或 $10^{-6}$ 量级的误差可能被记录为 `0.0`。这并不代表误差严格为零，应以 `output.txt` 中的科学计数法结果为准。
+
+#### 14. 最终需要掌握的核心代码
+
+将 nanoGPT 的 Multi-head Attention 去掉辅助逻辑之后，最核心的实现就是下面这些：
+
+```python
+def forward(self, x):
+    B, T, C = x.size()
+    nh = self.n_head
+    hs = C // nh
+
+    # 1. Linear projection
+    q, k, v = self.c_attn(x).split(C, dim=2)
+
+    # 2. Split into heads
+    q = q.view(B, T, nh, hs).transpose(1, 2)
+    k = k.view(B, T, nh, hs).transpose(1, 2)
+    v = v.view(B, T, nh, hs).transpose(1, 2)
+
+    # 3. Batched self-attention
+    att = (q @ k.transpose(-2, -1)) / math.sqrt(hs)
+    att = att.masked_fill(
+        self.bias[:, :, :T, :T] == 0,
+        float("-inf")
+    )
+    att = F.softmax(att, dim=-1)
+    y = att @ v
+
+    # 4. Concatenate heads
+    y = y.transpose(1, 2).contiguous().view(B, T, C)
+
+    # 5. Output projection
+    y = self.c_proj(y)
+
+    return y
+```
+
+这是为了阅读方便而整理的显式 Attention 版本，省略了原代码中的 Dropout 和 SDPA 分支。
+
+完整的张量形状变化：
+
+| 操作 | 输出 Shape |
+|---|---|
+| 输入 `x` | `(1, 10, 768)` |
+| `c_attn(x)` | `(1, 10, 2304)` |
+| `split` | 3 个 `(1, 10, 768)` |
+| `view` | 3 个 `(1, 10, 12, 64)` |
+| `transpose(1,2)` | 3 个 `(1, 12, 10, 64)` |
+| `Q @ Kᵀ` | `(1, 12, 10, 10)` |
+| Mask + Softmax | `(1, 12, 10, 10)` |
+| `att @ V` | `(1, 12, 10, 64)` |
+| `transpose(1,2)` | `(1, 10, 12, 64)` |
+| `contiguous()` | `(1, 10, 12, 64)` |
+| `view(B,T,C)` | `(1, 10, 768)` |
+| `c_proj` | `(1, 10, 768)` |
+
+---
+
+#### 15. 自测：检查 Implementation 层是否已经掌握
+
+![ChatGPT 生成的交互图 (截图)：6 道选择题的自测，覆盖每个 head 的输入维度、view、transpose、attention 矩阵形状、c_proj 和 KV head 减少后的 KV Cache](/lessons/multi-head-attention/l2-visual-24.png)
+
+#### 本节的核心心智模型
+
+**Multi-head Attention = 多组独立的低维投影 + 多组独立的 Self-Attention + 输出融合。**
+
+教学版通过 Python 列表表达这种独立性，nanoGPT 通过 Tensor 中的 Head 维度表达这种独立性。
+
+`view` 负责将隐藏在 768 维中的 Head 显式拆出来，`transpose` 负责让 Head 成为批量运算维度，批量矩阵乘法负责完成所有 Head 的 Attention，最后重新拼接并通过 `c_proj` 融合信息。
+
+当你后续学习 KV Cache、GQA、Flash Attention 和 Tensor Parallelism 时，最需要保留的张量结构就是：
+
+$$
+\boxed{(B,\ n_{\text{heads}},\ T,\ d_{\text{head}})}
+$$
+
+这是连接 Attention 数学原理、PyTorch 实现、GPU 并行计算和 LLM 推理显存消耗的重要基础。
+
+*材料说明：以上数值来自你提供的真实运行输出，未在本次回答中重新下载模型或运行 GPT-2。代码讲解以材料中的固定 nanoGPT commit 为准；视频截图中的较早版本用于对应教学过程。*
+{/* chatgpt:end l2 */}
 
 ## L3 Frontier · 前沿研究与生产实现 [#l3]
 
-本节课还在制作中。
+- **原始论文**：Vaswani et al., 2017，*Attention Is All You Need*，§3.2.2 Multi-Head Attention。[arXiv:1706.03762](https://arxiv.org/abs/1706.03762)
+- **GQA 论文**：Ainslie et al., 2023，*GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints* (EMNLP 2023)，§2.2 Grouped-query attention。[arXiv:2305.13245](https://arxiv.org/abs/2305.13245)
+- **生产实现**：vLLM，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
+  - 每张卡分到几个 query head 和 KV head，以及 head_dim、q_size、kv_size：[`models/llama.py` L141-L162](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L141-L162)
+  - 构造融合的 QKV 投影 (`QKVParallelLinear`) 和输出投影 (`RowParallelLinear`)：[`models/llama.py` L165-L181](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L165-L181)
+  - 用本卡的 head 数构造 `Attention` 层：[`models/llama.py` L212-L222](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L212-L222)
+  - forward：一次矩阵乘法算出 q、k、v，再按 q_size 和 kv_size 切开：[`models/llama.py` L224-L235](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L224-L235)
+  - KV head 数从模型配置的 `num_key_value_heads` 读取：[`models/llama.py` L285-L292](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L285-L292)
+  - `QKVParallelLinear` 计算每张卡的 head 数和 KV head 复制份数：[`layers/linear.py` L1140-L1162](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py#L1140-L1162)
+  - q、k、v 在每张卡融合权重里的偏移和大小：[`layers/linear.py` L1177-L1193](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py#L1177-L1193)
+  - 加载 checkpoint 时每张卡取哪一段 head (KV head 少于卡数时相邻的卡取同一个)：[`layers/linear.py` L1357-L1396](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py#L1357-L1396)
+  - `RowParallelLinear` 按输入维切分权重，各卡的部分结果用 all-reduce 求和：[`layers/linear.py` L1774-L1779](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py#L1774-L1779)、[L1872-L1890](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py#L1872-L1890)
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：两篇论文的原文 (Attention Is All You Need §3.2.2 和 GQA 论文 §2.2) 和上面这些 vLLM 源码摘录；要求它讲清楚生产引擎相对论文公式和 nanoGPT 最小实现做了哪些设计取舍，并标出论文小节和源码行号。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l3 */}
+### Multi-head Attention · L3 Frontier：从论文到 vLLM 生产推理引擎
+
+这一层的核心，是理解生产推理引擎如何在 Attention 的数学结构之上，针对 **显存容量（Memory Capacity）、显存带宽（Memory Bandwidth）、GPU 计算效率和多卡通信（Communication）** 进行优化。
+
+从 Transformer 原始论文，到 nanoGPT，再到 vLLM，可以归纳为三个层次：
+
+![ChatGPT 生成的示意图：从 Transformer 论文的多头定义，到 nanoGPT 的融合 QKV 和 view/transpose 批量计算，再到 vLLM 的 GQA、按 head 切分和 all-reduce](/lessons/multi-head-attention/l3-visual-1.png)
+
+#### 1. 总览：生产实现的六个设计取舍
+
+| 设计维度 | nanoGPT / GPT-2 | vLLM / Llama attention |
+|---|---|---|
+| Q 与 KV head 数量 | 相等 | 可以不相等（GQA） |
+| QKV 投影 | 等宽融合 | 非等宽融合 |
+| Head 并行方式 | 单 GPU 内批量计算 | GPU 内并行 + GPU 间并行 |
+| KV Cache | 每个 Q head 对应独立 KV head | 多个 Q head 共享 KV head |
+| 权重分配 | 完整权重位于单卡 | 按 head 切分，必要时复制 KV |
+| 输出投影 | Concat + Linear | 局部 Linear + All-Reduce |
+
+其中，**GQA 是模型架构层面的改变，而 Tensor Parallelism 是计算和权重分布方式的改变。** 两者解决不同的问题，可以同时使用。
+
+以下以你提供的两篇论文原文和指定 commit 的 vLLM 源码摘录为依据展开。
+
+#### 2. 数学起点：为什么 Attention 可以按 head 并行？
+
+##### 2.1 原始论文的定义
+
+《Attention Is All You Need》§3.2.2 Multi-Head Attention 给出了以下公式（该小节中的未编号公式）：
+
+$$
+\mathrm{MultiHead}(Q,K,V)=
+\mathrm{Concat}(\mathrm{head}_1,\ldots,\mathrm{head}_h)W^O
+$$
+
+其中：
+
+$$
+\mathrm{head}_i=
+\mathrm{Attention}(QW_i^Q,KW_i^K,VW_i^V)
+$$
+
+权重矩阵的形状为：
+
+$$
+W_i^Q,W_i^K\in
+\mathbb R^{d_{\mathrm{model}}\times d_k}
+$$
+
+$$
+W_i^V\in
+\mathbb R^{d_{\mathrm{model}}\times d_v}
+$$
+
+$$
+W^O\in
+\mathbb R^{hd_v\times d_{\mathrm{model}}}
+$$
+
+原始论文采用 8 个 head，每个 head 为 64 维；GPT-2 small 则采用 12 个 head，每个 head 为 64 维。
+
+![ChatGPT 生成的示意图：论文 §3.2.2 的结构，输入 \[B, T, 768\] 经过 12 个 768 到 64 的投影，各自做 attention，拼接成 768 维后经过 W^O](/lessons/multi-head-attention/l3-visual-2.png)
+
+这里有两个重要性质。
+
+**性质一：每个 head 在输出投影之前可以独立计算。** Head 0 不需要知道 Head 1 的 attention score 或 attention output。这既是单卡 batched attention 的基础，也是多卡 Tensor Parallelism 的基础。
+
+**性质二：输出投影是线性的。** 多个 head 的输出可以先拼接再投影，也可以分别乘以对应的权重切片，最后求和。这个性质将在 vLLM 的 `RowParallelLinear` 中直接体现。
+
+##### 2.2 为什么拆成 12 个 64 维，而不是一个 768 维？
+
+原始论文 §3.2.2 给出的主要理由是：不同 head 可以在不同的表示子空间（Representation Subspace）中，关注不同位置的信息；单个 head 的加权平均会限制这种能力。
+
+对于 Attention 核心矩阵乘法，其计算量大致为：
+
+$$
+\begin{aligned}
+\text{Single-head}&:\ O(T^2\times768)\\
+\text{Multi-head}&:\ O(12\times T^2\times64)
+\end{aligned}
+$$
+
+因为：
+
+$$
+12\times64=768
+$$
+
+所以两者的主要矩阵乘法计算量处于相同量级，但多头注意力可以形成多组不同的注意力分布。这也是论文 §3.2.2 所强调的设计优势。
+
+注意，这不意味着两种实现的实际运行时间、Softmax 开销或中间张量大小完全相同。
+
+#### 3. 第一个取舍：MHA → MQA → GQA
+
+这是模型架构层面最重要的优化之一。
+
+##### 3.1 三种 Attention 的区别
+
+GQA 论文《GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints》§2.2 Grouped-query attention 定义了三种架构之间的关系。
+
+设 Query head 数量为 $H$，KV head 数量为 $G$。
+
+![ChatGPT 生成的示意图：8 个 query head 时 MHA (8 个 KV head)、GQA (2 个 KV head) 和 MQA (1 个 KV head) 的对应关系](/lessons/multi-head-attention/l3-visual-3.png)
+
+GQA 论文 §2.2 将这种关系表述为：
+
+$$
+\begin{aligned}
+\mathrm{GQA}\text{-}H&=\mathrm{MHA}\\
+\mathrm{GQA}\text{-}1&=\mathrm{MQA}
+\end{aligned}
+$$
+
+GQA 是介于两者之间的通用形式。
+
+从数学上看，可以将原始 MHA 的公式推广为：
+
+$$
+\mathrm{head}_i=
+\mathrm{Attention}(Q_i,K_{g(i)},V_{g(i)})
+$$
+
+假设均匀分组，采用从 0 开始的索引：
+
+$$
+g(i)=\left\lfloor\frac{i}{H/G}\right\rfloor
+$$
+
+例如，12 个 Query head、4 个 KV head：
+
+| Query head | 共享的 KV head |
+|---|---|
+| Q0、Q1、Q2 | KV0 |
+| Q3、Q4、Q5 | KV1 |
+| Q6、Q7、Q8 | KV2 |
+| Q9、Q10、Q11 | KV3 |
+
+这里共享的是 K 和 V，不是 Q，也不是 attention score。每个 Query head 仍然可以产生不同的注意力分布和 attention output。
+
+##### 3.2 为什么生产推理特别需要 GQA？
+
+自回归推理的 Decode 阶段，每次生成新 token，都需要使用之前 token 的 K 和 V。
+
+每个 token 的 KV Cache 大小为：
+
+$$
+\boxed{M_{\mathrm{KV}}=2L H_{\mathrm{KV}}d_h b}
+$$
+
+其中：
+
+| 符号 | 含义 |
+|---|---|
+| $2$ | Key 和 Value 两份数据 |
+| $L$ | Transformer 层数 |
+| $H_{\mathrm{KV}}$ | KV head 数量 |
+| $d_h$ | 每个 head 的维度 |
+| $b$ | 每个元素的字节数 |
+
+沿用你在 L2 验证过的 GPT-2 small 参数：
+
+- 12 层 Transformer
+- 12 个 Query head
+- Head dimension = 64
+- FP16 = 2 bytes
+
+保持其他参数不变，假设分别使用 MHA、GQA 和 MQA：
+
+![ChatGPT 生成的示意图：每个 token 的 KV Cache，MHA 36 KiB，GQA-4 12 KiB (缩小 3 倍)，MQA 3 KiB (缩小 12 倍)](/lessons/multi-head-attention/l3-visual-4.png)
+
+![ChatGPT 生成的交互图 (截图)：选择 KV head 数、序列长度和 batch size，比较 MHA、GQA-4、MQA 的 KV Cache 总占用 (假设的模型形状)](/lessons/multi-head-attention/l3-visual-5.png)
+
+GQA 论文 §2.2 明确指出，减少 KV head 数量可以降低 KV Cache 容量以及加载 K、V 所需要的显存带宽，并在 MHA 和 MQA 之间取得模型质量与推理速度的折中。
+
+##### 3.3 GQA 的代价是什么？
+
+| 维度 | MHA | GQA | MQA |
+|---|---|---|---|
+| KV 表示自由度 | 高 | 中 | 低 |
+| KV Cache 容量 | 大 | 中 | 小 |
+| KV 数据读取压力 | 高 | 中 | 低 |
+| Query head 数量 | 不变 | 不变 | 不变 |
+| Attention 核心 FLOPs | 基准 | 大致相同量级 | 大致相同量级 |
+
+GQA 主要优化的是 KV 存储和数据搬运，而不是按相同比例减少所有 Attention FLOPs。
+
+另外，GQA 不是把已经训练好的 MHA 模型直接删除几个 KV head 就可以无损实现的优化。论文 §2.2 在转换 checkpoint 时，会对每组原始 KV head 的投影权重进行 mean-pooling；论文的方法还涉及 §2.1 的 Uptraining。
+
+因此，GQA 属于模型架构与训练层面的设计，而不是推理引擎可以任意启用的运行时开关。
+
+---
+
+#### 4. 第二个取舍：从等宽 QKV 投影到非等宽融合投影
+
+##### 4.1 nanoGPT 的 `c_attn`
+
+在 L2 中，你已经研究过这样的实现：
+
+```python
+self.c_attn = nn.Linear(768, 3 * 768)
+
+q, k, v = self.c_attn(x).split(768, dim=2)
+```
+
+它之所以可以均匀切分，是因为：
+
+$$
+H_Q=H_K=H_V=12
+$$
+
+每一部分都是：
+
+$$
+12\times64=768
+$$
+
+![ChatGPT 生成的示意图：nanoGPT 的融合 QKV 三段等宽 (768、768、768)，GQA-4 的融合 QKV 不等宽 (768、256、256)](/lessons/multi-head-attention/l3-visual-6.png)
+
+##### 4.2 vLLM 如何处理这种变化？
+
+源码：
+
+`vllm/model_executor/models/llama.py`，L285–L292
+
+```python
+num_heads=config.num_attention_heads,
+num_kv_heads=getattr(
+    config, "num_key_value_heads",
+    config.num_attention_heads
+),
+```
+
+vLLM 分别从模型配置中读取 Query head 和 KV head 的数量。如果不存在 `num_key_value_heads`，则默认使用与 Query head 相同的数量，即普通 MHA。
+
+随后，在同一文件 L158–L162：
+
+```python
+head_dim = getattr(config, "head_dim", None)
+
+self.head_dim = (
+    head_dim or self.hidden_size // self.total_num_heads
+)
+
+self.q_size = self.num_heads * self.head_dim
+self.kv_size = self.num_kv_heads * self.head_dim
+self.scaling = self.head_dim**-0.5
+```
+
+这里分别计算本 GPU 上的 Q、KV 投影宽度。
+
+在 `forward()` 中：
+
+`vllm/model_executor/models/llama.py`，L224–L234
+
+```python
+qkv, _ = self.qkv_proj(hidden_states)
+
+q, k, v = qkv.split(
+    [self.q_size, self.kv_size, self.kv_size],
+    dim=-1
+)
+
+q, k = self.rotary_emb(positions, q, k)
+
+attn_output = self.attn(q, k, v)
+
+output, _ = self.o_proj(attn_output)
+
+return output
+```
+
+
+这段代码与 nanoGPT 的核心流程几乎一致：
+
+$$
+X\rightarrow Q,K,V
+\rightarrow\mathrm{Attention}
+\rightarrow W^O
+$$
+
+但它允许：
+
+$$
+q_{\mathrm{size}}\ne kv_{\mathrm{size}}
+$$
+
+##### 4.3 为什么仍然保留 fused QKV？
+
+数学上，三个独立投影可以合并：
+
+$$
+Q=XW^Q,\quad K=XW^K,\quad V=XW^V
+$$
+
+$$
+[Q\mid K\mid V]
+=
+X[W^Q\mid W^K\mid W^V]
+$$
+
+工程上，这种设计可以减少独立矩阵乘法的调用次数、降低 kernel launch 开销，并为提高 GEMM 执行效率创造条件。
+
+这一优化 nanoGPT 已经采用。vLLM 的进一步变化，是让融合投影同时支持 GQA、Tensor Parallelism 和不同的量化配置，而不是重新发明 QKV fusion。
+
+对应源码为 `vllm/model_executor/layers/linear.py`，L1093–L1101，`QKVParallelLinear` 的类说明。
+
+##### 4.4 那么 L2 中的 view 和 transpose 去哪里了？
+
+nanoGPT 中：
+
+```python
+q = q.view(B, T, n_head, head_dim)
+q = q.transpose(1, 2)
+```
+
+![ChatGPT 生成的示意图：\[B, T, 768\] 经过 view 变成 \[B, T, 12, 64\]，再经过 transpose(1, 2) 变成 \[B, 12, T, 64\]](/lessons/multi-head-attention/l3-visual-7.png)
+
+`view` 在满足 stride 兼容条件时只是改变张量形状，`transpose` 则调整维度和 stride，本身不需要重新计算投影或搬运底层数据。
+
+GQA 下，逻辑上的张量形状会变为：
+
+```python
+q: [B, H_q,  T, head_dim]
+k: [B, H_kv, T, head_dim]
+v: [B, H_kv, T, head_dim]
+```
+
+vLLM 将本 GPU 的 head 数量和 head dimension 传递给 Attention 模块：
+
+`vllm/model_executor/models/llama.py`，L212–L222
+
+```python
+self.attn = attn_cls(
+    self.num_heads,
+    self.head_dim,
+    self.scaling,
+    num_kv_heads=self.num_kv_heads,
+    cache_config=cache_config,
+    ...
+)
+```
+
+
+因此，外层 `forward()` 不再需要像 nanoGPT 那样显式展示所有 head reshape 操作，而是将相关计算委托给 Attention 层及其后端。
+
+需要区分的是：上述四维张量是便于理解的逻辑形状。所提供的 vLLM 摘录没有包含具体 Attention kernel 的内部实现，因此不能据此断定底层实际采用了怎样的 stride、物理布局或 KV Cache 存储格式。
+
+---
+
+#### 5. 第三个取舍：单卡 Attention → Tensor Parallel Attention
+
+##### 5.1 为什么按 head 切分？
+
+回到论文 §3.2.2：
+
+$$
+\mathrm{head}_i=
+\mathrm{Attention}(QW_i^Q,KW_i^K,VW_i^V)
+$$
+
+每个 head 是独立计算的，因此没有必要要求所有 head 都位于同一张 GPU。
+
+以 GPT-2 small 的 12 个 head、4 张 GPU 为例：
+
+![ChatGPT 生成的示意图：4 张 GPU 各负责 3 个 head (192 维)，最后做输出投影和 all-reduce](/lessons/multi-head-attention/l3-visual-8.png)
+
+每张 GPU 只需要持有其中 3 个 head 的投影权重和对应的 KV Cache，并负责这 3 个 head 的 Attention 计算。
+
+##### 5.2 vLLM 如何计算每张 GPU 的 head 数量？
+
+源码：
+
+`vllm/model_executor/models/llama.py`，L143–L156
+
+```python
+tp_size = get_tensor_model_parallel_world_size()
+
+self.total_num_heads = num_heads
+
+assert self.total_num_heads % tp_size == 0
+
+self.num_heads = self.total_num_heads // tp_size
+
+self.total_num_kv_heads = num_kv_heads
+
+if self.total_num_kv_heads >= tp_size:
+    assert self.total_num_kv_heads % tp_size == 0
+else:
+    assert tp_size % self.total_num_kv_heads == 0
+
+self.num_kv_heads = max(
+    1, self.total_num_kv_heads // tp_size
+)
+```
+
+
+对应的数学公式：
+
+$$
+H_Q^{\mathrm{local}}=\frac{H_Q}{P}
+$$
+
+$$
+H_{KV}^{\mathrm{local}}=
+\max\left(1,\frac{H_{KV}}{P}\right)
+$$
+
+其中 $P$ 是 Tensor Parallel Size，且必须满足代码中的整除约束。
+
+设定一个后续用于推导的模型：
+
+| 参数 | 数值 |
+|---|---:|
+| Hidden size | 4096 |
+| Query heads | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| TP size | 4 |
+
+那么，每张 GPU：
+
+$$
+H_Q^{\mathrm{local}}=32/4=8
+$$
+
+$$
+H_{KV}^{\mathrm{local}}=8/4=2
+$$
+
+这组参数来自材料中的假设算例，不是对某个具体 Llama checkpoint 的配置声明。
+
+##### 5.3 权重如何切分？Column Parallel Linear
+
+vLLM 并不是先在每张 GPU 上计算完整的 QKV，再丢弃其他 GPU 所负责的 head。
+
+它在权重层面直接切分。
+
+源码：
+
+`vllm/model_executor/layers/linear.py`，L1148–L1162
+
+```python
+self.num_heads = divide(
+    self.total_num_heads, tp_size
+)
+
+# KV head partition / replication ...
+
+self.output_sizes = [
+    self.num_heads * self.head_size * tp_size,
+    self.num_kv_heads * self.head_size * tp_size,
+    self.num_kv_heads * self.v_head_size * tp_size,
+]
+```
+
+父类 `ColumnParallelLinear` 再按照 TP size 划分这些输出块。
+
+对应源码：同文件 L507–L513。
+
+用论文中的矩阵乘法约定：
+
+$$
+Y=XW
+$$
+
+可以把 $W$ 沿输出维度切分：
+
+$$
+W=[W_0\mid W_1\mid W_2\mid W_3]
+$$
+
+$$
+XW=[XW_0\mid XW_1\mid XW_2\mid XW_3]
+$$
+
+![ChatGPT 生成的示意图：column parallel，权重沿输出维度切成 4 份，每张 GPU 用完整输入算出自己那部分输出](/lessons/multi-head-attention/l3-visual-9.png)
+
+以刚才的 32 Q heads、8 KV heads、TP=4 为例：
+
+| 投影 | 全局输出宽度 | 每张 GPU 输出宽度 |
+|---|---:|---:|
+| Q | 4096 | 1024 |
+| K | 1024 | 256 |
+| V | 1024 | 256 |
+| Fused QKV | 6144 | 1536 |
+
+每张 GPU 实际执行的是：
+
+$$
+[N,4096]\times[4096,1536]
+\rightarrow[N,1536]
+$$
+
+然后：
+
+```python
+q, k, v = qkv.split(
+    [1024, 256, 256], dim=-1
+)
+```
+
+这里省略 bias，并使用论文中的权重矩阵方向。PyTorch Linear 通常以 `[out_features, in_features]` 存储权重，因此物理存储维度与数学表达中的行列方向是转置关系。
+
+**这种设计的关键收益，是同时分摊权重显存、QKV 投影计算量和后续 Attention 计算量。**
+
+---
+
+#### 6. 第四个取舍：KV head 不够切分时进行复制
+
+这是 GQA 和 Tensor Parallelism 结合后出现的特殊工程问题。
+
+假设仍然使用：
+
+$$
+H_Q=32,\quad H_{KV}=8,\quad d_h=128
+$$
+
+但将 TP size 从 4 增加到 16。
+
+那么：
+
+$$
+H_Q^{\mathrm{local}}=32/16=2
+$$
+
+但是：
+
+$$
+8/16=0.5
+$$
+
+不能按照当前这种完整 head 切分方案，让每张 GPU 只拥有半个 KV head。
+
+##### 6.1 vLLM 的解决方案
+
+源码：
+
+`vllm/model_executor/layers/linear.py`，L1149–L1155
+
+```python
+self.num_heads = divide(
+    self.total_num_heads, tp_size
+)
+
+if tp_size >= self.total_num_kv_heads:
+    self.num_kv_heads = 1
+    self.num_kv_head_replicas = divide(
+        tp_size, self.total_num_kv_heads
+    )
+else:
+    self.num_kv_heads = divide(
+        self.total_num_kv_heads, tp_size
+    )
+    self.num_kv_head_replicas = 1
+```
+
+
+每张 GPU 保留一个完整的 KV head，相邻的 GPU 可以持有相同的 KV head。
+
+![ChatGPT 生成的交互图 (截图)：32 个 query head、8 个 KV head、head_dim 128 时选择 TP size (这里是 16)，显示每张 GPU 分到的 query head 和 KV head，以及 KV head 的复制](/lessons/multi-head-attention/l3-visual-10.png)
+
+##### 6.2 源码怎样确保正确的 GPU 加载正确的 KV head？
+
+源码：
+
+`vllm/model_executor/layers/linear.py`，L1388–L1396
+
+```python
+param_data = param_data.narrow(
+    output_dim, shard_offset, shard_size
+)
+
+if loaded_shard_id == "q":
+    shard_rank = self.tp_rank
+else:
+    shard_rank = (
+        self.tp_rank // self.num_kv_head_replicas
+    )
+
+start_idx = shard_rank * shard_size
+
+if not is_sharded_weight:
+    loaded_weight = loaded_weight.narrow(
+        output_dim, start_idx, shard_size
+    )
+```
+
+
+关键是这两个不同的索引规则：
+
+```python
+# Query heads
+shard_rank = tp_rank
+
+# KV heads
+shard_rank = tp_rank // num_kv_head_replicas
+```
+
+当 TP=16 时：
+
+```python
+num_kv_head_replicas = 16 // 8  # 2
+```
+
+| GPU rank | Query heads | KV shard rank |
+|---:|---|---:|
+| 0 | Q0、Q1 | 0 |
+| 1 | Q2、Q3 | 0 |
+| 2 | Q4、Q5 | 1 |
+| 3 | Q6、Q7 | 1 |
+| … | … | … |
+| 14 | Q28、Q29 | 7 |
+| 15 | Q30、Q31 | 7 |
+
+`narrow()` 的作用是在权重张量上选取对应的连续切片。融合权重内部的 Q、K、V 块位置由 `_get_shard_offset_mapping()` 和 `_get_shard_size_mapping()` 确定。
+
+对应源码：`vllm/model_executor/layers/linear.py`，L1177–L1193。
+
+这里复制的是相同 KV head 的投影权重；在各 GPU 本地进行计算和缓存时，也会产生对应的 KV 数据副本。由于需要的 KV head 已经在本地，Attention 核心计算就不需要为了这些 head 进行跨 GPU 数据交换。
+
+##### 6.3 KV 复制对显存有什么影响？
+
+以 FP16、每层、每 token 为统计单位：
+
+| TP size | KV heads / GPU | 每卡 KV Cache | 全部 GPU 合计 |
+|---:|---:|---:|---:|
+| 1 | 8 | 4096 B | 4096 B |
+| 4 | 2 | 1024 B | 4096 B |
+| 8 | 1 | 512 B | 4096 B |
+| 16 | 1 | 512 B | 8192 B |
+| 32 | 1 | 512 B | 16384 B |
+
+![ChatGPT 生成的示意图：TP size 从 1 到 32 时，每层每个 token 的 KV 数据在单张 GPU 上和所有 GPU 合计的变化](/lessons/multi-head-attention/l3-visual-11.png)
+
+这直接对应 GQA 论文 §2.2 的一个重要论点：MQA 只有一个 KV head，在标准的大模型 Tensor Parallel sharding 中可能需要大量复制。GQA 通过增加适量的 KV head，可以减少这种分片产生的冗余。
+
+所以，在这类 TP 实现中，KV head 不是越少越好，TP size 也不是越大越好。模型结构、显存和并行策略之间存在耦合关系。
+
+---
+
+#### 7. 第五个取舍：Concat + Linear → Row Parallel Linear + All-Reduce
+
+这是整节课最重要的线性代数与分布式计算连接点。
+
+##### 7.1 论文中的输出投影
+
+回到原始论文 §3.2.2：
+
+$$
+Y=\mathrm{Concat}(Z_0,Z_1,Z_2,Z_3)W^O
+$$
+
+这里用 $Z_i$ 表示 GPU $i$ 负责的所有 head 的局部输出。
+
+将 $W^O$ 沿输入维度切分：
+
+$$
+W^O=
+\begin{bmatrix}
+W_0^O\\
+W_1^O\\
+W_2^O\\
+W_3^O
+\end{bmatrix}
+$$
+
+则有：
+
+$$
+\begin{aligned}
+Y&=
+\begin{bmatrix}
+Z_0&Z_1&Z_2&Z_3
+\end{bmatrix}
+\begin{bmatrix}
+W_0^O\\
+W_1^O\\
+W_2^O\\
+W_3^O
+\end{bmatrix}\\[6pt]
+&=Z_0W_0^O+Z_1W_1^O\\
+&\quad+Z_2W_2^O+Z_3W_3^O
+\end{aligned}
+$$
+
+这是普通的分块矩阵乘法（Block Matrix Multiplication）。
+
+也就是说：
+
+**不需要先将所有 GPU 的 head 输出收集到同一张 GPU，再执行完整的输出投影。**
+
+可以让每张 GPU 先计算自己的局部输出投影，然后进行求和。
+
+##### 7.2 生产实现的数据流
+
+![ChatGPT 生成的示意图：row parallel 输出投影，4 张 GPU 各用自己的 Z_i 乘 W_i^O 得到部分结果，再 all-reduce 求和](/lessons/multi-head-attention/l3-visual-12.png)
+
+##### 7.3 vLLM 源码如何实现？
+
+`vllm/model_executor/models/llama.py`，L175–L181
+
+```python
+self.o_proj = RowParallelLinear(
+    input_size=self.total_num_heads * self.head_dim,
+    output_size=hidden_size,
+    bias=bias_o_proj,
+    quant_config=quant_config,
+    prefix=f"{prefix}.o_proj",
+)
+```
+
+
+在 `RowParallelLinear` 中：
+
+`vllm/model_executor/layers/linear.py`，L1774–L1779
+
+```python
+self.input_size_per_partition = divide(
+    input_size, self.tp_size
+)
+
+self.output_size_per_partition = output_size
+```
+
+注意，切分的是输入维度，而不是输出维度。
+
+随后在 `forward()` 中：
+
+`vllm/model_executor/layers/linear.py`，L1880–L1890
+
+```python
+bias_ = None if (
+    self.tp_rank > 0 or self.skip_bias_add
+) else self.bias
+
+apply = partial(
+    self.quant_method.apply,
+    self,
+    bias=bias_
+)
+
+output_parallel = apply_flattened(
+    apply, input_parallel
+)
+
+if self.reduce_results and self.tp_size > 1:
+    output = tensor_model_parallel_all_reduce(
+        output_parallel
+    )
+else:
+    output = output_parallel
+```
+
+
+这里还有一个细节：如果在线性层中加入 bias，只有 rank 0 在局部矩阵乘法中加入它。
+
+因为正确结果为：
+
+$$
+Y=\sum_i Z_iW_i^O+b
+$$
+
+如果每张 GPU 都加一次 bias，All-Reduce 后就会变成：
+
+$$
+Y=\sum_i Z_iW_i^O+P b
+$$
+
+结果显然错误。
+
+这就是源码中 `self.tp_rank > 0` 这个条件的原因。
+
+##### 7.4 为什么选择这种并行组合？
+
+| 线性层 | QKV Projection | Output Projection |
+|---|---|---|
+| vLLM 类 | `QKVParallelLinear` | `RowParallelLinear` |
+| 切分方向 | 输出维度 | 输入维度 |
+| 输入 | 完整 hidden states | 局部 head output |
+| 输出 | 局部 QKV | 完整宽度的局部贡献 |
+| Attention TP 通信 | 不需要先收集全部 QKV | All-Reduce |
+
+Column Parallel 和 Row Parallel 是相互配合的：前者产生局部 head，后者恰好消费这些局部 head。因此不需要在两者之间重新收集完整的 head 输出。
+
+代价则是输出阶段的跨 GPU 通信，以及可能出现的同步等待。TP 增加后的实际加速比不会必然与 GPU 数量成正比。
+
+---
+
+#### 8. 将所有设计串起来：一次完整的 vLLM Attention Forward
+
+以 32 个 Q heads、8 个 KV heads、head_dim=128、hidden_size=4096、TP=4 为例。
+
+用 $N$ 表示当前进入该 Attention 层的 token 数量。
+
+![ChatGPT 生成的示意图：一张 GPU 上的完整流程 (32 个 query head、8 个 KV head、TP 4 的示例)：QKVParallelLinear、切出 Q/K/V、RoPE、本地 GQA attention 和 KV Cache、RowParallelLinear、all-reduce](/lessons/multi-head-attention/l3-visual-13.png)
+
+这就是原始论文 Multi-Head Attention 公式在 GQA 和多 GPU 推理环境下的一种工程实现。
+
+---
+
+#### 9. 理解检查
+
+![ChatGPT 生成的交互图 (截图)：L3 的 5 道选择题自测，覆盖 GQA 的 KV Cache、每张 GPU 的融合 QKV 宽度、KV head 复制、o_proj 和架构改动与并行策略的区别](/lessons/multi-head-attention/l3-visual-14.png)
+
+---
+
+#### 10. 本节需要建立的长期 Mental Model
+
+| 以后要学习的概念 | 本节建立的知识基础 |
+|---|---|
+| KV Cache | 缓存大小取决于 KV head 数，而非直接取决于 Query head 数 |
+| GQA / MQA | 多个 Query head 可以共享 K、V 表示 |
+| Memory Bandwidth | 减少 KV 数据量可以缓解 Decode 阶段的数据读取压力 |
+| Tensor Parallelism | Attention head 是天然的并行切分单位 |
+| Column Parallel | 沿输出维度切分权重，生成局部 head |
+| Row Parallel | 沿输入维度切分权重，生成局部输出贡献 |
+| All-Reduce | 将局部矩阵乘法结果求和 |
+| GPU 显存估算 | 必须考虑 KV head replication |
+
+##### 原始论文与源码索引
+
+| 来源 | 重点阅读位置 |
+|---|---|
+| [Attention Is All You Need](https://arxiv.org/abs/1706.03762) | §3.2.2：Multi-Head Attention |
+| [GQA](https://arxiv.org/abs/2305.13245) | §2.2：Grouped-query attention |
+| [vLLM llama.py](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py) | L141–L162、L165–L181、L212–L234、L285–L292 |
+| [vLLM linear.py](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py) | L507–L513、L1093–L1101、L1140–L1193、L1357–L1396、L1774–L1779、L1872–L1890 |
+
+本文使用你提供的论文原文和固定 commit 源码摘录，未独立重新拉取仓库或进行 GPU 性能测试。性能收益部分属于基于源码结构和论文结论的分析，而非实测 benchmark。
+
+**最终记忆：**
+
+原始论文通过 Multi-Head Attention 获得多个表示子空间；nanoGPT 通过 fused QKV 和 batched attention 将数学公式转化为高效的单卡计算；vLLM 则通过 GQA 减少 KV 数据量，通过 Tensor Parallelism 分摊权重和计算，再利用分块矩阵乘法与 All-Reduce 恢复完整的输出。
+
+理解这一条演进路线，就建立了从 Transformer 数学原理走向生产级 LLM 推理系统的关键桥梁。
+{/* chatgpt:end l3 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "解释为什么把 768 维拆成 12 个 64 维的 head，而不是只用一个 768 维的 head。",
-    "写出 batched 实现中 view 和 transpose 前后每一步的张量 shape。",
+    "不看资料，解释为什么要把 768 维的 attention 拆成 12 个 64 维的 head，而不是用一个 768 维的 head；两种做法的 c_attn 参数量一样吗，计算量差多少？",
+    "推导 GPT-2 small 第 0 层 (输入 10 个 token) c_attn 输出、split、view、transpose 之后的形状，并解释 transpose 为什么不拷贝数据，以及拼回去时为什么要先 .contiguous() 再 view。",
+    "计算 GPT-2 small 每个 token 的 fp16 KV Cache 字节数，以及 1024 个 token 的上下文一共占多少。",
+    "解释为什么 12 个 head 的输出拼接后过 c_proj，等于每个 head 的输出各自乘 c_proj 权重里对应的 64 列、把 12 个结果相加、最后加一次 bias。",
   ]}
-  transfer="如果 12 个 query head 只共享 4 组 K、V head (GQA)，每个 token 的 KV Cache 缩小为原来的几分之一？"
+  transfer="一个模型有 32 个 query head、8 个 KV head，head_dim 是 128，用 4 张卡做 Tensor Parallelism：每张卡分到几个 query head、几个 KV head？它的 KV Cache 比同样形状的 MHA 小几倍？换成 16 张卡、KV head 不够分时，推理引擎怎么处理？(提示：联系 L3 里 vLLM 的 num_kv_head_replicas 和 o_proj 的 all-reduce)"
 />
+
+**实验**：运行 `uv run python examples/multi-head-attention/run.py`，先把 `SENTENCE` 换成你自己的一句话，看 12 个 head 里最后一个 token 的 top key 怎么变，有几个 head 主要看自己、几个主要看第一个 token；再把 `KV_DTYPE` 改成 `torch.float32`，观察第 4 部分每个 token 的字节数，并解释为什么正好是 fp16 的两倍、为什么和句子长度无关。

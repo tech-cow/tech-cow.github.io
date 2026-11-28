@@ -1,0 +1,30 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：同一句「小猫 过马路 它 太累了」里，三个 head 从「它」出发分别关注不同的词 (指代、状态、上下文关系，仅为示意)"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：输入 X (n × 512) 进入 8 个 head，每个 head 有自己的 WQ、WK、WV 投影并输出 n × 64，拼接成 n × 512 后经过 W^O 得到输出"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：X (4 × 512) 乘某个 head 的投影矩阵 (512 × 64) 得到这个 head 的 Q_i (4 × 64)"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：三个 head 在 4 个 token 上的示例 attention 权重矩阵，每个 head 的高权重位置不同"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：8 个 head 各输出 4 × 64，沿特征维拼接成 4 × 512"
+  },
+  "6": {
+    "file": "l1-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：选择 d_model 和 head 数量 (这里是 512 和 8)，显示每个 head 64 维以及单头 Q/K/V、attention 矩阵、拼接后矩阵的形状和投影参数量"
+  },
+  "7": {
+    "file": "l1-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：从 token embedding 经过线性投影、多个 head 各自聚合信息、拼接、输出投影，得到包含上下文信息的 token 向量"
+  }
+}

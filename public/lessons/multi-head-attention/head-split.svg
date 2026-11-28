@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1560" width="920" height="1560" role="img" aria-label="How GPT-2 small layer 0 splits attention into 12 heads for T = 10 tokens: c_attn gives qkv [1, 10, 2304]; split gives q, k, v each [1, 10, 768]; view cuts the 768 channels into 12 blocks of 64, [1, 10, 12, 64]; transpose(1, 2) moves the head axis forward, [1, 12, 10, 64], with no data copied; each head computes its own attention [1, 12, 10, 10] and output [1, 12, 10, 64]; transpose back and view concatenates the heads to [1, 10, 768]; c_proj gives [1, 10, 768]. K and V cache per token: 2 x 12 layers x 12 heads x 64 x 2 bytes = 36864 bytes.">
+  <rect id="ls-bg" x="0" y="0" width="920" height="1560" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e8590c"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none">
+
+    <text x="40" y="54" font-size="28" font-weight="700">qkv = c_attn(x)</text>
+    <text x="880" y="54" font-size="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">[1, 10, 2304]</text>
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="40" y="76" width="280" height="64"/>
+      <rect x="320" y="76" width="280" height="64"/>
+      <rect x="600" y="76" width="280" height="64"/>
+    </g>
+    <g font-size="26" font-weight="700" text-anchor="middle">
+      <text x="180" y="117">q  768</text>
+      <text x="460" y="117">k  768</text>
+      <text x="740" y="117">v  768</text>
+    </g>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M180 140V206" marker-end="url(#arrow)"/>
+    </g>
+    <text x="200" y="182" font-size="24">split(768, dim=2): q is [1, 10, 768]</text>
+
+    <text x="40" y="250" font-size="28" font-weight="700">q.view(B, T, 12, 64)</text>
+    <text x="880" y="250" font-size="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">[1, 10, 12, 64]</text>
+    <g stroke="#1f2937" stroke-width="2" fill="#1f2937" fill-opacity="0.06">
+      <rect x="40" y="272" width="70" height="64"/>
+      <rect x="110" y="272" width="70" height="64"/>
+      <rect x="180" y="272" width="70" height="64"/>
+      <rect x="250" y="272" width="70" height="64"/>
+      <rect x="320" y="272" width="70" height="64"/>
+      <rect x="390" y="272" width="70" height="64"/>
+      <rect x="460" y="272" width="70" height="64"/>
+      <rect x="530" y="272" width="70" height="64"/>
+      <rect x="600" y="272" width="70" height="64"/>
+      <rect x="670" y="272" width="70" height="64"/>
+      <rect x="740" y="272" width="70" height="64"/>
+      <rect x="810" y="272" width="70" height="64"/>
+    </g>
+    <rect x="40" y="272" width="70" height="64" fill="#e8590c" fill-opacity="0.25" stroke="#e8590c" stroke-width="3"/>
+    <g font-size="22" text-anchor="middle">
+      <text x="75" y="311" font-weight="700">h0</text>
+      <text x="145" y="311">h1</text>
+      <text x="215" y="311">h2</text>
+      <text x="285" y="311">h3</text>
+      <text x="355" y="311">h4</text>
+      <text x="425" y="311">h5</text>
+      <text x="495" y="311">h6</text>
+      <text x="565" y="311">h7</text>
+      <text x="635" y="311">h8</text>
+      <text x="705" y="311">h9</text>
+      <text x="775" y="311">h10</text>
+      <text x="845" y="311">h11</text>
+    </g>
+    <text x="460" y="370" font-size="22" text-anchor="middle">768 channels cut into 12 blocks of 64: head h owns columns 64h to 64h + 63</text>
+
+    <path d="M168 386V452" stroke="#e8590c" stroke-width="3" fill="none" marker-end="url(#arrow-accent)"/>
+    <text x="188" y="414" font-size="23" fill="#e8590c">transpose(1, 2): stride [23040, 2304, 64, 1]</text>
+    <text x="188" y="442" font-size="23" fill="#e8590c">becomes [23040, 64, 2304, 1], no copy</text>
+
+    <text x="40" y="500" font-size="28" font-weight="700">q, k, v per head</text>
+    <text x="880" y="500" font-size="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">[1, 12, 10, 64]</text>
+    <g stroke="#1f2937" stroke-width="2" fill="#ffffff">
+      <rect x="132" y="520" width="160" height="110"/>
+      <rect x="121" y="531" width="160" height="110"/>
+      <rect x="110" y="542" width="160" height="110"/>
+      <rect x="99" y="553" width="160" height="110"/>
+    </g>
+    <rect x="88" y="564" width="160" height="110" fill="#e8590c" fill-opacity="0.12" stroke="#e8590c" stroke-width="3"/>
+    <g font-size="22" text-anchor="middle">
+      <text x="168" y="612" font-weight="700">head 0</text>
+      <text x="168" y="644" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">10 x 64</text>
+    </g>
+    <g font-size="24">
+      <text x="340" y="566">The head axis now sits where batch does,</text>
+      <text x="340" y="600">so one batched matmul runs all 12 heads.</text>
+      <text x="340" y="634">Each head sees only its own 64 channels.</text>
+    </g>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M168 690V756" marker-end="url(#arrow)"/>
+    </g>
+    <text x="188" y="732" font-size="24">softmax(mask(q @ k<tspan font-size="16" dy="-10">T</tspan><tspan dy="10"> / &#8730;64))</tspan></text>
+
+    <text x="40" y="802" font-size="28" font-weight="700">att, one 10 x 10 matrix per head</text>
+    <text x="880" y="802" font-size="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">[1, 12, 10, 10]</text>
+    <g stroke="#1f2937" stroke-width="2">
+      <g transform="translate(40 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(110 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(180 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(250 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(320 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(390 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(460 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(530 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(600 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(670 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(740 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+      <g transform="translate(810 826)"><rect width="56" height="56" fill="#ffffff"/><path d="M0 0L56 56H0z" fill="#1f2937" fill-opacity="0.25"/></g>
+    </g>
+    <text x="40" y="924" font-size="22">Last token ' tired': its top key differs by head. 5 heads put most weight on 'The',</text>
+    <text x="40" y="954" font-size="22">5 on itself, 1 on ' was', 1 on ' because' (4 distinct keys across 12 heads).</text>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M168 972V1038" marker-end="url(#arrow)"/>
+    </g>
+    <text x="188" y="1014" font-size="24">att @ v</text>
+
+    <text x="40" y="1084" font-size="28" font-weight="700">y, one output per head</text>
+    <text x="880" y="1084" font-size="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">[1, 12, 10, 64]</text>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M168 1104V1170" marker-end="url(#arrow)"/>
+    </g>
+    <text x="188" y="1146" font-size="24">transpose(1, 2).contiguous().view(B, T, 768)</text>
+
+    <text x="40" y="1216" font-size="28" font-weight="700">heads side by side (= torch.cat)</text>
+    <text x="880" y="1216" font-size="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">[1, 10, 768]</text>
+    <g stroke="#1f2937" stroke-width="2" fill="#1f2937" fill-opacity="0.06">
+      <rect x="40" y="1238" width="70" height="56"/>
+      <rect x="110" y="1238" width="70" height="56"/>
+      <rect x="180" y="1238" width="70" height="56"/>
+      <rect x="250" y="1238" width="70" height="56"/>
+      <rect x="320" y="1238" width="70" height="56"/>
+      <rect x="390" y="1238" width="70" height="56"/>
+      <rect x="460" y="1238" width="70" height="56"/>
+      <rect x="530" y="1238" width="70" height="56"/>
+      <rect x="600" y="1238" width="70" height="56"/>
+      <rect x="670" y="1238" width="70" height="56"/>
+      <rect x="740" y="1238" width="70" height="56"/>
+      <rect x="810" y="1238" width="70" height="56"/>
+    </g>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M168 1294V1360" marker-end="url(#arrow)"/>
+    </g>
+    <text x="188" y="1336" font-size="24">c_proj: Linear 768 to 768 mixes the heads</text>
+
+    <text x="40" y="1406" font-size="28" font-weight="700">out</text>
+    <text x="880" y="1406" font-size="26" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">[1, 10, 768]</text>
+    <text x="40" y="1442" font-size="22">12 separate heads + cat + c_proj vs the module: max abs diff 5.7e-06</text>
+    <text x="40" y="1474" font-size="22">KV cache per token, fp16: 2 x 12 layers x 12 heads x 64 x 2 bytes = 36864 bytes</text>
+
+    <text x="460" y="1532" font-size="22" text-anchor="middle" fill-opacity="0.75">L2: real shapes and numbers from run.py (GPT-2 small, layer 0, T = 10), drawn by an agent</text>
+  </g>
+</svg>

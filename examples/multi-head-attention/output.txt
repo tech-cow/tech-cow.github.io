@@ -1,0 +1,52 @@
+Multi-head attention in GPT-2 small, layer 0 (nanoGPT CausalSelfAttention)
+
+Sentence: 'The cat sat on the mat because it was tired'
+T = 10 tokens: 'The' ' cat' ' sat' ' on' ' the' ' mat' ' because' ' it' ' was' ' tired'
+n_embd C = 768, n_head nh = 12, head_size hs = C / nh = 64
+
+1. From c_attn to (B, nh, T, hs), model.py lines 56 to 59
+  step                               shape              stride                 contiguous
+  x = ln_1(wte(idx) + wpe(pos))      [1, 10, 768]       [7680, 768, 1]         True
+  qkv = c_attn(x)                    [1, 10, 2304]      [23040, 2304, 1]       True
+  q = qkv.split(C, dim=2)[0]         [1, 10, 768]       [23040, 2304, 1]       False
+  q.view(B, T, nh, hs)               [1, 10, 12, 64]    [23040, 2304, 64, 1]   False
+  q.view(...).transpose(1, 2)        [1, 12, 10, 64]    [23040, 64, 2304, 1]   False
+  k after view + transpose           [1, 12, 10, 64]    [23040, 64, 2304, 1]   False
+  v after view + transpose           [1, 12, 10, 64]    [23040, 64, 2304, 1]   False
+  q, k and v still share qkv's storage (no copy so far): True
+  q[:, h] equals q_flat[:, :, h*64:(h+1)*64] for every head h (same for k, v): True
+  view splits the last axis 768 into 12 x 64; transpose only swaps two strides.
+
+2. Twelve heads, each attending on its own (query = last token ' tired', position 9)
+  head  top key           weight  weight on itself
+     0  0 'The'           0.2199            0.1578
+     1  9 ' tired'        0.9941            0.9941
+     2  0 'The'           0.2663            0.0309
+     3  9 ' tired'        0.9979            0.9979
+     4  9 ' tired'        0.9303            0.9303
+     5  9 ' tired'        0.9983            0.9983
+     6  0 'The'           0.1478            0.1280
+     7  8 ' was'          0.3449            0.0977
+     8  0 'The'           0.2567            0.0536
+     9  0 'The'           0.2400            0.0449
+    10  9 ' tired'        0.2602            0.2602
+    11  6 ' because'      0.1999            0.0930
+  Distinct top keys across the 12 heads: 4 (0, 6, 8, 9)
+  Layer 0, one sentence: a look at how heads differ, not a claim about what each head means.
+
+3. Concatenate the 12 heads, then c_proj
+  each head output                    [1, 10, 64]  x 12
+  torch.cat(heads, dim=-1)            [1, 10, 768]
+  c_proj(cat)                         [1, 10, 768]
+  max abs diff vs module, explicit path:       5.722e-06
+  max abs diff vs module, sdpa path:           7.629e-06
+  max abs diff, sum of per-head c_proj slices: 1.144e-05
+
+4. KV cache per token, GPT-2 small, float16
+  formula: 2 (K and V) x 12 layers x 12 heads x 64 x 2 bytes = 36864 bytes
+  measured: K and V of all 12 layers for this sentence = 368640 bytes / 10 tokens = 36864 bytes
+  full context of 1024 tokens: 37748736 bytes = 36 MiB
+  hypothetical 4 KV heads (GPT-2 uses 12): 12288 bytes per token
+  hypothetical 1 KV head (GPT-2 uses 12): 3072 bytes per token
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e
