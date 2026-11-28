@@ -1,0 +1,12 @@
+{
+  "title": "Linear Algebra & Tensor Fundamentals",
+  "pages": [
+    "index",
+    "vectors",
+    "linear-combinations",
+    "linear-transformations",
+    "matrix-multiplication",
+    "nonsquare-matrices",
+    "dot-products"
+  ]
+}

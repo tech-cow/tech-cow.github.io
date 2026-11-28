@@ -1,0 +1,33 @@
+---
+title: "阶段三：GPU Fundamentals"
+description: GPU 与计算性能。理解 GPU 为什么这样执行代码，以及怎样判断一段计算的瓶颈在算力还是在显存带宽。
+---
+
+<StageSummary stage="gpu-fundamentals" />
+
+本阶段的课程尚未制作。下面每一节对应课程清单里的一个概念。
+
+## HBM 与显存带宽 [#memory-bandwidth]
+
+GPU 的内存是分层的：容量大但相对慢的 HBM，加上容量小但很快的 shared memory 和寄存器。decode 每生成一个 token 都要把全部权重从 HBM 读一遍，所以它的速度上限往往由显存带宽决定，而不是由 FLOPS 决定。
+
+本阶段课程尚未制作。
+
+## GEMM 与 GEMV [#gemm]
+
+Transformer 里的 QKV projection、MLP 和 lm_head 都是矩阵乘法。prefill 时一次处理很多 token，是矩阵乘矩阵 (GEMM)；decode 时只有一个新 token，退化成矩阵乘向量 (GEMV)。本阶段会看清楚这两种形态在 GPU 上的效率为什么差这么多。
+
+本阶段课程尚未制作。
+
+## Arithmetic Intensity 与 Roofline [#roofline]
+
+Arithmetic Intensity 是一段计算的 FLOPs 和读写字节数之比。把它和 GPU 的峰值算力、峰值带宽放进 Roofline 模型，就能判断这段计算受算力限制还是受带宽限制，并估算出理论速度上限。本阶段的验收就是用它估算 decode 的理论性能。
+
+本阶段课程尚未制作。
+
+## 推荐资源 [#resources]
+
+- Stanford CS336 的 Lecture 5 (GPUs) 和 Lecture 6 (Kernels、Triton)，见[阶段二的课程表](/docs/inference-execution/#resources)。
+- [GPU MODE Lectures](https://github.com/gpu-mode/lectures)：优先学习 Lecture 1 (Profiling)、Lecture 3 (CUDA 入门) 和 Lecture 4 (Compute and Memory Architecture)。
+
+这一阶段暂时不需要追求编写生产级的 CUDA Kernel，只需要理解 GPU 为什么这样执行代码，以及如何定位瓶颈。

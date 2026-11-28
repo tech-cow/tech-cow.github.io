@@ -1,0 +1,34 @@
+---
+title: "阶段一：Model Fundamentals"
+description: 从零构建 GPT。理解模型究竟是什么：从 checkpoint、tokenizer、embedding 一直走到 Transformer 和 logits。
+icon: Layers
+---
+
+<StageSummary stage="transformer" />
+
+## 学习方法：从简单模型逐步构建 [#method]
+
+Karpathy 最值得学习的地方，是他不会直接给出 Transformer 的最终结构，而是从一个简单的语言模型开始，通过代码一步步构建出 Transformer。整个学习站沿用这个方法：后面学 inference 时，也不是先背 PagedAttention 的定义，而是先实现一个最简单的 KV Cache，发现显存分配的问题，再理解为什么需要分页管理。
+
+本阶段每节课都有三层：L1 Intuition、L2 Implementation、L3 Frontier，详见[方法论](/docs/methodology/#three-layers)。
+
+## 推荐资源 [#resources]
+
+主要导读资源是 Andrej Karpathy 的 [Let's build GPT](https://www.youtube.com/watch?v=kCc8FmEb1nY) 和 [Neural Networks: Zero to Hero](https://github.com/karpathy/nn-zero-to-hero) 系列：从简单语言模型逐步构建 GPT，作为阶段零数学基础之后的模型学习入口。
+
+建议观看顺序：
+
+| 课程 | 学习要求 |
+| --- | --- |
+| [Building makemore](https://github.com/karpathy/nn-zero-to-hero) | 补充 PyTorch Tensor、索引、维度和 Sampling |
+| [Let's build GPT](https://www.youtube.com/watch?v=kCc8FmEb1nY) | 完整跟学，自己写代码 |
+| [Let's build the GPT Tokenizer](https://www.youtube.com/watch?v=zduSFxRajkE) | 理解 BPE 和 Token ID 的来源 |
+| [Build nanoGPT](https://github.com/karpathy/build-nanogpt) | 阅读真实的 GPT-2 实现，选择性跟学 |
+
+Karpathy 本人也建议在 GPT 课程之前，先通过 makemore 熟悉 Tensor 和 PyTorch 的基础操作 ([课程](https://github.com/karpathy/nn-zero-to-hero))。
+
+Micrograd、反向传播、梯度优化和完整的训练过程可以暂时降低优先级。这条学习路线的第一目标是 inference，而不是从零成为模型训练工程师。
+
+## 阶段验收 [#acceptance]
+
+独立画出 GPT-2 small 完整的 forward pass，并解释每一步关键张量的 shape。本阶段最后一节课 [GPT-2 Forward Pass](/docs/transformer/gpt2-forward-pass/) 把前面七节的部件串起来，正是为这条验收准备的。

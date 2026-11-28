@@ -1,0 +1,33 @@
+---
+title: "Multi-head Attention"
+description: "为什么把 768 维拆成 12 个 64 维的 head 并行做 attention，batched 实现里的 view 和 transpose 在做什么。"
+lesson_id: multi-head-attention
+status: planned
+author_reviewed_at:
+video_start: 4919
+---
+
+## L1 Intuition · 直觉与心智模型 [#l1]
+
+本节课还在制作中。
+
+## L2 Implementation · 工程实现与验证 [#l2]
+
+本节课还在制作中。
+
+## L3 Frontier · 前沿研究与生产实现 [#l3]
+
+本节课还在制作中。
+
+## Knowledge Validation [#validation]
+
+<LearningLogStatus />
+
+<SelfTest
+  draft
+  questions={[
+    "解释为什么把 768 维拆成 12 个 64 维的 head，而不是只用一个 768 维的 head。",
+    "写出 batched 实现中 view 和 transpose 前后每一步的张量 shape。",
+  ]}
+  transfer="如果 12 个 query head 只共享 4 组 K、V head (GQA)，每个 token 的 KV Cache 缩小为原来的几分之一？"
+/>

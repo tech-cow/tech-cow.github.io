@@ -1,0 +1,113 @@
+---
+title: "阶段零：Linear Algebra & Tensor Fundamentals"
+description: 线性代数与张量基础。不需要先学完一整门大学线性代数，而是从 inference 反向筛选必须掌握的数学，每学一个概念就立刻在 GPT-2 里找到它。
+icon: Sigma
+---
+
+<StageSummary stage="linear-algebra" />
+
+## 为什么单独设一个阶段零 [#why]
+
+学 Embedding、Hidden Dimension、Tensor Shape 时遇到的困难，往往不是不了解 Transformer，而是还没有建立从数学对象到代码、再到模型计算的直观理解。所以线性代数放在 Transformer 之前，单独作为阶段零，而不是在学 Transformer 的过程中零散补充。
+
+但这里不追求完整的大学线性代数课程。下表是针对 inference 反向筛选出来的知识点：
+
+| 知识点 | 对应的 Inference 场景 | 深度 |
+| --- | --- | --- |
+| Scalar、Vector、Matrix | Token Embedding、模型权重 | L2 |
+| Dimension、Basis | Hidden Dimension 的含义 | L2 |
+| Linear Combination | 神经网络如何组合输入特征 | L2 |
+| Dot Product | Attention Score | L3 |
+| Matrix Multiplication | QKV Projection、MLP、GEMM | L3 |
+| Linear Transformation | Transformer 如何变换向量 | L3 |
+| Transpose | Attention 中的 QKᵀ | L3 |
+| Norm | LayerNorm、RMSNorm 的数学基础 | L2 |
+| Tensor Shape、Axis | Batch、Sequence、Hidden Dimension | L3 |
+| Reshape、Broadcasting | Multi-head Attention、批量推理 | L3 |
+| Matrix Rank | LoRA、低秩近似 | L1，后续补充 |
+
+其中最重要的是矩阵乘法。这个知识点如果没有完全理解，后面的 Attention、GPU GEMM、Tensor Parallelism 都很难真正理解。深度等级的含义见[方法论](/docs/methodology/#depth)。
+
+## 推荐资源 [#resources]
+
+主要导读资源是 3Blue1Brown 的 [Essence of Linear Algebra](https://www.3blue1brown.com/topics/linear-algebra) (线性代数的本质)。它和 Karpathy 的教学理念非常接近，重点是建立数学直觉，而不是背公式或机械计算。[官方课程](https://www.3blue1brown.com/topics/linear-algebra) · [YouTube 完整系列](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab)
+
+全系列约 3 小时，第一轮只需要重点学习下面六节，它们正好对应本阶段的 6 节课：
+
+<Checklist
+  id="linear-algebra:required"
+  title="必修课程"
+  items={[
+    "Chapter 1：Vectors，向量究竟是什么",
+    "Chapter 2：Linear Combinations, Span and Basis，维度、基向量和线性组合",
+    "Chapter 3：Linear Transformations and Matrices，矩阵究竟在做什么",
+    "Chapter 4：Matrix Multiplication as Composition，矩阵乘法的本质",
+    "Chapter 8：Nonsquare Matrices，为什么可以把 768 维映射到 3072 维",
+    "Chapter 9：Dot Products and Duality，为 Attention Score 建立基础",
+  ]}
+/>
+
+行列式、逆矩阵、叉积、特征值、特征向量等知识可以暂时放进 Backlog，不阻碍第一轮 inference 学习。
+
+## 每学一个数学概念，立即连接 GPT [#connect-gpt]
+
+数学和模型不分成两个独立的学科。每学完一个数学概念，就在 GPT-2 中找到它的实际应用。例如学完矩阵乘法之后，马上研究 GPT-2 的 MLP 第一层：
+
+$$
+\underbrace{X}_{[3,\ 768]} \times \underbrace{W}_{[768,\ 3072]} = \underbrace{Y}_{[3,\ 3072]}
+$$
+
+- token 数量不变：3 → 3。
+- 每个 token 的特征维度：768 → 3072。
+- 简化示意：忽略 batch 维度和 bias。
+
+对应的 PyTorch 实验：
+
+```python
+import torch
+
+x = torch.randn(3, 768)
+w = torch.randn(768, 3072)
+y = x @ w
+
+print(x.shape)  # [3, 768]
+print(w.shape)  # [768, 3072]
+print(y.shape)  # [3, 3072]
+```
+
+通过这样一个例子，需要逐步建立四个层次之间的联系，而不是分别记忆：
+
+- **数学层**：矩阵乘法为什么能把一个 768 维向量变成 3072 维向量？
+- **模型层**：Transformer 为什么要做这样的特征变换？
+- **代码层**：PyTorch 的 `@` 究竟执行了什么计算？
+- **GPU 层**：这些计算如何转化为 GEMM？
+
+## 时间预算 [#budget]
+
+| 环节 | 时间 |
+| --- | --- |
+| 3Blue1Brown 课程导读 | 1 小时 |
+| ChatGPT 数学概念深挖 | 3 小时 |
+| PyTorch Tensor 实验 | 3 小时 |
+| 连接 GPT-2 实际代码 | 2 小时 |
+| 闭卷 Validation | 1 小时 |
+| 合计 | 10 小时 |
+
+## 毕业验收 [#graduation]
+
+<Checklist
+  id="linear-algebra:graduation"
+  title="Linear Algebra Validation"
+  items={[
+    "能够独立解释为什么一个向量可以有 768 个维度。",
+    "能够手算两个向量的 Dot Product。",
+    "能够手算两个小矩阵的乘法。",
+    "能够解释矩阵乘法为什么可以改变向量的维度。",
+    "能够独立推导 [B, T, C] 张量经过线性层后的 shape。",
+    "能够区分矩阵乘法、逐元素乘法和 Broadcasting。",
+    "能够阅读 PyTorch 的 reshape、transpose、matmul 代码。",
+    "能够在 GPT-2 的 checkpoint 中找到权重矩阵，并解释它的计算用途。",
+  ]}
+/>
+
+不必等到掌握全部线性代数才进入[阶段一](/docs/transformer/)。通过上面的核心验收，就可以开始 GPT 系列课程，其余数学知识随着模型学习按需补充。10 小时是初始预算，是否需要延长由实际验收结果决定。

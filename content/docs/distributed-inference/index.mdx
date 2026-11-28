@@ -1,0 +1,37 @@
+---
+title: "阶段五：Distributed Inference"
+description: 分布式 Inference。模型大到一张卡放不下或算不过来时，怎样把计算切到多卡多机上，以及切分带来的通信代价。
+---
+
+<StageSummary stage="distributed-inference" />
+
+本阶段的课程尚未制作。下面每一节对应课程清单里的一个概念。
+
+## Tensor Parallelism [#tensor-parallelism]
+
+Tensor Parallelism 把一层里的大矩阵按行或按列切到多张卡上，每张卡只算一部分，再把结果拼接或求和。attention 可以按 head 切，MLP 第一层按列、第二层按行切，中间不需要通信。本阶段会推导每一层需要几次通信、每次传多少数据。
+
+本阶段课程尚未制作。
+
+## MoE 与 Expert Parallelism [#moe-ep]
+
+Mixture of Experts 把一个 MLP 换成多个专家 MLP，每个 token 只经过其中少数几个。参数量变大而每个 token 的计算量基本不变。专家分布在不同的卡上就是 Expert Parallelism，代价是 token 要在卡之间来回分发。
+
+本阶段课程尚未制作。
+
+## AllReduce 与 All-to-All [#collective-communication]
+
+分布式推理靠集合通信把各卡的结果拼起来：Tensor Parallelism 主要用 AllReduce 求和，Expert Parallelism 用 All-to-All 把 token 送到对应的专家。通信走 NVLink (机内) 还是 RDMA 网络 (跨机)，直接决定这些操作的代价。
+
+本阶段课程尚未制作。
+
+## PD 分离 [#pd-disaggregation]
+
+prefill 受算力限制，decode 受带宽限制，放在同一组 GPU 上会互相干扰。PD 分离 (Prefill/Decode Disaggregation) 把两个阶段放到不同的机器上，prefill 算完后把 KV Cache 传给 decode 节点。本阶段会讨论它换来了什么、又引入了多大的 KV Cache 传输开销。
+
+本阶段课程尚未制作。
+
+## 推荐资源 [#resources]
+
+- Stanford CS336 的 Lecture 4 (Mixture of Experts) 和 Lecture 7 到 8 (Parallelism)，见[阶段二的课程表](/docs/inference-execution/#resources)。
+- AI Inference Infrastructure Hands-on Labs (agentic-ai-survey 系列中的 ai-infra-basics 实验) 中与 PD 分离相关的实验。

@@ -1,0 +1,33 @@
+---
+title: "Tokenizer"
+description: "文本怎么变成 token ID：BPE 的合并规则，以及 token 数为什么决定推理成本。"
+lesson_id: tokenizer
+status: planned
+author_reviewed_at:
+video_start: 0
+---
+
+## L1 Intuition · 直觉与心智模型 [#l1]
+
+本节课还在制作中。
+
+## L2 Implementation · 工程实现与验证 [#l2]
+
+本节课还在制作中。
+
+## L3 Frontier · 前沿研究与生产实现 [#l3]
+
+本节课还在制作中。
+
+## Knowledge Validation [#validation]
+
+<LearningLogStatus />
+
+<SelfTest
+  draft
+  questions={[
+    "不看资料，解释 BPE 是怎样从字节开始一步步合并出词表的。",
+    "同样意思的一句话，用中文和英文写出来 token 数为什么可能差很多？",
+  ]}
+  transfer="一个请求的 prompt 有 2000 个 token，输出 500 个 token。prefill 要算多少个位置？decode 要走多少步？"
+/>

@@ -1,0 +1,56 @@
+---
+title: "阶段二：Inference Execution"
+description: 从模型到 Inference。模型的一次 forward 怎样变成一个能逐 token 生成的推理过程，以及这个过程占多少显存。
+---
+
+<StageSummary stage="inference-execution" />
+
+本阶段的课程尚未制作。下面每一节对应课程清单里的一个概念，阶段零和阶段一课程页里的"这节课在后面哪里会用到"会链接到这里。
+
+## 自回归生成 [#autoregressive-generation]
+
+语言模型一次只预测下一个 token：把已有的序列送进模型，取最后一个位置的 logits 采样出新 token，再把它接回输入，循环往复。本阶段会从零写出这个生成循环，看清楚每一步重复做了哪些计算。
+
+本阶段课程尚未制作。
+
+## Prefill 与 Decode [#prefill-decode]
+
+一次请求分两个阶段：prefill 对整段 prompt 并行跑一次 forward，decode 每一步只处理一个新 token。两者的计算形态完全不同，prefill 通常受算力限制，decode 通常受显存带宽限制，这是后面几乎所有推理优化的出发点。
+
+本阶段课程尚未制作。
+
+## KV Cache [#kv-cache]
+
+decode 时，历史 token 的 K 和 V 不会再变，把它们缓存起来就不必每一步重新计算。本阶段会先实现一个最简单的 KV Cache，对比缓存前后的计算量和输出，并推导它的显存占用为什么随序列长度和并发数线性增长。
+
+本阶段课程尚未制作。
+
+## GQA [#gqa]
+
+Grouped-Query Attention 让多个 query head 共享同一组 K、V head。query 的表达能力基本保留，而 KV Cache 按共享比例直接缩小，是现代模型降低推理显存的常用结构。本阶段会算清楚它对 KV Cache 大小的影响。
+
+本阶段课程尚未制作。
+
+## 显存估算 [#memory-estimation]
+
+推理显存主要由三部分组成：权重 (参数量乘以每个参数的字节数)、KV Cache (随 token 数和并发增长) 和激活。本阶段的目标是能从模型配置直接估算出一次部署需要多少显存，以及并发数的上限在哪里。
+
+本阶段课程尚未制作。
+
+## 推荐资源 [#resources]
+
+从这一阶段开始，主要衔接 Stanford [CS336: Language Modeling from Scratch](https://cs336.stanford.edu/spring2025/)。它把模型架构和 GPU、Kernel、并行计算、推理性能联系起来。不需要完整学一学期，阶段二到阶段五只选下面这些课 (对应 CS336 2025 年的公开课程安排)：
+
+| 课程 | 内容 | 优先级 | 对应阶段 |
+| --- | --- | --- | --- |
+| Lecture 2 | PyTorch、资源估算 | 高 | 阶段二 |
+| Lecture 3 | 模型架构 | 高 | 阶段二 |
+| Lecture 10 | Inference | 高 | 阶段二 |
+| Lecture 5 | GPUs | 高 | 阶段三 |
+| Lecture 6 | Kernels、Triton | 高 | 阶段三 |
+| Lecture 4 | Mixture of Experts | 中 | 阶段五 |
+| Lecture 7 到 8 | Parallelism | 高 | 阶段五 |
+
+学习顺序不必遵循 Stanford 的授课顺序。先学 Lecture 10 的 inference 基础，再回到 GPU 和 Kernel 部分，更贴合"理解推理系统"这个目标。
+
+补充资源：[Hugging Face Inference Optimization](https://huggingface.co/docs/transformers/main/llm_optims)，用于从普通的模型推理过渡到性能优化。
