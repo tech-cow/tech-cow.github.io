@@ -1,0 +1,98 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 Small 单个 Transformer Block，[1, 10, 768] 的 Residual Stream 主干经两条 Skip 连接，分别把 LayerNorm 1 + Multi-Head Attention 分支和 LayerNorm 2 + MLP (768 → 3072，GELU，3072 → 768) 分支的结果加回，整个结构重复 12 次"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：句子 The cat sat on the mat because it was tired 的 10 个 token 及其 ID (464、3797 到 10032)，Token IDs 形状为 [1, 10]，加上位置嵌入后为 [1, 10, 768]"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：单个 token 的 MLP 计算过程，768 维向量经 c_fc 扩展为 3072 维，经 GELU 非线性变换后仍为 3072 维，再由 c_proj 投影回 768 维"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：左右对比 Attention 与 MLP，左侧 The、cat、sat、on 四个 token 按 causal mask 交叉连线做信息聚合，右侧每个 token 各自独立通过同一套权重的 MLP"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：GELU 与 ReLU 在 x 从 -3 到 3 的函数曲线对比，滑块当前输入 x = -1.0，GELU (tanh 近似) 输出 -0.1588，ReLU 输出 0.0000"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：三个统计数字，cat 的 GELU 输出正值比例 17.77%，全部 token 平均 13.86%，最小 GELU 输出 -0.1700"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：绿色对勾标出逐步计算与 MLP.forward 的最大绝对差异为 0.000e+00"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：普通连接与残差连接对比，左侧 x 经 f(x) 直接输出 f(x)，右侧 x 一路走 Identity 捷径、一路经 f(x)，两者相加输出 x + f(x)"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：Residual Stream 在每个 Block 入口及最终输出处的 L2 Norm 折线图，首个 token The 在第 3 层跃升到约 2.6K 并升至约 3.1K 后在 out 处回落，其余 9 个 token 平均值始终低于约 500"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：绿色对勾标出手写 12 层计算循环与 GPT.forward 的 logits 最大绝对差异为 0.000e+00"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：10 个 token × 768 个特征 (C) 的网格，高亮 cat 这一行并标注 μ、σ² 独立计算，说明 LayerNorm 对 10 行分别归一化、互不影响"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：BatchNorm 与 LayerNorm 对比，BatchNorm 高亮网格中的一列 (同一特征跨样本统计)，LayerNorm 高亮一行 (单个样本内部的特征统计)"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：cat 的方差在三个阶段的变化条形图，原始输入 0.0478，标准化之后 0.9998，应用 γ 和 β 之后 0.0123，对应均值分别为 0.0005、约 0 和 -0.0062"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：Post-Norm 与 Pre-Norm 对比，原始 Transformer 先做 Attention 与残差相加再 LayerNorm 即 LN(x + f(x))，GPT-2 / nanoGPT 先 LayerNorm 再 Attention 后加回即 x + f(LN(x))"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：单个 GPT-2 Small Block 参数总量 7,087,872 的构成条，MLP 4,722,432 占 66.63%，Attention 2,362,368 占 33.33%，LayerNorm 3,072 占 0.043%"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：单层单 token 矩阵乘法 FLOPs 条形图，MLP 9,437,184，Attention 权重投影 4,718,592，Attention QKᵀ 和 AV 30,720，MLP 占比 66.52%"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：上下文长度可选 10、128、512、1024 的计算量占比图，当前选中 10，MLP 9,437,184 占 66.52%，Attention 权重投影 4,718,592 占 33.26%，Attention QKᵀ / AV 30,720 占 0.22%，每层每 token 总计 14,186,496 FLOPs"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：带 Run 按钮的 Python 代码块，展示视频中最初版本的 FeedFoward 类，用 nn.Sequential 包含 nn.Linear(n_embd, n_embd) 和 nn.ReLU()"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：视频中的教学模型 32 → 128 → ReLU → 32 与 GPT-2 Small / nanoGPT 的 768 → 3072 → GELU → 768 维度对比"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的示意图：教学模型的 Validation Loss 折线图，从 Attention 约 2.28 降到 + FFN 约 2.24，残差等改进后约 2.08，+ LayerNorm 后约 2.06"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的示意图：MLP 张量并行切分到 GPU 0 和 GPU 1，每张卡持有 [768, 1536] 的 W₁ 分片和 [1536, 768] 的 W₂ 分片，各自算出 [T, 768] 的 Y0、Y1 后经 All-Reduce 求和"
+  },
+  "22": {
+    "file": "l2-visual-22.png",
+    "alt": "ChatGPT 生成的示意图：简化的 Top-2 MoE，Token x 经 Router 只送入 Expert 0 和 Expert 2 两个 MLP，Expert 1 和 Expert 3 未被选中，结果加权合并输出"
+  },
+  "23": {
+    "file": "l2-visual-23.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 完整前向流程，Token IDs [1, 10] 经嵌入得到 [1, 10, 768]，通过重复 12 次的 Transformer Block (LayerNorm、Attention、MLP 768 → 3072 → 768 与两次 Residual Add)，再经 Final LayerNorm、取最后一个 token 和 LM Head 得到 [1, 1, 50257] 的 logits"
+  },
+  "24": {
+    "file": "l2-visual-24.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Implementation 自测 6 道单选题，涵盖 c_fc 输出形状、GELU 的作用、3072 投影回 768 的原因、LayerNorm 的统计维度、Residual Stream 的 L2 Norm 以及 MLP 约占三分之二参数的原因，进度显示 0 / 6"
+  }
+}

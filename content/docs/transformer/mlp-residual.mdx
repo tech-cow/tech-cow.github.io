@@ -2,32 +2,2208 @@
 title: "MLP and Residual"
 description: "attention 之后每个 token 自己做什么计算：MLP、residual 连接和 LayerNorm 各管什么。"
 lesson_id: mlp-residual
-status: planned
+status: draft
 author_reviewed_at:
 video_start: 5065
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释 Transformer 里 MLP 和 residual 连接的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+在 Transformer 中，**MLP（多层感知机）和 Residual Connection（残差连接）**是与 Multi-Head Attention 配合工作的两个核心组件。
+
+如果把 Transformer 理解为一个信息处理系统，那么：
+
+- **Attention**：负责不同 Token 之间的信息交换。
+- **MLP**：负责对每个 Token 的内部特征进行加工。
+- **Residual Connection**：负责保留原有信息，并叠加新学到的信息。
+- **Layer Normalization**：负责稳定数值分布和训练过程。
+
+### 一、在 Transformer 中的位置
+
+![ChatGPT 生成的示意图：Pre-Norm 的 Transformer Block 从输入 X 依次经过 Layer Normalization、Multi-Head Attention 和一个加号节点，再经过 Layer Normalization、MLP / FFN 和第二个加号节点得到输出 Y，两条绿色 Residual 线把每段的输入直接接到对应的加号上](/lessons/mlp-residual/l1-visual-1.png)
+
+一个典型的 Transformer Block 有两个子层，每个子层都有自己的残差连接。上图采用现代大语言模型常见的 Pre-Norm 结构。
+
+### 二、MLP（多层感知机）
+
+#### 1. MLP 是什么？
+
+MLP 全称 Multi-Layer Perceptron，在标准 Transformer 中通常也被称为 FFN（Feed-Forward Network，前馈神经网络）。
+
+它的核心作用是：**对每个 Token 的特征向量进行非线性变换，提取、组合和重构特征。**
+
+传统 Transformer 的 MLP 通常包含两个线性层和一个非线性激活函数。
+
+$$
+\operatorname{MLP}(x)=\sigma(xW_1+b_1)W_2+b_2
+$$
+
+其中：
+
+- $W_1$：升维权重矩阵。
+- $W_2$：降维权重矩阵。
+- $b_1,b_2$：偏置向量。
+- $\sigma$：非线性激活函数，例如 ReLU、GELU。
+
+#### 2. MLP 的计算过程
+
+假设一个 Token 的 Embedding 维度为 4，MLP 的隐藏层维度为 16。
+
+![ChatGPT 生成的示意图：一个全连接 MLP 从 4 维输入层经 W1 扩展到 16 维隐藏层做非线性激活，再经 W2 投影回 4 维输出层](/lessons/mlp-residual/l1-visual-2.png)
+
+假设输入矩阵 $X$ 包含 3 个 Token，每个 Token 有 4 个特征。
+
+| 计算步骤 | 矩阵运算 | 输出形状 |
+|---|---|---|
+| 输入 | $X$ | $3\times4$ |
+| 线性升维 | $XW_1+b_1$ | $3\times16$ |
+| 非线性激活 | GELU | $3\times16$ |
+| 线性降维 | $HW_2+b_2$ | $3\times4$ |
+
+整个过程中，Token 的数量不变，最终特征维度也不变，但向量内部的信息发生了变化。
+
+#### 3. 为什么需要升维再降维？
+
+以一个传统 MLP 为例：
+
+![ChatGPT 生成的示意图：用色块条表示 MLP 的四步，4 维输入特征升维到 16 维，经过非线性激活后仍是 16 维，最后降维回 4 维](/lessons/mlp-residual/l1-visual-3.png)
+
+非线性激活尤其重要。如果去掉激活函数，那么两个线性层本质上仍然等价于一个线性变换：
+
+$$
+(XW_1)W_2=X(W_1W_2)
+$$
+
+引入非线性函数之后，MLP 才能够学习更复杂的映射关系。
+
+#### 4. MLP 和 Attention 的区别
+
+假设输入句子为：
+
+**The cat sleeps**
+
+![ChatGPT 生成的示意图：上半部分 The、cat、sleeps 三个 token 通过 Self-Attention 交叉连线互相取信息得到 The'、cat'、sleeps'，下半部分每个 token 各自独立经过共享权重的 MLP 得到 The''、cat''、sleeps''](/lessons/mlp-residual/l1-visual-4.png)
+
+| 对比维度 | Attention | MLP |
+|---|---|---|
+| 处理对象 | Token 之间 | Token 内部 |
+| 主要作用 | 信息聚合 | 特征变换 |
+| 是否直接交换 Token 信息 | 是 | 否 |
+| 核心运算 | Q、K、V、Softmax | 线性层、激活函数 |
+| 输出形状 | $N\times d$ | $N\times d$ |
+
+可以将 Attention 理解为**横向信息交流**，将 MLP 理解为**纵向特征加工**。
+
+### 三、Residual Connection（残差连接）
+
+#### 1. 什么是残差连接？
+
+残差连接又称 Skip Connection（跳跃连接），其核心思想是：将输入直接加到网络的输出上。
+
+普通神经网络：
+
+$$
+y=F(x)
+$$
+
+使用残差连接的神经网络：
+
+$$
+\boxed{y=x+F(x)}
+$$
+
+![ChatGPT 生成的示意图：左边普通连接中输入 x 经过神经网络 F(x) 得到 y = F(x)，右边残差连接多了一条把原始输入 x 送到加号节点的绿色旁路，得到 y = x + F(x)](/lessons/mlp-residual/l1-visual-5.png)
+
+这里的 $F(x)$ 可以是 Attention，也可以是 MLP。
+
+网络不再需要从头构造整个输出，而是可以专注于学习对原始输入的修改量。
+
+#### 2. 数值计算示例
+
+假设输入向量：
+
+$$
+x=[1.0,\ 2.0,\ 3.0,\ 4.0]
+$$
+
+经过 MLP 计算后：
+
+$$
+F(x)=[0.2,\ -0.5,\ 0.8,\ -0.1]
+$$
+
+那么残差连接的输出为：
+
+$$
+y=x+F(x)
+$$
+
+![ChatGPT 生成的交互图 (截图)：原始输入 x = \[1.0, 2.0, 3.0, 4.0\] 加上用滑块调节的修改量 F(x) = \[0.2, -0.5, 0.8, -0.1\]，得到残差输出 y = \[1.2, 1.5, 3.8, 3.9\]，底部有重置数值按钮](/lessons/mlp-residual/l1-visual-6.png)
+
+注意，Residual 使用的是**逐元素加法（Element-wise Addition）**，不是矩阵乘法，也不是向量拼接。
+
+因此，输入和网络输出必须具有相同的形状。
+
+#### 3. 为什么 Transformer 需要残差连接？
+
+**第一，降低信息丢失的风险。**
+
+如果网络暂时没有学到有用的信息，只需要让：
+
+$$
+F(x)\approx0
+$$
+
+就可以得到：
+
+$$
+y\approx x
+$$
+
+使网络容易实现近似恒等映射。
+
+**第二，缓解梯度消失问题。**
+
+普通网络的梯度：
+
+$$
+\frac{dy}{dx}=F'(x)
+$$
+
+残差网络的梯度：
+
+$$
+\frac{dy}{dx}=1+F'(x)
+$$
+
+其中的 $1$ 对应一条直接的梯度传播路径，使深层神经网络更容易训练。
+
+**第三，使深层网络可以逐步完善特征。**
+
+![ChatGPT 生成的示意图：原始 Token 表示 x0 经过三次特征更新 x1 = x0 + F1(x0)、x2 = x1 + F2(x1)、x3 = x2 + F3(x2)，最终成为经过多层加工的特征表示](/lessons/mlp-residual/l1-visual-7.png)
+
+每一层都可以在上一层的表示基础上进行增量更新，而不必完全重新构建信息。但这并不意味着原始信息一定会被完整保留。
+
+### 四、完整的 Transformer Block 数学表达
+
+以 Pre-Norm 架构为例。
+
+第一步：Multi-Head Attention。
+
+$$
+A=\operatorname{MHA}(\operatorname{LN}(X))
+$$
+
+第二步：第一次残差连接。
+
+$$
+X'=X+A
+$$
+
+第三步：MLP。
+
+$$
+M=\operatorname{MLP}(\operatorname{LN}(X'))
+$$
+
+第四步：第二次残差连接。
+
+$$
+Y=X'+M
+$$
+
+合并起来就是：
+
+$$
+\boxed{
+X'=X+\operatorname{MHA}(\operatorname{LN}(X))
+}
+$$
+
+$$
+\boxed{
+Y=X'+\operatorname{MLP}(\operatorname{LN}(X'))
+}
+$$
+
+对应的 PyTorch 伪代码：
+
+```python
+def transformer_block(x):
+    # Attention + Residual
+    x = x + self.attention(self.norm1(x))
+
+    # MLP + Residual
+    x = x + self.mlp(self.norm2(x))
+
+    return x
+```
+
+假设模型维度为 768，序列长度为 128，传统 MLP 使用 4 倍隐藏维度。
+
+| 阶段 | Tensor Shape |
+|---|---|
+| 输入 | (128, 768) |
+| LayerNorm | (128, 768) |
+| Multi-Head Attention | (128, 768) |
+| Residual Add | (128, 768) |
+| LayerNorm | (128, 768) |
+| MLP 升维 | (128, 3072) |
+| 激活函数 | (128, 3072) |
+| MLP 降维 | (128, 768) |
+| Residual Add | (128, 768) |
+| 最终输出 | (128, 768) |
+
+输入与输出的形状一致，因此 Transformer Block 可以重复堆叠。
+
+这里省略了 Batch 维度，并采用传统的双线性层 MLP 作为示例。现代 LLM 也经常采用 SwiGLU 等门控 MLP 结构，而原版 Transformer 使用的是 Post-Norm 结构。
+
+### 五、核心概念总结
+
+![ChatGPT 生成的示意图：一张五行图标列表，分别是 Embedding 信息表示、Attention 信息交换、MLP 信息加工、Residual 信息累积和 LayerNorm 信息归一化，每行附一句作用说明](/lessons/mlp-residual/l1-visual-8.png)
+
+从本质上理解，Transformer 就是在不断重复两个过程：
+
+**通过 Attention 交换信息，通过 MLP 加工信息，再通过 Residual 将每一次学习到的信息累积到 Token 的表示之中。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+代码是 nanoGPT 的 `MLP` 和 `Block`，固定在 commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L78-L106) (model.py 第 78 到 106 行，`LayerNorm` 在[第 18 到 27 行](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L18-L27))。[`examples/mlp-residual/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/mlp-residual/run.py) 把 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`) 装进这些模块，在 CPU 上做五件事：逐行重算第 0 层 MLP (c_fc、GELU、c_proj) 并打印每一步的形状；在几个输入上比较 GELU 和 ReLU；手写 12 层的 `x = x + attn(ln_1(x))`、`x = x + mlp(ln_2(x))`，记录 residual stream 和每次更新的大小，并和 `GPT.forward` 的 logits 核对；看 `ln_1` 对每个 token 的均值和方差做了什么；统计一个 block 里 MLP 和 attention 的参数量与 FLOPs。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/mlp-residual/run.py
+```
+
+<OutputBlock src="examples/mlp-residual/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：GPT-2 small 一个 block 里 residual stream、attention 分支和 MLP 分支的真实形状 (T = 10)，以及 MLP 和 attention 的参数量](/lessons/mlp-residual/block-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：第一个 FeedFoward，nn.Linear(n_embd, n_embd) 加 ReLU，接在 multi-head attention 之后](/lessons/mlp-residual/frame-01h25m40s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=5140s) 1:25:40。*
+
+![视频截图：pre-norm 的 Block，x = x + self.sa(self.ln1(x)) 和 x = x + self.ffwd(self.ln2(x))](/lessons/mlp-residual/frame-01h36m16s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=5776s) 1:36:16。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 代码和它调用的 nanoGPT `LayerNorm`、`MLP`、`Block` 源码，上面的真实运行输出，视频 1:24:17 到 1:37:49 的字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构、张量形状的变化和输出的含义，并和视频的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+### MLP and Residual — L2 Implementation
+
+这一节实际上完成了从 Multi-Head Attention 到完整 Transformer Block 的过渡。
+
+前面实现的 Attention，解决的是 token 之间如何交换信息。而这一节引入三个组件：
+
+| 组件 | 核心职责 | 是否跨 token 计算 |
+|---|---|---|
+| Multi-Head Attention | 收集其他 token 的信息 | 是 |
+| MLP | 对当前 token 的特征进行非线性变换 | 否 |
+| Residual Connection | 将计算结果加回原有表示 | 否 |
+| LayerNorm | 调整当前 token 内部特征的数值尺度 | 否 |
+
+Karpathy 在视频中建立了一个很重要的理解框架：**Communication followed by Computation（先通信，再计算）。**
+
+Attention 负责通信，MLP 负责独立计算，Residual Stream 是贯穿整个模型的信息主干，LayerNorm 则负责对进入各计算分支的数据进行归一化。
+
+---
+
+#### 1. 先建立完整 Transformer Block 的全局视图
+
+材料中 nanoGPT 的核心代码实际上只有三行：
+
+```python
+def forward(self, x):
+    x = x + self.attn(self.ln_1(x))
+    x = x + self.mlp(self.ln_2(x))
+    return x
+```
+
+这就是 GPT-2 的一个 Pre-Norm Transformer Block。
+
+![ChatGPT 生成的示意图：GPT-2 Small 单个 Transformer Block，\[1, 10, 768\] 的 Residual Stream 主干经两条 Skip 连接，分别把 LayerNorm 1 + Multi-Head Attention 分支和 LayerNorm 2 + MLP (768 → 3072，GELU，3072 → 768) 分支的结果加回，整个结构重复 12 次](/lessons/mlp-residual/l2-visual-1.png)
+
+注意两个设计特点：
+
+- Block 的输入和输出形状完全相同，因而可以不断堆叠。
+- Attention 和 MLP 不是直接替换 `x`，而是计算一个增量，再将增量加回 `x`。
+
+这两点是理解后续所有代码的基础。
+
+---
+
+#### 2. run.py 的整体结构
+
+这份实验代码不是从头训练一个语言模型，而是把 GPT-2 Small 已经训练好的权重加载进 nanoGPT，然后拆开模型内部的计算过程进行观察和验证。
+
+##### 2.1 加载真实 GPT-2 权重
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+| 配置 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | Attention Head 数量 |
+| `n_embd` | 768 | Residual Stream 宽度 |
+| `4 * n_embd` | 3072 | MLP 中间层宽度 |
+| `vocab_size` | 50257 | 词表大小 |
+| `block_size` | 1024 | 最大上下文长度 |
+
+随后：
+
+```python
+model = nanogpt.GPT(config)
+
+model_hf = GPT2LMHeadModel.from_pretrained(
+    GPT2_MODEL,
+    revision=GPT2_REVISION
+)
+```
+
+先创建 nanoGPT 的模型结构，再从 Hugging Face 加载预训练权重，复制到对应的参数中。
+
+其中有一个值得关注的操作：
+
+```python
+sd[k].copy_(sd_hf[k].t())
+```
+
+Hugging Face 的 GPT-2 `Conv1D` 权重采用 `[in, out]` 存储方式，而 PyTorch `nn.Linear` 采用 `[out, in]` 存储方式，所以复制部分权重时需要转置。
+
+数学上的线性变换没有发生变化，只是权重的存储约定不同。
+
+##### 2.2 设置推理实验环境
+
+```python
+torch.manual_seed(1337)
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+model.eval()
+```
+
+再配合：
+
+```python
+with torch.no_grad():
+```
+
+作用分别是固定随机种子、使用确定性算法、限制 CPU 线程、关闭 Dropout 的随机行为，以及不构建反向传播计算图。
+
+代码还关闭了 Flash Attention 路径，使用显式 Attention 计算。
+
+这些都是为了使实验结果便于复现和逐步检查，而不是追求生产环境的最高推理性能。
+
+##### 2.3 准备输入
+
+输入句子：
+
+`The cat sat on the mat because it was tired`
+
+![ChatGPT 生成的示意图：句子 The cat sat on the mat because it was tired 的 10 个 token 及其 ID (464、3797 到 10032)，Token IDs 形状为 \[1, 10\]，加上位置嵌入后为 \[1, 10, 768\]](/lessons/mlp-residual/l2-visual-2.png)
+
+对应代码：
+
+```python
+idx = torch.tensor([ids], dtype=torch.long)
+
+pos = torch.arange(0, T, dtype=torch.long)
+
+x_embed = (
+    model.transformer.wte(idx)
+    + model.transformer.wpe(pos)
+)
+```
+
+因此，进入第一个 Transformer Block 的张量为：
+
+$$
+X\in\mathbb R^{1\times10\times768}
+$$
+
+其中：
+
+- B = 1：一条输入序列。
+- T = 10：十个 token。
+- C = 768：每个 token 的特征维度。
+
+后续绝大部分计算都围绕这个三维张量展开。
+
+---
+
+#### 3. MLP：每个 token 独立进行计算
+
+##### 3.1 nanoGPT 的真实实现
+
+对应 `model.py` 第 78–92 行：
+
+```python
+class MLP(nn.Module):
+
+    def __init__(self, config):
+        super().__init__()
+
+        self.c_fc = nn.Linear(
+            config.n_embd,
+            4 * config.n_embd,
+            bias=config.bias
+        )
+
+        self.gelu = nn.GELU()
+
+        self.c_proj = nn.Linear(
+            4 * config.n_embd,
+            config.n_embd,
+            bias=config.bias
+        )
+
+        self.dropout = nn.Dropout(config.dropout)
+
+    def forward(self, x):
+        x = self.c_fc(x)
+        x = self.gelu(x)
+        x = self.c_proj(x)
+        x = self.dropout(x)
+        return x
+```
+
+MLP 的计算可以概括为：
+
+$$
+\operatorname{MLP}(x)
+=\operatorname{GELU}(xW_1+b_1)W_2+b_2
+$$
+
+这里使用行向量的矩阵乘法约定。
+
+整个过程分为三个主要步骤：升维、非线性变换、降维。
+
+![ChatGPT 生成的示意图：单个 token 的 MLP 计算过程，768 维向量经 c_fc 扩展为 3072 维，经 GELU 非线性变换后仍为 3072 维，再由 c_proj 投影回 768 维](/lessons/mlp-residual/l2-visual-3.png)
+
+##### 3.2 第一步：c_fc，768 → 3072
+
+```python
+h = mlp.c_fc(x)
+```
+
+你之前学过非方阵如何改变向量的维度，这里正是那个概念在 Transformer 中的具体应用。
+
+对于单个 token：
+
+$$
+\underbrace{x}_{1\times768}
+\underbrace{W_1}_{768\times3072}
++
+\underbrace{b_1}_{1\times3072}
+=
+\underbrace{h}_{1\times3072}
+$$
+
+每个输出维度，都是原来 768 个特征的一个可学习线性组合。
+
+因此，MLP 第一层可以理解为：把当前 token 的 768 个特征重新组合成 3072 个中间特征。
+
+注意 PyTorch 实际存储的权重形状：
+
+```python
+mlp.c_fc.weight.shape
+# [3072, 768]
+```
+
+因为 `nn.Linear` 在数学上执行的是：
+
+```python
+h = x @ weight.T + bias
+```
+
+存储形状与参与右乘时的矩阵形状是互为转置的。
+
+对于全部十个 token：
+
+$$
+[1,10,768]\rightarrow[1,10,3072]
+$$
+
+##### 3.3 为什么说 MLP 是 per-token 的？
+
+这是 MLP 与 Attention 最重要的区别。
+
+![ChatGPT 生成的示意图：左右对比 Attention 与 MLP，左侧 The、cat、sat、on 四个 token 按 causal mask 交叉连线做信息聚合，右侧每个 token 各自独立通过同一套权重的 MLP](/lessons/mlp-residual/l2-visual-4.png)
+
+MLP 在逻辑上等价于：
+
+```python
+for t in range(T):
+    output[t] = mlp(input[t])
+```
+
+但真实实现不需要 Python 循环：
+
+```python
+output = mlp(input)
+```
+
+PyTorch 的 `nn.Linear` 只对最后一个维度进行线性变换，前面的 B 和 T 都被视为批处理维度。
+
+因此：
+
+- `cat` 的 MLP 不会直接读取 `sat` 的向量。
+- `mat` 的 MLP 不会直接读取 `tired` 的向量。
+- 所有 token 共用同一组 MLP 权重。
+- 不同 token 的输入不同，所以输出也不同。
+
+不过，这不代表 MLP 不知道上下文。进入 MLP 的 token 向量已经经过 Attention，其中已经包含了此前聚合的上下文信息。
+
+**Attention 混合 token 之间的信息，MLP 混合 token 内部的特征。**
+
+##### 3.4 第二步：GELU，非线性变换
+
+```python
+a = mlp.gelu(h)
+```
+
+张量形状不变：
+
+$$
+[1,10,3072]\rightarrow[1,10,3072]
+$$
+
+GELU 对每一个元素独立应用非线性函数。
+
+准确形式为：
+
+$$
+\operatorname{GELU}(x)=x\Phi(x)
+$$
+
+其中 $\Phi(x)$ 是标准正态分布的累积分布函数。
+
+为什么需要非线性？
+
+假设没有 GELU，两层线性变换就可以合并：
+
+$$
+(xW_1)W_2=x(W_1W_2)
+$$
+
+即使中间扩展到了 3072 维，整个计算仍然只相当于一次线性变换。考虑 bias 后，也只是一次仿射变换。
+
+加入 GELU 后，就不能简单地合并成一个固定矩阵了。这使 MLP 具有更强的非线性表达能力。
+
+##### 3.5 GELU 和视频中的 ReLU 有什么区别？
+
+![ChatGPT 生成的交互图 (截图)：GELU 与 ReLU 在 x 从 -3 到 3 的函数曲线对比，滑块当前输入 x = -1.0，GELU (tanh 近似) 输出 -0.1588，ReLU 输出 0.0000](/lessons/mlp-residual/l2-visual-5.png)
+
+材料 2 的真实运行结果：
+
+| 输入 | GELU exact | GELU tanh | ReLU |
+|---:|---:|---:|---:|
+| -3.0 | -0.0040 | -0.0036 | 0 |
+| -2.0 | -0.0455 | -0.0454 | 0 |
+| -1.0 | -0.1587 | -0.1588 | 0 |
+| -0.5 | -0.1543 | -0.1543 | 0 |
+| 0.0 | 0 | 0 | 0 |
+| 0.5 | 0.3457 | 0.3457 | 0.5 |
+| 1.0 | 0.8413 | 0.8412 | 1.0 |
+| 2.0 | 1.9545 | 1.9546 | 2.0 |
+| 3.0 | 2.9960 | 2.9964 | 3.0 |
+
+ReLU 把所有负数直接变成 0，而 GELU 会平滑地抑制负值，保留一部分较小的负数输出。
+
+实验还观察了真实 GPT-2 第一层 MLP 的激活情况：
+
+![ChatGPT 生成的示意图：三个统计数字，cat 的 GELU 输出正值比例 17.77%，全部 token 平均 13.86%，最小 GELU 输出 -0.1700](/lessons/mlp-residual/l2-visual-6.png)
+
+这表明，在这个样本的第一层 MLP 中，大量中间特征的 GELU 输出不是正数。
+
+但要注意，**正值比例只有 13.86%，不代表剩余的神经元没有参与计算。** GELU 的负值输出通常不为零，也不能据此认为 GPT-2 的 MLP 是稀疏计算的。
+
+此外，nanoGPT 使用 exact GELU，而原版 GPT-2 使用 tanh approximation GELU。材料中的实验测得，两种 GELU 经过第二层投影后的最大绝对差异为 `0.01055`。因此，两种实现非常接近，但并非数值完全一致。
+
+##### 3.6 第三步：c_proj，3072 → 768
+
+```python
+y = mlp.c_proj(a)
+```
+
+数学上：
+
+$$
+\underbrace{a}_{1\times3072}
+\underbrace{W_2}_{3072\times768}
++
+\underbrace{b_2}_{1\times768}
+=
+\underbrace{y}_{1\times768}
+$$
+
+这一层负责把经过非线性变换的 3072 个特征，重新组合成 768 个特征。
+
+为什么必须回到 768？
+
+因为下一步需要：
+
+```python
+x = x + mlp_output
+```
+
+Residual Stream 的宽度是 768，MLP 的输出必须与其形状兼容，才能逐元素相加。
+
+##### 3.7 对照真实运行输出
+
+| 操作 | 输出形状 | 含义 |
+|---|---|---|
+| Attention + Residual | `[1, 10, 768]` | 已聚合上下文 |
+| `ln_2(x)` | `[1, 10, 768]` | 归一化 MLP 输入 |
+| `c_fc(x)` | `[1, 10, 3072]` | 扩展特征 |
+| `gelu(h)` | `[1, 10, 3072]` | 非线性变换 |
+| `c_proj(a)` | `[1, 10, 768]` | 投影回主干 |
+| `dropout(y)` | `[1, 10, 768]` | 推理时不改变数值 |
+
+实验代码逐行重新实现了 MLP：
+
+```python
+def mlp_step_by_step(mlp, x):
+    h = mlp.c_fc(x)
+    a = mlp.gelu(h)
+    y = mlp.c_proj(a)
+    y = mlp.dropout(y)
+    return h, a, y
+```
+
+然后对照模块自己的 `forward()`：
+
+```python
+module_y = block0.mlp(mlp_in)
+
+max_diff_mlp = (
+    y - module_y
+).abs().max().item()
+```
+
+输出：
+
+![ChatGPT 生成的示意图：绿色对勾标出逐步计算与 MLP.forward 的最大绝对差异为 0.000e+00](/lessons/mlp-residual/l2-visual-7.png)
+
+这验证了拆开的计算过程与 nanoGPT 模块本身在本次实验中完全一致。
+
+---
+
+#### 4. Residual Connection：贯穿模型的信息主干
+
+##### 4.1 普通连接与残差连接
+
+普通神经网络：
+
+```python
+x = f(x)
+```
+
+残差连接：
+
+```python
+x = x + f(x)
+```
+
+![ChatGPT 生成的示意图：普通连接与残差连接对比，左侧 x 经 f(x) 直接输出 f(x)，右侧 x 一路走 Identity 捷径、一路经 f(x)，两者相加输出 x + f(x)](/lessons/mlp-residual/l2-visual-8.png)
+
+普通连接要求每一层重新构造下一层的完整表示。
+
+残差连接则允许每一层只学习应该对当前表示做什么修改。
+
+举一个简化的三维向量例子：
+
+$$
+x=[2,3,5]
+$$
+
+假设 MLP 计算出的更新是：
+
+$$
+f(x)=[0.1,-0.5,1.2]
+$$
+
+那么：
+
+$$
+x+f(x)=[2.1,2.5,6.2]
+$$
+
+旧表示和新计算结果在同一特征空间中进行叠加。
+
+##### 4.2 GPT-2 的两次残差更新
+
+```python
+x = x + self.attn(self.ln_1(x))
+x = x + self.mlp(self.ln_2(x))
+```
+
+为了避免被变量 `x` 的重复使用迷惑，可以将它改写为：
+
+```python
+x_in = x
+
+attn_update = self.attn(self.ln_1(x_in))
+x_mid = x_in + attn_update
+
+mlp_update = self.mlp(self.ln_2(x_mid))
+x_out = x_mid + mlp_update
+
+return x_out
+```
+
+所有这些张量都是 `[1, 10, 768]`。
+
+数学上，一个 Block 的计算就是：
+
+$$
+x'=x+\operatorname{Attention}(\operatorname{LN}_1(x))
+$$
+
+$$
+x''=x'+\operatorname{MLP}(\operatorname{LN}_2(x'))
+$$
+
+GPT-2 Small 有 12 个 Block，每个 Block 有两次这样的更新，所以整个 Residual Stream 一共经过 24 次分支结果的累加。
+
+##### 4.3 为什么残差连接有利于深层网络？
+
+视频中 Karpathy 重点从反向传播的角度解释这个问题。
+
+对于：
+
+$$
+y=x+f(x)
+$$
+
+其 Jacobian 为：
+
+$$
+J_y=I+J_f
+$$
+
+其中 $I$ 是单位矩阵。
+
+这意味着梯度除了可以通过复杂的计算分支传播之外，还拥有一条直接的恒等映射路径。
+
+当网络很深时，这种路径能够缓解优化困难。
+
+这是 Residual Connection 在训练阶段的重要价值。在推理阶段，虽然不计算梯度，但训练好的模型仍然按照残差结构逐层更新 token 表示。
+
+##### 4.4 真实运行中 Residual Stream 如何变化？
+
+实验使用：
+
+```python
+x = x_embed
+
+for layer, block in enumerate(model.transformer.h):
+    attn_out = block.attn(block.ln_1(x))
+    x = x + attn_out
+
+    mlp_out = block.mlp(block.ln_2(x))
+    x = x + mlp_out
+```
+
+并测量每个 token 的 L2 norm：
+
+$$
+\|x\|_2=\sqrt{\sum_{i=1}^{768}x_i^2}
+$$
+
+这反映的是整个 768 维向量的长度。
+
+![ChatGPT 生成的示意图：Residual Stream 在每个 Block 入口及最终输出处的 L2 Norm 折线图，首个 token The 在第 3 层跃升到约 2.6K 并升至约 3.1K 后在 out 处回落，其余 9 个 token 平均值始终低于约 500](/lessons/mlp-residual/l2-visual-9.png)
+
+选取几层具有代表性的数据：
+
+| Layer | 首 token norm | 其余 token norm | Attention 更新 | MLP 更新 |
+|---:|---:|---:|---:|---:|
+| 0 | 10.13 | 5.19 | 30.66 | 32.87 |
+| 1 | 132.81 | 56.66 | 10.30 | 10.92 |
+| 3 | 2563.77 | 63.22 | 7.86 | 12.60 |
+| 6 | 2990.50 | 82.36 | 10.30 | 20.75 |
+| 9 | 3100.89 | 132.62 | 14.78 | 43.18 |
+| 10 | 3111.45 | 168.05 | 19.14 | 96.78 |
+| 11 | 3112.50 | 253.19 | 201.54 | 112.34 |
+| out | 379.51 | 463.29 | — | — |
+
+这里的 Attention 和 MLP 更新量，都是对位置 1 到 9 的 token 分别求更新向量的 L2 norm，再取平均，不包括第一个 token。
+
+这组真实数据有几个重要现象。
+
+**现象一：Residual Stream 的数值尺度可以发生巨大变化。**
+
+第一个 token 的 norm 从 10.13 增长到 3112.50。可见残差主干并没有被强制限制在固定的数值尺度内。
+
+**现象二：每一层的更新幅度不同。**
+
+例如第 10 层，MLP 更新的平均 norm 为 96.78，远大于 Attention 的 19.14。不过，更新向量的 norm 大小并不能直接代表该模块对最终预测的重要程度。
+
+**现象三：残差相加不代表向量长度一定增长。**
+
+最后一个 Block 之后，第一个 token 的 norm 从 3112.50 降到了 379.51。
+
+这是因为：
+
+$$
+\|x+\Delta x\|_2^2
+=\|x\|_2^2+2x\cdot\Delta x+\|\Delta x\|_2^2
+$$
+
+如果更新向量的方向与原向量相反，就可能显著减小向量的长度。
+
+所以，材料中的“不断向 residual stream 添加信息”，应理解为计算结构上的加法更新，而不是向量长度或信息量必然不断增加。仅凭本次输出，也不能确定首 token 在中间层具有异常大 norm 的具体机制。
+
+##### 4.5 验证完整 Forward Pass
+
+实验最后手动执行：
+
+```python
+logits_manual = model.lm_head(
+    model.transformer.ln_f(x)[:, [-1], :]
+)
+```
+
+然后调用模型正常的 forward：
+
+```python
+logits_model, _ = model(idx)
+```
+
+形状变化如下：
+
+$$
+\underbrace{[1,10,768]}_{\text{12 Blocks}}
+\rightarrow
+\underbrace{[1,10,768]}_{\text{Final LayerNorm}}
+\rightarrow
+\underbrace{[1,1,768]}_{\text{最后一个位置}}
+\rightarrow
+\underbrace{[1,1,50257]}_{\text{Logits}}
+$$
+
+![ChatGPT 生成的示意图：绿色对勾标出手写 12 层计算循环与 GPT.forward 的 logits 最大绝对差异为 0.000e+00](/lessons/mlp-residual/l2-visual-10.png)
+
+这说明本次手写的计算顺序、Residual Connection、LayerNorm 和最终输出投影，与 nanoGPT 自己的 forward 完全一致。
+
+验证范围是使用 GPT-2 权重的 nanoGPT 实现内部，并不意味着它与原版 Hugging Face GPT-2 的所有输出都逐位相同，前面提到的 GELU 实现就存在差异。
+
+---
+
+#### 5. LayerNorm：控制计算分支的输入尺度
+
+##### 5.1 nanoGPT 的真实代码
+
+对应 `model.py` 第 18–27 行：
+
+```python
+class LayerNorm(nn.Module):
+
+    def __init__(self, ndim, bias):
+        super().__init__()
+
+        self.weight = nn.Parameter(torch.ones(ndim))
+        self.bias = (
+            nn.Parameter(torch.zeros(ndim))
+            if bias else None
+        )
+
+    def forward(self, input):
+        return F.layer_norm(
+            input,
+            self.weight.shape,
+            self.weight,
+            self.bias,
+            1e-5
+        )
+```
+
+这里的 `weight` 和 `bias` 不是线性层的矩阵，而是两个长度为 768 的可学习向量。
+
+```python
+weight.shape  # [768]
+bias.shape    # [768]
+```
+
+LayerNorm 的数学过程分成三个步骤。
+
+**第一步：计算当前 token 的均值和方差。**
+
+$$
+\mu=\frac{1}{768}\sum_{i=1}^{768}x_i
+$$
+
+$$
+\sigma^2=\frac{1}{768}
+\sum_{i=1}^{768}(x_i-\mu)^2
+$$
+
+**第二步：标准化。**
+
+$$
+\hat{x}_i=
+\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}
+$$
+
+其中 $\epsilon=10^{-5}$，避免分母为零，并改善数值稳定性。
+
+此时特征均值接近 0，方差接近 1。
+
+**第三步：应用可学习的缩放和平移。**
+
+$$
+y_i=\gamma_i\hat{x}_i+\beta_i
+$$
+
+其中：
+
+$$
+\gamma,\beta\in\mathbb R^{768}
+$$
+
+对应代码中的 `weight` 和 `bias`。
+
+训练完成后，这两个向量通常不再是全 1 和全 0。
+
+##### 5.2 LayerNorm 到底沿哪个维度归一化？
+
+对于 `[1, 10, 768]` 张量，LayerNorm 只沿最后一个维度计算。
+
+![ChatGPT 生成的示意图：10 个 token × 768 个特征 (C) 的网格，高亮 cat 这一行并标注 μ、σ² 独立计算，说明 LayerNorm 对 10 行分别归一化、互不影响](/lessons/mlp-residual/l2-visual-11.png)
+
+实验中的手动实现：
+
+```python
+before_mean = x0.mean(dim=-1)
+
+before_var = x0.var(
+    dim=-1,
+    unbiased=False
+)
+
+xhat = (
+    x0 - before_mean[:, None]
+) / torch.sqrt(
+    before_var[:, None] + 1e-5
+)
+```
+
+张量形状：
+
+| 变量 | Shape |
+|---|---|
+| `x0` | `[10, 768]` |
+| `before_mean` | `[10]` |
+| `before_var` | `[10]` |
+| `before_mean[:, None]` | `[10, 1]` |
+| `xhat` | `[10, 768]` |
+| `ln1.weight` | `[768]` |
+| `ln1.bias` | `[768]` |
+
+`[:, None]` 增加了一个维度，使 PyTorch 可以通过 broadcasting，将每个 token 的均值从其全部 768 个特征中减去。
+
+##### 5.3 LayerNorm 与 BatchNorm 的区别
+
+这正是视频 1:33:17–1:35:15 的重点。
+
+![ChatGPT 生成的示意图：BatchNorm 与 LayerNorm 对比，BatchNorm 高亮网格中的一列 (同一特征跨样本统计)，LayerNorm 高亮一行 (单个样本内部的特征统计)](/lessons/mlp-residual/l2-visual-12.png)
+
+| 特性 | BatchNorm | LayerNorm |
+|---|---|---|
+| 归一化范围 | 跨样本 | 单个样本内部 |
+| 依赖其他样本 | 是，训练时 | 否 |
+| Running Mean / Var | 通常需要 | 不需要 |
+| 训练与推理计算 | 通常不同 | 相同 |
+| 单 token 推理 | 需要合适的统计量 | 可独立完成 |
+
+Transformer 中每个 token 可以独立执行 LayerNorm，不需要等待其他 token 提供统计量。
+
+##### 5.4 真实 LayerNorm 输出说明了什么？
+
+选取实验中的三个 token：
+
+| Token | 输入均值 | 输入方差 | 标准化均值 | 标准化方差 |
+|---|---:|---:|---:|---:|
+| `The` | -0.0068 | 0.1336 | 0 | 0.9999 |
+| ` cat` | 0.0005 | 0.0478 | 0 | 0.9998 |
+| ` tired` | -0.0017 | 0.0348 | 0 | 0.9997 |
+
+可以看到，三个 token 原本具有不同的均值和方差，但标准化之后，全部变成了接近零均值、单位方差的向量。
+
+以 `cat` 为例：
+
+![ChatGPT 生成的示意图：cat 的方差在三个阶段的变化条形图，原始输入 0.0478，标准化之后 0.9998，应用 γ 和 β 之后 0.0123，对应均值分别为 0.0005、约 0 和 -0.0062](/lessons/mlp-residual/l2-visual-13.png)
+
+注意，标准化阶段的方差接近 1，但应用预训练的 $\gamma$ 和 $\beta$ 后，输出方差又变成了 0.0123。
+
+这不是 LayerNorm 失效了，而是模型学习到了适合自身后续计算的特征缩放和平移方式。
+
+因此，准确地说，LayerNorm 的标准化中间结果具有接近零均值、单位方差的性质，但最终输出不一定具有这些性质。
+
+---
+
+#### 6. Pre-Norm：为什么 LayerNorm 放在 Attention 和 MLP 前面？
+
+这是第二张视频截图所展示的结构。
+
+Transformer 原始论文使用 Post-Norm，而 GPT-2 和这里的 nanoGPT 使用 Pre-Norm。
+
+![ChatGPT 生成的示意图：Post-Norm 与 Pre-Norm 对比，原始 Transformer 先做 Attention 与残差相加再 LayerNorm 即 LN(x + f(x))，GPT-2 / nanoGPT 先 LayerNorm 再 Attention 后加回即 x + f(LN(x))](/lessons/mlp-residual/l2-visual-14.png)
+
+Post-Norm：
+
+```python
+x = ln_1(x + attn(x))
+x = ln_2(x + mlp(x))
+```
+
+Pre-Norm：
+
+```python
+x = x + attn(ln_1(x))
+x = x + mlp(ln_2(x))
+```
+
+最关键的区别是，Pre-Norm 只对分支的输入进行归一化，不直接归一化 Residual Stream 主干。
+
+因此，即使 Residual Stream 中某个 token 的 norm 已经超过 3000，送入下一个 Attention 或 MLP 的仍然是经过 LayerNorm 调整的向量。
+
+同时，残差主干保留了更直接的恒等映射路径，有利于深层网络的训练。
+
+由于中间 Block 使用 Pre-Norm，GPT-2 在全部 Block 之后还设置了一个 Final LayerNorm：
+
+```python
+x = self.transformer.ln_f(x)
+logits = self.lm_head(x)
+```
+
+这与视频 1:37:14 补充最后一个 LayerNorm 的操作对应。
+
+---
+
+#### 7. 参数量和 FLOPs：为什么 MLP 是推理计算的重点？
+
+这是这份实验代码对于后续学习 LLM Inference 最有价值的部分之一。
+
+##### 7.1 MLP 的参数量
+
+第一层：
+
+$$
+768\times3072+3072=2,362,368
+$$
+
+第二层：
+
+$$
+3072\times768+768=2,360,064
+$$
+
+总计：
+
+$$
+P_{\text{MLP}}=4,722,432
+$$
+
+##### 7.2 Attention 的参数量
+
+Attention 有两个主要权重矩阵：
+
+```python
+c_attn = nn.Linear(768, 3 * 768)
+c_proj = nn.Linear(768, 768)
+```
+
+前者生成 Q、K、V，后者执行多头结果的输出投影。
+
+因此：
+
+$$
+P_{\text{Attn}}
+=768\times2304+2304
++768\times768+768
+$$
+
+$$
+=2,362,368
+$$
+
+LayerNorm 每个有 768 个 weight 和 768 个 bias，两个 LayerNorm 总计 3072 个参数。
+
+材料的真实统计：
+
+![ChatGPT 生成的示意图：单个 GPT-2 Small Block 参数总量 7,087,872 的构成条，MLP 4,722,432 占 66.63%，Attention 2,362,368 占 33.33%，LayerNorm 3,072 占 0.043%](/lessons/mlp-residual/l2-visual-15.png)
+
+为什么恰好接近三分之二？
+
+忽略 bias 和 LayerNorm：
+
+$$
+P_{\text{MLP}}=C(4C)+(4C)C=8C^2
+$$
+
+$$
+P_{\text{Attn}}=C(3C)+C^2=4C^2
+$$
+
+因此：
+
+$$
+\frac{8C^2}{8C^2+4C^2}
+=\frac{2}{3}
+$$
+
+这是 GPT-2 的标准 MLP 宽度设计所带来的结果，并不是所有 Transformer 架构都必须遵循这个比例。
+
+##### 7.3 MLP 的计算量
+
+按照一次乘法和一次加法计为两个 FLOPs 的约定，矩阵向量乘法的主要计算量为：
+
+$$
+\mathrm{FLOPs}\approx2MN
+$$
+
+对于一个 token：
+
+$$
+F_{\text{MLP}}
+=2(768\times3072+3072\times768)
+$$
+
+$$
+=9,437,184
+$$
+
+Attention 的权重投影计算量为：
+
+$$
+F_{\text{Attn weights}}
+=4,718,592
+$$
+
+除此之外，Attention 还有两部分与上下文长度 T 有关的矩阵乘法：
+
+$$
+QK^T
+$$
+
+$$
+AV
+$$
+
+材料按每个 query 最多关注 T 个 key 估算：
+
+$$
+F_{\text{Attn scores}}=4TC
+$$
+
+当 T = 10 时：
+
+$$
+4\times10\times768=30,720
+$$
+
+![ChatGPT 生成的示意图：单层单 token 矩阵乘法 FLOPs 条形图，MLP 9,437,184，Attention 权重投影 4,718,592，Attention QKᵀ 和 AV 30,720，MLP 占比 66.52%](/lessons/mlp-residual/l2-visual-16.png)
+
+这些数字来自材料中的参数及 FLOPs 统计代码，并非实际运行耗时的测量。
+
+##### 7.4 当上下文长度增加时会发生什么？
+
+![ChatGPT 生成的交互图 (截图)：上下文长度可选 10、128、512、1024 的计算量占比图，当前选中 10，MLP 9,437,184 占 66.52%，Attention 权重投影 4,718,592 占 33.26%，Attention QKᵀ / AV 30,720 占 0.22%，每层每 token 总计 14,186,496 FLOPs](/lessons/mlp-residual/l2-visual-17.png)
+
+可以观察到，单个 token 的 MLP 计算量不随上下文长度增加而增加，而 Attention 的 QKᵀ 和 AV 计算量会随可关注的上下文长度增加。
+
+对于整个序列的 Prefill：
+
+- MLP 计算复杂度约为 $O(TC^2)$。
+- Attention 投影计算复杂度约为 $O(TC^2)$。
+- Attention 分数及聚合计算复杂度约为 $O(T^2C)$。
+
+这里沿用了材料按完整 T 个 key 计算的估算方式，没有精确扣除 causal mask 允许跳过的计算，也没有计入 Softmax、GELU、LayerNorm 等额外操作。因此不能把这个 FLOPs 占比直接等同于真实 GPU 的耗时占比。
+
+---
+
+#### 8. 与 Karpathy 视频逐阶段对应
+
+##### 8.1 第一张截图：1:25:40
+
+![ChatGPT 生成的交互图 (截图)：带 Run 按钮的 Python 代码块，展示视频中最初版本的 FeedFoward 类，用 nn.Sequential 包含 nn.Linear(n_embd, n_embd) 和 nn.ReLU()](/lessons/mlp-residual/l2-visual-18.png)
+
+当时视频中的 `n_embd = 32`，因此最初的结构只是：
+
+$$
+32\rightarrow32\rightarrow\operatorname{ReLU}
+$$
+
+Karpathy 在这里首先建立一个概念：Attention 之后应该给每个 token 独立处理已收集信息的能力。
+
+此时还没有完整的两层 MLP、四倍宽度、Residual Connection 和 LayerNorm。
+
+##### 8.2 1:31:28–1:32:22：加入四倍宽度和输出投影
+
+视频中的 FeedFoward 随后扩展为：
+
+```python
+self.net = nn.Sequential(
+    nn.Linear(n_embd, 4 * n_embd),
+    nn.ReLU(),
+    nn.Linear(4 * n_embd, n_embd),
+)
+```
+
+这时它已经与 nanoGPT 的 MLP 在主要结构上基本一致。
+
+![ChatGPT 生成的示意图：视频中的教学模型 32 → 128 → ReLU → 32 与 GPT-2 Small / nanoGPT 的 768 → 3072 → GELU → 768 维度对比](/lessons/mlp-residual/l2-visual-19.png)
+
+主要差异是模型规模和激活函数，核心计算结构相同。
+
+##### 8.3 第二张截图：1:36:16
+
+视频中的最终 Block：
+
+```python
+class Block(nn.Module):
+
+    def __init__(self, n_embd, n_head):
+        super().__init__()
+
+        head_size = n_embd // n_head
+
+        self.sa = MultiHeadAttention(
+            n_head, head_size
+        )
+
+        self.ffwd = FeedFoward(n_embd)
+
+        self.ln1 = nn.LayerNorm(n_embd)
+        self.ln2 = nn.LayerNorm(n_embd)
+
+    def forward(self, x):
+        x = x + self.sa(self.ln1(x))
+        x = x + self.ffwd(self.ln2(x))
+        return x
+```
+
+对照 nanoGPT：
+
+```python
+def forward(self, x):
+    x = x + self.attn(self.ln_1(x))
+    x = x + self.mlp(self.ln_2(x))
+    return x
+```
+
+两者的对应关系：
+
+| 视频教学代码 | nanoGPT | 功能 |
+|---|---|---|
+| `self.sa` | `self.attn` | Multi-Head Attention |
+| `self.ffwd` | `self.mlp` | Feed Forward Network |
+| `self.ln1` | `self.ln_1` | Attention 前归一化 |
+| `self.ln2` | `self.ln_2` | MLP 前归一化 |
+| `x + ...` | `x + ...` | Residual Connection |
+| `nn.ReLU()` | `nn.GELU()` | 非线性激活 |
+
+因此，教学视频最后实现的 Block 与真实 nanoGPT 的 Block 已经具有相同的核心计算拓扑。
+
+##### 8.4 视频中的训练结果
+
+![ChatGPT 生成的示意图：教学模型的 Validation Loss 折线图，从 Attention 约 2.28 降到 + FFN 约 2.24，残差等改进后约 2.08，+ LayerNorm 后约 2.06](/lessons/mlp-residual/l2-visual-20.png)
+
+视频中的开发过程：
+
+| 时间 | 引入的变化 |
+|---|---|
+| 1:24:17–1:26:39 | Feed Forward，独立计算 |
+| 1:26:39–1:28:05 | 多个 Block 堆叠，出现优化困难 |
+| 1:28:33–1:30:29 | Residual Connection |
+| 1:31:00–1:32:22 | 输出投影和四倍 MLP 宽度 |
+| 1:32:50–1:35:15 | 解释并实现 LayerNorm |
+| 1:35:15–1:36:46 | Pre-Norm Block |
+| 1:37:14 | Final LayerNorm |
+
+这些实验展示了模型结构逐步完善后训练效果的变化。需要注意，残差连接阶段同时引入了投影和四倍宽度等改进，因此不能将 2.24 到 2.08 的全部改善单独归因于 Residual Connection。
+
+视频侧重于从零构建和训练模型，而本节的 `run.py` 则使用已经训练好的 GPT-2 权重，验证这些组件在真实推理中的计算过程。
+
+---
+
+#### 9. 这一节如何连接后续 LLM Inference 知识？
+
+以下是基于本节 MLP 矩阵结构，对后续推理技术的延伸解释。
+
+##### 9.1 GEMM（General Matrix Multiplication）
+
+MLP 的主要计算就是两次矩阵乘法。
+
+Prefill 时，可以将 B 和 T 合并成一个批处理维度：
+
+```python
+x.shape
+# [1, 10, 768]
+
+x = x.reshape(-1, 768)
+# [10, 768]
+```
+
+第一层：
+
+$$
+[10,768]\times[768,3072]
+=[10,3072]
+$$
+
+第二层：
+
+$$
+[10,3072]\times[3072,768]
+=[10,768]
+$$
+
+这就是典型的 GEMM 计算。
+
+由于 MLP 本身占据了 GPT-2 Block 大部分的权重和短序列矩阵乘法计算量，所以高性能的矩阵乘法 kernel 对 LLM 推理非常重要。
+
+在小 batch 的 Decode 阶段，还需要关注权重读取带来的内存带宽开销，而不只是 FLOPs。
+
+##### 9.2 Tensor Parallelism
+
+MLP 的两个矩阵特别适合进行配对切分。
+
+假设使用两张 GPU：
+
+![ChatGPT 生成的示意图：MLP 张量并行切分到 GPU 0 和 GPU 1，每张卡持有 \[768, 1536\] 的 W₁ 分片和 \[1536, 768\] 的 W₂ 分片，各自算出 \[T, 768\] 的 Y0、Y1 后经 All-Reduce 求和](/lessons/mlp-residual/l2-visual-21.png)
+
+第一层按输出特征切分，第二层按输入特征切分。
+
+GELU 是逐元素计算，因此 GPU 之间不需要先交换全部 3072 维的中间结果，就可以继续执行第二层矩阵乘法。
+
+最终只需要合并各 GPU 的部分输出。这就是标准 MLP Tensor Parallelism 的基本原理。
+
+注意，数学上的第一层按列切分，对应 PyTorch `nn.Linear.weight` 存储矩阵的按行切分，两者只是矩阵方向约定不同。
+
+##### 9.3 Mixture of Experts（MoE）
+
+普通 Transformer：
+
+```python
+y = mlp(x)
+```
+
+MoE 可以概念性地写成：
+
+```python
+selected_experts = router(x)
+
+y = weighted_sum(
+    expert(x)
+    for expert in selected_experts
+)
+```
+
+![ChatGPT 生成的示意图：简化的 Top-2 MoE，Token x 经 Router 只送入 Expert 0 和 Expert 2 两个 MLP，Expert 1 和 Expert 3 未被选中，结果加权合并输出](/lessons/mlp-residual/l2-visual-22.png)
+
+MLP 原本就是 per-token 计算，因此不同 token 可以被发送到不同的 MLP Expert。
+
+这是理解 Expert Parallelism 的基础。
+
+##### 9.4 Quantization
+
+因为 MLP 中两个权重矩阵非常大，所以它们自然成为权重量化的重要对象。
+
+仅考虑一个 Block 的 MLP 矩阵权重，不计 bias 和量化元数据：
+
+| 权重精度 | 理论权重存储量 |
+|---|---:|
+| FP32 | 18 MiB |
+| FP16 / BF16 | 9 MiB |
+| INT8 | 4.5 MiB |
+| INT4 | 2.25 MiB |
+
+量化主要改变权重的数值表示和实际执行方式，MLP 的基本矩阵维度及升维、非线性变换、降维的结构并不会因此消失。
+
+---
+
+#### 10. 将这一节放回 GPT-2 完整 Forward Pass
+
+![ChatGPT 生成的示意图：GPT-2 完整前向流程，Token IDs \[1, 10\] 经嵌入得到 \[1, 10, 768\]，通过重复 12 次的 Transformer Block (LayerNorm、Attention、MLP 768 → 3072 → 768 与两次 Residual Add)，再经 Final LayerNorm、取最后一个 token 和 LM Head 得到 \[1, 1, 50257\] 的 logits](/lessons/mlp-residual/l2-visual-23.png)
+
+---
+
+#### 11. 本节知识检查
+
+![ChatGPT 生成的交互图 (截图)：Implementation 自测 6 道单选题，涵盖 c_fc 输出形状、GELU 的作用、3072 投影回 768 的原因、LayerNorm 的统计维度、Residual Stream 的 L2 Norm 以及 MLP 约占三分之二参数的原因，进度显示 0 / 6](/lessons/mlp-residual/l2-visual-24.png)
+
+---
+
+#### 12. 核心心智模型
+
+最终需要记住的不只是三个组件的定义，而是它们之间的分工。
+
+| 组件 | 你应该形成的心智模型 |
+|---|---|
+| Attention | Token 之间的通信 |
+| MLP | Token 内部的非线性计算 |
+| Residual Stream | 不断被更新的特征主干 |
+| Residual Connection | 将分支计算结果加回主干 |
+| LayerNorm | 调整计算分支的输入尺度 |
+| Transformer Block | 一次通信与一次计算的组合 |
+
+整个 Transformer Block 最值得记住的仍然是这两行代码：
+
+```python
+x = x + self.attn(self.ln_1(x))
+x = x + self.mlp(self.ln_2(x))
+```
+
+GPT-2 把这样的结构重复 12 次。每一次循环，token 都先通过 Attention 收集上下文，再通过 MLP 处理自身特征，两次计算结果都被加入 Residual Stream。
+
+**Transformer 的深层计算，本质上就是不断重复通信、计算和残差更新。**
+
+本节所有 GPT-2 实验数值均来自你提供的 `run.py` 和运行输出；没有重新下载权重或执行完整模型。额外的 FLOPs 交互演示、Tensor Parallelism、MoE 和量化部分属于基于这些代码结构的推导与延伸。
+{/* chatgpt:end l2 */}
 
 ## L3 Frontier · 前沿研究与生产实现 [#l3]
 
-本节课还在制作中。
+- **原始论文**：Vaswani et al., 2017，*Attention Is All You Need*，§3.1 Encoder and Decoder Stacks (residual 连接和 LayerNorm 的定义 `LayerNorm(x + Sublayer(x))`)、§3.3 Position-wise Feed-Forward Networks (公式 2，d_model = 512，d_ff = 2048)、§5.4 Regularization 里的 Residual Dropout。[arXiv:1706.03762](https://arxiv.org/abs/1706.03762)
+- **MLP 的后续变体**：Noam Shazeer, 2020，*GLU Variants Improve Transformer*，§2 Gated Linear Units (GLU) and Variants (公式 4 到 6，其中 FFN_SwiGLU 就是 Llama 的 MLP)。[arXiv:2002.05202](https://arxiv.org/abs/2002.05202)
+- **生产实现**：vLLM，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
+  - `LlamaMLP`，gate 和 up 两个投影合成一个 `gate_up_proj`，再接 `SiluAndMul` 和 `down_proj`：[`models/llama.py` L82-L122](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L82-L122)
+  - `SiluAndMul`，对前一半做 SiLU 再乘后一半：[`layers/activation.py` L116-L144](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/activation.py#L116-L144)
+  - `MergedColumnParallelLinear`，按输出列切到各张卡、gate 和 up 分别切分：[`layers/linear.py` L754-L759](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py#L754-L759)
+  - `RowParallelLinear.forward`，每张卡用自己那一份输入算部分结果，再用一次 all-reduce 求和：[`layers/linear.py` L1868-L1890](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/linear.py#L1868-L1890)
+  - `LlamaDecoderLayer` 的两个 RMSNorm 和 forward，residual 作为单独的张量返回，加法交给下一次 RMSNorm 调用：[`models/llama.py` L308-L330](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L308-L330)
+  - `LlamaModel.forward` 逐层传递 `(hidden_states, residual)`，最后由 `self.norm` 做最后一次加法和归一化：[`models/llama.py` L430-L436](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L430-L436)、[L450](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L450)
+  - `RMSNorm.forward_native`，没有 residual 时只做 RMSNorm，有 residual 时调用融合的 add + RMSNorm：[`layers/layernorm.py` L79-L99](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/layernorm.py#L79-L99)
+  - `fused_add_rms_norm`，在 float32 里先加上 residual、再做 RMSNorm，返回归一化结果和新的 residual：[`ir/ops/layernorm.py` L43-L62](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/ir/ops/layernorm.py#L43-L62)
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：两篇论文上面列出的小节原文 (GLU 论文另附第 1 节的公式 1 到 3 作为上下文) 和上面这些 vLLM 源码摘录；要求它讲清楚生产引擎相对论文公式和 nanoGPT 写法做了哪些设计取舍，并标出论文小节、公式编号和源码行号。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l3 */}
+### MLP & Residual · L3 Frontier：从论文到 vLLM
+
+这一层的核心是理解：生产推理引擎不仅要正确实现 Transformer 的数学公式，还要考虑这些公式如何映射到 GPU 上的矩阵乘法、显存读写、算子执行和多卡通信。
+
+对照你提供的两篇论文、nanoGPT 实现和指定 commit 的 vLLM 源码，可以把其中的设计演进分为两类：
+
+- **模型架构演进**：ReLU → GELU → SwiGLU，Post-Norm → Pre-Norm，LayerNorm → RMSNorm。
+- **推理工程优化**：Merged Projection、Kernel Fusion、In-place Operation、Tensor Parallelism、Activation Quantization。
+
+前者改变模型的数学计算方式，后者主要改变数学计算的执行方式。理解这个区别，是阅读生产推理引擎源码的基础。
+
+#### 1. 全局对比
+
+| 设计维度 | Transformer 2017 | nanoGPT / GPT-2 | vLLM / Llama |
+|---|---|---|---|
+| MLP 结构 | 普通 FFN | 普通 FFN | Gated FFN |
+| 激活函数 | ReLU | GELU | SwiGLU |
+| MLP 权重矩阵 | 2 个 | 2 个 | 3 个 |
+| MLP 线性计算 | 2 次 | 2 次 | 合并后通常为 2 次 |
+| 归一化位置 | Post-Norm | Pre-Norm | Pre-Norm |
+| 归一化方式 | LayerNorm | LayerNorm | RMSNorm |
+| Residual 管理 | 显式相加 | 显式相加 | 独立张量传递、延迟相加 |
+| 算子融合 | 未规定 | 最小实现中分开 | 多处 Fusion |
+| Tensor Parallelism | 未规定 | 最小实现中没有 | Column + Row Parallel |
+| 量化支持 | 未规定 | 最小实现中没有 | 可选量化与融合 |
+
+注意：vLLM 是支持多种模型架构的推理引擎。这里讨论的是材料中 **vLLM 对 Llama 架构的实现**，并不是所有 vLLM 模型都采用 SwiGLU 和 RMSNorm。
+
+---
+
+#### 2. MLP：从普通 FFN 到 SwiGLU
+
+##### 2.1 原始论文：两层线性变换
+
+**论文来源：**《Attention Is All You Need》，Section 3.3，Equation (2)。
+
+$$
+\operatorname{FFN}(x)=\max(0,xW_1+b_1)W_2+b_2
+$$
+
+nanoGPT 保留了这个基本结构，只是将 ReLU 换成 GELU，并将模型维度调整为 GPT-2 的配置。
+
+![ChatGPT 生成的示意图：GPT-2 small 的 MLP 从输入 x \[768\] 经 c_fc 升维到 3072、GELU \[3072\]、c_proj 降回 768，得到输出 \[768\]](/lessons/mlp-residual/l3-visual-1.png)
+
+你在 L2 学过的 nanoGPT 代码：
+
+```python
+def forward(self, x):
+    x = self.c_fc(x)
+    x = self.gelu(x)
+    x = self.c_proj(x)
+    x = self.dropout(x)
+    return x
+```
+
+论文 Section 3.3 还明确了两个性质：
+
+- Position-wise：每个 token 独立执行 MLP，不发生 token 之间的信息交换。
+- Parameter sharing：同一个 block 内，不同 token 使用相同的 MLP 权重；不同 block 拥有不同的权重。
+
+这两个性质在现代 Llama 架构中仍然成立。
+
+##### 2.2 现代论文：引入 Gate
+
+**论文来源：**《GLU Variants Improve Transformer》，Section 2，Equations (4)–(6)。
+
+Shazeer 在这篇论文中提出，用两个线性投影的逐元素乘积替换原来的第一层线性变换与激活函数。
+
+其中 Equation (6) 给出的 SwiGLU FFN 是：
+
+$$
+\operatorname{FFN}_{\mathrm{SwiGLU}}(x)
+=
+\left(\operatorname{SiLU}(xW)
+\odot xV\right)W_2
+$$
+
+其中：
+
+$$
+\operatorname{SiLU}(z)=z\sigma(z)
+$$
+
+$\odot$ 表示逐元素乘法（Hadamard Product），不是矩阵乘法。
+
+![ChatGPT 生成的示意图：SwiGLU 把输入 x \[d\] 分成 Gate Projection xW \[m\] 和 Up Projection xV \[m\] 两路，Gate 路经 SiLU 后与 Up 路逐元素相乘，再由 Down Projection 从 m 降回 d](/lessons/mlp-residual/l3-visual-2.png)
+
+如果用最小 PyTorch 代码表达：
+
+```python
+def forward(self, x):
+    gate = F.silu(self.gate_proj(x))
+    up = self.up_proj(x)
+    return self.down_proj(gate * up)
+```
+
+普通 FFN 只有一条中间特征分支，而 SwiGLU 有两条：
+
+- `up_proj`：生成一组中间特征。
+- `gate_proj`：根据同一个输入生成用于调节这些特征的系数。
+- `down_proj`：将调节后的特征重新投影回 residual stream。
+
+Gate 提供了一种输入相关的、乘法形式的特征调节机制。注意，SiLU 的输出并不限制在 0 到 1 之间，因此不能把 SwiGLU 的 gate 简单理解为概率开关。
+
+这是**模型表达能力层面的架构设计**，而不是 vLLM 为了加速推理自行修改的公式。
+
+##### 2.3 三个权重矩阵是否意味着参数量增加 50%？
+
+如果保持 intermediate size 不变，确实如此。
+
+设 hidden size 为 $d$，intermediate size 为 $m$，忽略 bias：
+
+$$
+P_{\mathrm{FFN}}=2dm
+$$
+
+$$
+P_{\mathrm{SwiGLU}}=3dm
+$$
+
+但论文 Section 2 在 Equation (6) 之后明确提出，为了公平比较，将 SwiGLU 的 intermediate size 缩小为原来的 $2/3$。
+
+$$
+3d\left(\frac23m\right)=2dm
+$$
+
+![ChatGPT 生成的交互图 (截图)：FFN 参数量对比，Hidden size 选 768、扩展倍率 4× 时，普通 FFN 4.72 M，不缩减宽度的 SwiGLU 7.08 M，把 intermediate size 缩到 2,048 的 SwiGLU 回到 4.72 M](/lessons/mlp-residual/l3-visual-3.png)
+
+在 GPT-2 small 的维度下进行假设性比较：
+
+| 结构 | Intermediate size | 权重参数量 |
+|---|---:|---:|
+| 普通 FFN | 3072 | 4,718,592 |
+| SwiGLU | 3072 | 7,077,888 |
+| 缩减后的 SwiGLU | 2048 | 4,718,592 |
+
+设计取舍是：在近似相同的参数量和主要矩阵乘法计算预算下，引入更丰富的特征交互机制。
+
+实际 Llama 模型的 intermediate size 由具体模型配置决定，并不一定严格遵循 $2/3$ 的比例。
+
+---
+
+#### 3. Merged Projection：三个权重矩阵，两次 GEMM
+
+这是从数学公式走向生产推理引擎的第一个重要优化。
+
+**源码：** `vllm/model_executor/models/llama.py`，L95–L122。
+
+```python
+self.gate_up_proj = MergedColumnParallelLinear(
+    input_size=hidden_size,
+    output_sizes=[intermediate_size] * 2,
+    ...
+)
+
+self.down_proj = RowParallelLinear(
+    input_size=intermediate_size,
+    output_size=hidden_size,
+    ...
+)
+
+self.act_fn = SiluAndMul()
+```
+
+实际 forward 只有三行核心计算：
+
+```python
+def forward(self, x):
+    x, _ = self.gate_up_proj(x)
+    x = maybe_fused_act_quant(
+        self.act_fn, x, self.down_proj
+    )
+    x, _ = self.down_proj(x)
+    return x
+```
+
+*对应 llama.py，L118–L122。*
+
+##### 3.1 为什么可以合并 Gate 和 Up Projection？
+
+因为它们的输入完全相同。
+
+原本需要分别计算：
+
+$$
+G=XW_g,\qquad U=XW_u
+$$
+
+将两个权重矩阵沿输出维度拼接：
+
+$$
+W_{\mathrm{merged}}=[W_g\mid W_u]
+$$
+
+利用矩阵乘法的性质：
+
+$$
+X[W_g\mid W_u]=[XW_g\mid XW_u]
+$$
+
+![ChatGPT 生成的示意图：合并前 X 分别乘 Wg 和 Wu 做两次 GEMM 得到 Gate 和 Up，合并后 X 乘拼接好的 \[d, 2m\] 权重一次得到 \[N, 2m\] 的 Gate 加 Up](/lessons/mlp-residual/l3-visual-4.png)
+
+##### 3.2 完整的 Tensor Shape
+
+假设不使用 Tensor Parallelism，令 $N$ 为 token 数量：
+
+| 操作 | 输入 shape | 输出 shape |
+|---|---|---|
+| `gate_up_proj` | `[N, d]` | `[N, 2m]` |
+| `SiluAndMul` | `[N, 2m]` | `[N, m]` |
+| `down_proj` | `[N, m]` | `[N, d]` |
+
+##### 3.3 为什么这样更适合 GPU？
+
+合并前后的主要 FLOPs 相同，但合并后有几个工程上的潜在收益：
+
+- 减少一次独立 GEMM 的 kernel launch。
+- 减少重复处理输入张量的开销。
+- 让 GPU 执行一个更宽的矩阵乘法，可能获得更好的硬件利用率。
+- 为后续的激活融合、权重加载和量化提供统一布局。
+
+**Merged Projection 减少的是执行开销，而不是数学计算量。**
+
+逻辑上仍然存在 $W_g$、$W_u$、$W_d$ 三个权重矩阵，只是在执行层面将前两个合并。
+
+---
+
+#### 4. Kernel Fusion：SiluAndMul
+
+**源码：** `vllm/model_executor/layers/activation.py`，L116–L144。
+
+其中的 PyTorch-native 实现非常适合阅读：
+
+```python
+@staticmethod
+def forward_native(x: torch.Tensor) -> torch.Tensor:
+    d = x.shape[-1] // 2
+    return F.silu(x[..., :d]) * x[..., d:]
+```
+
+这几行就是 Shazeer 论文 Equation (6) 中的中间计算：
+
+$$
+\operatorname{SiLU}(xW)\odot xV
+$$
+
+但在支持的设备上，vLLM 可以调用自定义融合算子：
+
+```python
+self.op = torch.ops._C.silu_and_mul
+```
+
+对应 `activation.py`，L130–L138。
+
+##### 4.1 为什么连激活函数和乘法也要融合？
+
+因为 GPU 计算不仅存在计算成本，还有数据搬运成本。
+
+![ChatGPT 生成的示意图：未融合时 Kernel 1 SiLU 的中间结果要写回显存再被 Kernel 2 Multiply 读取，融合后一个 Fused Kernel 直接算 SiLU(Gate) × Up 并写出最终结果](/lessons/mlp-residual/l3-visual-5.png)
+
+融合之后，可以避免单独将 SiLU 的中间结果物化到全局显存。
+
+这类优化在 LLM 推理中非常常见：
+
+| 优化目标 | 实现方式 |
+|---|---|
+| 减少 Kernel Launch | 多个操作合并执行 |
+| 减少 Memory Traffic | 避免中间结果写回和重新读取 |
+| 减少临时张量 | 在 kernel 内完成连续计算 |
+| 提高执行效率 | 更有效地利用寄存器等片上资源 |
+
+##### 4.2 进一步融合量化
+
+注意 forward 中调用的并不是简单的 `self.act_fn(x)`，而是：
+
+```python
+x = maybe_fused_act_quant(
+    self.act_fn, x, self.down_proj
+)
+```
+
+**源码：** `vllm/model_executor/layers/fusion/fused_act_quant.py`，L269–L286。
+
+根据材料中的说明，如果 `down_proj` 使用了具备匹配融合 kernel 的量化方法，就有机会将以下操作合并：
+
+$$
+\text{SiLU}\rightarrow
+\text{Multiply}\rightarrow
+\text{Quantize}
+$$
+
+否则退回普通激活计算。
+
+这说明生产推理引擎中的算子往往需要考虑其下游算子采用的数据格式，而不是孤立优化每一个 PyTorch operation。
+
+---
+
+#### 5. Tensor Parallelism：为什么第一层按列切，第二层按行切？
+
+这是 MLP 与后面分布式推理知识连接最紧密的地方。
+
+vLLM 使用：
+
+```python
+self.gate_up_proj = MergedColumnParallelLinear(...)
+self.down_proj = RowParallelLinear(...)
+```
+
+**源码：**
+
+- `vllm/model_executor/models/llama.py`，L95–L111。
+- `vllm/model_executor/layers/linear.py`，L754–L759、L1722–L1733、L1868–L1890。
+
+假设我们有两张 GPU，TP size = 2。
+
+##### 5.1 Column Parallel：拆分输出特征
+
+第一阶段：
+
+$$
+G=XW_g,\qquad U=XW_u
+$$
+
+沿两个权重矩阵的输出维度切分：
+
+$$
+W_g=[W_{g0}\mid W_{g1}]
+$$
+
+$$
+W_u=[W_{u0}\mid W_{u1}]
+$$
+
+每张 GPU 保存一半 gate 权重和与之对应的一半 up 权重。
+
+由于 SiLU 和乘法都是逐元素操作，每张 GPU 可以独立计算：
+
+$$
+Z_i=\operatorname{SiLU}(XW_{gi})
+\odot XW_{ui}
+$$
+
+这个阶段不需要 GPU 之间交换中间特征。
+
+##### 5.2 Row Parallel：拆分输入特征
+
+完整的中间特征可以表示为：
+
+$$
+Z=[Z_0\mid Z_1]
+$$
+
+将 `down_proj` 对应的权重按输入维度切分：
+
+$$
+W_d=
+\begin{bmatrix}
+W_{d0}\\
+W_{d1}
+\end{bmatrix}
+$$
+
+因此：
+
+$$
+ZW_d=Z_0W_{d0}+Z_1W_{d1}
+$$
+
+每张 GPU 独立计算一个部分结果，最后执行 All-Reduce 将部分结果相加。
+
+![ChatGPT 生成的示意图：张量并行下 GPU 0 和 GPU 1 各持有 \[N,m/2\] 的 Gate 加 Up 分片，各自做 SiluAndMul 和 Down Projection 得到部分结果 Y0、Y1 \[N,d\]，最后 All-Reduce 相加让两张卡都拿到完整输出](/lessons/mlp-residual/l3-visual-6.png)
+
+对应真实源码 `linear.py`，L1884–L1890：
+
+```python
+apply = partial(self.quant_method.apply, self, bias=bias_)
+output_parallel = apply_flattened(apply, input_parallel)
+
+if self.reduce_results and self.tp_size > 1:
+    output = tensor_model_parallel_all_reduce(output_parallel)
+else:
+    output = output_parallel
+```
+
+这就形成了一组非常经典的并行策略：
+
+| 阶段 | 并行方式 | 通信 |
+|---|---|---|
+| Gate + Up | Column Parallel | 无 |
+| SiLU + Multiply | Local | 无 |
+| Down | Row Parallel | 计算时无 |
+| 最终结果归并 | All-Reduce | 一次 |
+
+在正常启用 TP 和结果归并的配置下，整个 MLP 只需要在最后执行一次 All-Reduce，而两次 GEMM 之间不需要通信。
+
+这个设计的本质是：**利用逐元素非线性操作不依赖其他特征分片的性质，让连续的计算尽可能留在同一张 GPU 上。**
+
+---
+
+#### 6. Residual：从 Post-Norm 到 Pre-Norm
+
+##### 6.1 原始论文的 Post-Norm
+
+**论文来源：** Attention Is All You Need，Section 3.1。
+
+$$
+y=\operatorname{LayerNorm}(x+\operatorname{Sublayer}(x))
+$$
+
+##### 6.2 GPT-2 和 Llama 的 Pre-Norm
+
+$$
+y=x+\operatorname{Sublayer}(\operatorname{Norm}(x))
+$$
+
+![ChatGPT 生成的示意图：左边 Transformer 2017 的 Post-Norm 先 Sublayer 加残差再做 LayerNorm，右边 GPT-2 和 Llama 的 Pre-Norm 先 Norm 再 Sublayer，最后与原始 x 相加](/lessons/mlp-residual/l3-visual-7.png)
+
+nanoGPT 的代码：
+
+```python
+x = x + self.attn(self.ln_1(x))
+x = x + self.mlp(self.ln_2(x))
+```
+
+Pre-Norm 的一个重要特点是，residual stream 的直接传递路径不经过归一化。
+
+从训练角度看，这种结构通常有利于深层网络的梯度传播和训练稳定性。从推理角度看，归一化位置已经由训练好的模型架构决定，vLLM 必须遵循它。
+
+原始论文 Section 5.4 还规定了 Residual Dropout 的位置：
+
+$$
+y=\operatorname{LayerNorm}
+(x+\operatorname{Dropout}(\operatorname{Sublayer}(x)))
+$$
+
+Dropout 用于训练时的正则化，正常推理时不再进行随机丢弃，因此推理路径不需要保留这种随机计算。
+
+---
+
+#### 7. LayerNorm → RMSNorm：简化归一化
+
+##### 7.1 GPT-2 的 LayerNorm
+
+对每个 token 的 $d$ 个特征计算：
+
+$$
+\mu=\frac1d\sum_{i=1}^{d}x_i
+$$
+
+$$
+\sigma^2=\frac1d\sum_{i=1}^{d}(x_i-\mu)^2
+$$
+
+$$
+y_i=\gamma_i
+\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta_i
+$$
+
+LayerNorm 同时执行中心化（centering）与尺度归一化（rescaling）。
+
+##### 7.2 Llama 的 RMSNorm
+
+**源码：** `vllm/model_executor/layers/layernorm.py`，L39–L44。
+
+$$
+\operatorname{RMS}(x)=
+\sqrt{\frac1d\sum_{i=1}^{d}x_i^2+\epsilon}
+$$
+
+$$
+y_i=\gamma_i\frac{x_i}{\operatorname{RMS}(x)}
+$$
+
+区别在于 RMSNorm 不减均值，Llama 的这一实现也没有额外的 bias。
+
+![ChatGPT 生成的交互图 (截图)：输入 x1 到 x4 为 1、2、3、4，gain 为 1 时，LayerNorm 输出 \[-1.34, -0.45, 0.45, 1.34\]、均值 0.000、分母 1.118，RMSNorm 输出 \[0.37, 0.73, 1.10, 1.46\]、均值 0.913、分母 2.739，并用柱状图对比](/lessons/mlp-residual/l3-visual-8.png)
+
+##### 7.3 为什么采用 RMSNorm？
+
+| 特性 | LayerNorm | RMSNorm |
+|---|---|---|
+| 计算均值 | 需要 | 不需要 |
+| 减去均值 | 需要 | 不需要 |
+| 统计量 | 中心化后的方差 | 均方值 |
+| Learned gain | 有 | 有 |
+| Learned bias | GPT-2 有 | Llama 无 |
+| 时间复杂度 | O(d) | O(d) |
+
+RMSNorm 的计算逻辑更简单，减少了中心化相关的运算，也更便于构建高效的融合 kernel。
+
+但二者不是数学等价的。RMSNorm 是 Llama 本身的架构选择，不能为了推理性能直接将已经训练好的 GPT-2 的 LayerNorm 替换掉。
+
+*材料依据：layernorm.py，L39–L44；ir/ops/layernorm.py，L43–L62。*
+
+---
+
+#### 8. vLLM 最值得研究的设计：Residual Add + RMSNorm Fusion
+
+这是这一节最关键、也最容易在阅读源码时产生困惑的部分。
+
+nanoGPT 的 block 非常直观：
+
+```python
+x = x + self.attn(self.ln_1(x))
+x = x + self.mlp(self.ln_2(x))
+return x
+```
+
+但 vLLM 的 `LlamaDecoderLayer.forward()` 看起来没有显式的 residual addition。
+
+**源码：** `vllm/model_executor/models/llama.py`，L313–L330。
+
+```python
+if residual is None:
+    residual = hidden_states
+    hidden_states = self.input_layernorm(hidden_states)
+else:
+    hidden_states, residual = self.input_layernorm(
+        hidden_states, residual
+    )
+
+hidden_states = self.self_attn(
+    positions=positions,
+    hidden_states=hidden_states
+)
+
+hidden_states, residual = self.post_attention_layernorm(
+    hidden_states, residual
+)
+
+hidden_states = self.mlp(hidden_states)
+
+return hidden_states, residual
+```
+
+为什么没有看到 `x + attention_output` 或 `x + mlp_output`？
+
+因为 residual add 被移进了 RMSNorm 算子内部，并且 MLP 的 residual add 被延迟到了下一次归一化。
+
+##### 8.1 两个张量分别代表什么？
+
+| 变量 | 含义 |
+|---|---|
+| `residual` | 已经累积的 residual stream |
+| `hidden_states` | 随执行阶段变化：归一化后的输入，或者尚未加入 residual stream 的子层输出 |
+
+在 block 返回的位置，`hidden_states` 是尚未加入 residual stream 的 MLP 输出。
+
+因此，vLLM 不再要求每个 block 结束时都立即构造完整的 residual stream。
+
+##### 8.2 追踪两个连续的 Transformer Block
+
+![ChatGPT 生成的交互图 (截图)：Residual Stream 执行追踪第 1/9 步初始化，对应 llama.py 第 320 到 322 行，residual 设为 embedding E，hidden states 为 RMSNorm(E)，带上一步和下一步按钮](/lessons/mlp-residual/l3-visual-9.png)
+
+最后一个 block 返回时还有尚未执行的 MLP residual add，因此模型末尾的 L450：
+
+```python
+hidden_states, _ = self.norm(hidden_states, residual)
+```
+
+不仅执行最终归一化，也负责完成最后一次 residual addition。
+
+这是一个跨 Transformer block 边界的算子融合设计。
+
+##### 8.3 真实的 Fused Add + RMSNorm 实现
+
+**源码：** `vllm/ir/ops/layernorm.py`，L43–L62。
+
+```python
+def fused_add_rms_norm(
+    x,
+    x_residual,
+    weight,
+    epsilon,
+    variance_size=None,
+):
+    orig_dtype = x.dtype
+
+    x = x.to(torch.float32)
+    x = x + x_residual.to(torch.float32)
+    x_residual = x.to(orig_dtype)
+
+    x_var = x if variance_size is None else x[..., :variance_size]
+    variance = x_var.pow(2).mean(dim=-1, keepdim=True)
+
+    x = x * torch.rsqrt(variance + epsilon)
+
+    if weight is not None:
+        x = x.to(weight.dtype) * weight
+
+    return x.to(orig_dtype), x_residual
+```
+
+忽略具体的数据类型处理，其核心语义只有：
+
+```python
+residual = residual + x
+x = rms_norm(residual)
+
+return x, residual
+```
+
+![ChatGPT 生成的示意图：Fused Add + RMSNorm 把子层输出 x 和旧 Residual 相加，一路直接作为新 Residual 输出，另一路经 RMSNorm 得到归一化输出 x](/lessons/mlp-residual/l3-visual-10.png)
+
+这里有三个重要的工程取舍。
+
+**第一，减少显存访问。** 如果 residual addition 和 RMSNorm 分开执行，归一化 kernel 通常需要重新读取相加后的张量。融合实现可以减少这种中间数据搬运，但更新后的 residual 仍然需要保存。
+
+**第二，使用 FP32 进行关键计算。** 源码 L53–L59 将加法和 RMS 统计计算放在 FP32 中执行，即使输入是 BF16 或 FP16。这样可以减少数值误差，随后再转换回原始 dtype。需要注意，residual 本身并没有因此一直以 FP32 保存。
+
+**第三，允许 In-place Operation。** 在 `vllm/model_executor/layers/layernorm.py`，L93：
+
+```python
+return ir.ops.fused_add_rms_norm.maybe_inplace(...)
+```
+
+这允许支持的实现复用现有张量的存储空间，减少额外内存分配。`maybe_inplace` 表示允许原地操作，而不是保证每个执行路径都会原地修改。
+
+
+---
+
+#### 9. 从推理性能角度看这些设计
+
+你前面学习的 MLP 约占 GPT-2 block 三分之二的参数量，正是它在生产推理引擎中受到重点优化的原因之一。
+
+不过，推理性能不能只看 FLOPs，还要看显存带宽、kernel launch 和多卡通信。
+
+![ChatGPT 生成的示意图：MLP 的三类开销，Compute 是 Gate + Up 和 Down Projection 的 GEMM，Memory 是 SiluAndMul、Residual Add、RMSNorm 的显存读写，Communication 是 Column Parallel 加 Row Parallel 只在最后归并一次](/lessons/mlp-residual/l3-visual-11.png)
+
+在 Prefill 和 Decode 两个阶段，这些优化的侧重点也不同。
+
+| | Prefill | Decode |
+|---|---|---|
+| 每个请求参与计算的 token | 较多 | 通常每步 1 个 |
+| GEMM 特点 | 较大的矩阵乘法 | 较小的矩阵乘法或近似 GEMV |
+| MLP 可能的瓶颈 | 计算吞吐 | 权重读取、显存带宽 |
+| 重点优化 | GEMM 效率、并行计算 | 量化、Fusion、执行开销 |
+
+实际瓶颈取决于 batch size、模型大小、上下文长度、硬件和量化配置。GPT-2 的 66.6% 参数比例也不能直接等同于所有现代模型的推理耗时比例。
+
+---
+
+#### 10. 将整个 Llama Block 串起来
+
+![ChatGPT 生成的示意图：vLLM 非首层 DecoderLayer 的执行路径，依次是 Fused Add + RMSNorm、Self-Attention、Fused Add + RMSNorm，MLP 内部为 Merged Gate + Up GEMM \[N,d\] 到 \[N,2m\]、Fused SiLU + Multiply 到 \[N,m\]、Down Projection GEMM 回到 \[N,d\] 和启用 TP 时的 All-Reduce，最后返回 hidden_states 和 residual](/lessons/mlp-residual/l3-visual-12.png)
+
+---
+
+#### 11. 与后续 LLM Inference 知识的连接
+
+| 后续主题 | 本节需要掌握的基础 |
+|---|---|
+| GEMM | MLP 的升维、降维和权重矩阵合并 |
+| Quantization | 大权重矩阵压缩、Activation Quantization |
+| Tensor Parallelism | Column Parallel、Row Parallel、All-Reduce |
+| Expert Parallelism | MoE 中的每个 Expert 本质上是一个 MLP |
+| Kernel Fusion | SiluAndMul、Fused Add RMSNorm |
+| Pipeline Parallelism | `hidden_states` 和 `residual` 的跨层、跨 stage 传递 |
+| Memory Bandwidth | 权重读取、中间张量物化与显存访问 |
+
+特别是 MoE，可以在当前理解的基础上继续扩展：
+
+Dense Transformer 的每个 token 经过同一个 MLP，而 MoE 通过 Router 为不同 token 选择不同的 Expert MLP。专家内部仍然可能使用本节研究的 SwiGLU 结构。
+
+---
+
+#### 12. Frontier 核心知识检查
+
+![ChatGPT 生成的交互图 (截图)：L3 掌握程度测试共 6 道单选题，覆盖 gate_proj 与 up_proj 合并、Merged Projection 的 FLOPs、Tensor Parallel 通信、DecoderLayer 返回值、Fused Add + RMSNorm 返回两个张量和 RMSNorm 能否替换 LayerNorm](/lessons/mlp-residual/l3-visual-13.png)
+
+---
+
+#### 13. 建立最终 Mental Model
+
+如果把 Transformer block 看成一个计算系统，那么四个核心组件的职责是：
+
+| 组件 | 职责 |
+|---|---|
+| Attention | 在 token 之间交换信息 |
+| MLP | 在单个 token 内部变换特征 |
+| Residual | 累积并传递各层的更新结果 |
+| Norm | 调节进入各子层的数值尺度 |
+
+而生产推理引擎在这些数学结构之上，还需要解决三个系统问题：
+
+$$
+\boxed{\text{Compute}+\text{Memory}+\text{Communication}}
+$$
+
+vLLM 的 Merged Projection、SiluAndMul、Fused Add RMSNorm、Tensor Parallelism，都是围绕这三个问题进行的工程设计。
+
+**从 L2 到 L3 的关键认知升级：nanoGPT 展示的是 Transformer 需要计算什么，而 vLLM 展示的是如何在实际硬件上高效完成这些计算。**
+
+本节以你提供的两篇论文摘录和指定 commit `aee626948eb7ed4f6accc61b4dc73d7ca2ca583e` 的 vLLM 源码为依据。性能收益部分属于基于源码的工程分析，未额外执行 GPU benchmark，因此不对具体加速比例作定量判断。
+{/* chatgpt:end l3 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "解释 MLP、residual 连接和 LayerNorm 各自负责什么。",
-    "推导 GPT-2 small 一个 block 里 MLP 两层权重的 shape 和参数量。",
+    "不看资料，解释一个 Transformer block 里 attention 和 MLP 的分工：哪一个在 token 之间传递信息，哪一个对每个 token 单独计算，以及为什么 MLP 对 T 个 token 用的是同一组权重。",
+    "推导 GPT-2 small 第 0 层 MLP 每一步的形状 (输入 10 个 token)，并算出一个 block 里 MLP 的参数量 (含 bias) 和它占整个 block 的比例。",
+    "解释 residual 连接 x = x + f(x) 为什么让深层网络更容易训练 (从反向传播里加法怎么分配梯度说起)，以及为什么 residual stream 的形状从第一层到最后一层都是 [B, T, 768]。",
+    "解释 LayerNorm 在哪一维上求均值和方差、和 BatchNorm 有什么不同；为什么 GPT-2 第 0 层 ln_1 归一化那一步的方差约等于 1，而 ln_1 的最终输出方差只有 0.005 到 0.015。",
   ]}
-  transfer="去掉 residual 连接之后，一个 12 层的模型可能出现什么问题？"
+  transfer="Tensor Parallelism 把 MLP 的 c_fc 按列切、c_proj 按行切到 p 张卡上 (按 Y = XW 的写法：c_fc 切的是 3072 维的输出，c_proj 切的是 3072 维的输入，和 vLLM 的 ColumnParallelLinear、RowParallelLinear 一致)。为什么中间的激活函数可以在每张卡上本地算，整个 MLP 只需要一次 all-reduce？如果反过来让 c_fc 按行切，会多出什么通信？(提示：联系 vLLM 的 MergedColumnParallelLinear 和 RowParallelLinear)"
 />
+
+**实验**：运行 `uv run python examples/mlp-residual/run.py`，把 `SENTENCE` 换成你自己的一句英文句子 (脚本按 ASCII 写输出文件，中文句子会报错；句子里要保留 ` cat` 这个词，或者同时把 `PROBE_TOKEN` 改成句子里的另一个词，否则脚本找不到它会报错)，看第 3 部分里 token 0 那一列是否仍然远大于其余 token 的平均范数 (rest 那一列)；再在第 3 部分的循环里把 `n_in` (每个 token 进入这一层时的范数) 整行打印出来，找出每层范数最大的位置，并结合 residual stream 只做加法这一点，解释这个差别是怎样一层一层累加出来的。
