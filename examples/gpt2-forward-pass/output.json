@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " sat",
+        " on",
+        " the",
+        " mat",
+        " because",
+        " it",
+        " was",
+        " tired"
+      ]
+    },
+    {
+      "name": "token_ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        3332,
+        319,
+        262,
+        2603,
+        780,
+        340,
+        373,
+        10032
+      ]
+    },
+    {
+      "name": "idx.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10
+      ]
+    },
+    {
+      "name": "wte.weight.shape",
+      "type": "shape",
+      "value": [
+        50257,
+        768
+      ]
+    },
+    {
+      "name": "tok_emb.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "wpe.weight.shape",
+      "type": "shape",
+      "value": [
+        1024,
+        768
+      ]
+    },
+    {
+      "name": "pos_emb.shape",
+      "type": "shape",
+      "value": [
+        10,
+        768
+      ]
+    },
+    {
+      "name": "x_embed.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "block0.c_attn.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        2304
+      ]
+    },
+    {
+      "name": "block0.q.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        10,
+        64
+      ]
+    },
+    {
+      "name": "block0.att.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        10,
+        10
+      ]
+    },
+    {
+      "name": "block0.c_fc.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        3072
+      ]
+    },
+    {
+      "name": "blocks.in_shapes",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ]
+      ]
+    },
+    {
+      "name": "blocks.out_shapes",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ],
+        [
+          1,
+          10,
+          768
+        ]
+      ]
+    },
+    {
+      "name": "ln_f.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "lm_head.weight.shape",
+      "type": "shape",
+      "value": [
+        50257,
+        768
+      ]
+    },
+    {
+      "name": "logits.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        50257
+      ]
+    },
+    {
+      "name": "logits_inference.shape",
+      "type": "shape",
+      "value": [
+        1,
+        1,
+        50257
+      ]
+    },
+    {
+      "name": "next_token_id",
+      "type": "int",
+      "value": 13
+    },
+    {
+      "name": "next_token",
+      "type": "strings",
+      "value": [
+        "."
+      ]
+    },
+    {
+      "name": "params.wte",
+      "type": "int",
+      "value": 38597376
+    },
+    {
+      "name": "params.wpe",
+      "type": "int",
+      "value": 786432
+    },
+    {
+      "name": "params.block",
+      "type": "int",
+      "value": 7087872
+    },
+    {
+      "name": "params.blocks",
+      "type": "int",
+      "value": 85054464
+    },
+    {
+      "name": "params.ln_f",
+      "type": "int",
+      "value": 1536
+    },
+    {
+      "name": "params.total",
+      "type": "int",
+      "value": 124439808
+    },
+    {
+      "name": "params.total_if_untied",
+      "type": "int",
+      "value": 163037184
+    },
+    {
+      "name": "params.tied",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "weight_bytes.fp32",
+      "type": "int",
+      "value": 497759232
+    },
+    {
+      "name": "weight_bytes.bf16",
+      "type": "int",
+      "value": 248879616
+    },
+    {
+      "name": "check.max_abs_diff_hf",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0749
+    },
+    {
+      "name": "check.same_argmax_hf",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "check.max_abs_diff_hf_tanh_gelu",
+      "type": "float",
+      "decimals": 6,
+      "value": 0.0
+    },
+    {
+      "name": "check.same_argmax_hf_tanh_gelu",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "flops.two_n",
+      "type": "int",
+      "value": 248879616
+    },
+    {
+      "name": "flops.weights_per_token",
+      "type": "int",
+      "value": 247064064
+    },
+    {
+      "name": "flops.prompt_formula",
+      "type": "int",
+      "value": 2474327040
+    },
+    {
+      "name": "flops.prompt_measured",
+      "type": "int",
+      "value": 2474327040
+    },
+    {
+      "name": "flops.last_token_1024",
+      "type": "int",
+      "value": 284812800
+    },
+    {
+      "name": "prefill.input_ids.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10
+      ]
+    },
+    {
+      "name": "prefill.att.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        10,
+        10
+      ]
+    },
+    {
+      "name": "prefill.k_cache.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        10,
+        64
+      ]
+    },
+    {
+      "name": "prefill.logits.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        50257
+      ]
+    },
+    {
+      "name": "prefill.flops",
+      "type": "int",
+      "value": 2474327040
+    },
+    {
+      "name": "decode.input_ids.shape",
+      "type": "shape",
+      "value": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "decode.att.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        1,
+        11
+      ]
+    },
+    {
+      "name": "decode.k_cache.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        11,
+        64
+      ]
+    },
+    {
+      "name": "decode.logits.shape",
+      "type": "shape",
+      "value": [
+        1,
+        1,
+        50257
+      ]
+    },
+    {
+      "name": "decode.flops",
+      "type": "int",
+      "value": 247469568
+    },
+    {
+      "name": "decode.flops_without_cache",
+      "type": "int",
+      "value": 2722165248
+    },
+    {
+      "name": "check.max_abs_diff_decode",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0004
+    },
+    {
+      "name": "kv_bytes_per_token.fp32",
+      "type": "int",
+      "value": 73728
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}
