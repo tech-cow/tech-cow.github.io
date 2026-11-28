@@ -1,0 +1,22 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：「狗咬人」和「人咬狗」是同样三个 token，只是放在位置 0 到 2 上的顺序不同"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：每个 token 的 embedding 加上对应位置的位置向量，相加后送进 Transformer Block"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：正弦位置编码的维度 0、2、4、6 随 token 位置变化的曲线 (d = 32)，以及位置 12 的前 8 个编码值"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：E (2 × 6 × 512) 加 P (1 × 6 × 512)，通过广播得到 X (2 × 6 × 512)"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：位置编码在 Token Embedding 之后、Transformer Block 之前加入"
+  }
+}
