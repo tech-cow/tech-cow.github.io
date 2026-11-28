@@ -2,7 +2,6 @@ import { source } from '@/lib/source';
 import { createFromSource } from 'fumadocs-core/search/server';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 import { createSearchTokenizer } from '@/lib/search-tokenizer';
-import { getLesson } from '@/lib/curriculum';
 
 // Static search: the index is exported once at build time and queried in the browser.
 export const revalidate = false;
@@ -34,14 +33,10 @@ export const { staticGET: GET } = createFromSource(source, {
   tokenizer: createSearchTokenizer(),
   async buildIndex(page) {
     const structured = await loadStructuredData(page);
-    const lessonId = (page.data as { lesson_id?: string }).lesson_id;
-    const lesson = lessonId ? getLesson(lessonId) : undefined;
-    // Lesson titles are English; add the Chinese title so a Chinese query ranks the lesson itself first.
-    const zh = lesson && lesson.title_zh && lesson.title_zh !== lesson.title ? lesson.title_zh : undefined;
     return {
       id: page.url,
       url: page.url,
-      title: zh ? `${page.data.title} ${zh}` : page.data.title,
+      title: page.data.title,
       description: page.data.description,
       structuredData: {
         headings: structured.headings.map((h) => ({ ...h, content: stripMath(h.content) })),

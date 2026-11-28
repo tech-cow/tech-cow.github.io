@@ -2206,4 +2206,4 @@ vLLM 的 Merged Projection、SiluAndMul、Fused Add RMSNorm、Tensor Parallelism
   transfer="Tensor Parallelism 把 MLP 的 c_fc 按列切、c_proj 按行切到 p 张卡上 (按 Y = XW 的写法：c_fc 切的是 3072 维的输出，c_proj 切的是 3072 维的输入，和 vLLM 的 ColumnParallelLinear、RowParallelLinear 一致)。为什么中间的激活函数可以在每张卡上本地算，整个 MLP 只需要一次 all-reduce？如果反过来让 c_fc 按行切，会多出什么通信？(提示：联系 vLLM 的 MergedColumnParallelLinear 和 RowParallelLinear)"
 />
 
-**实验**：运行 `uv run python examples/mlp-residual/run.py`，把 `SENTENCE` 换成你自己的一句英文句子 (脚本按 ASCII 写输出文件，中文句子会报错；句子里要保留 ` cat` 这个词，或者同时把 `PROBE_TOKEN` 改成句子里的另一个词 (要带 GPT-2 的前导空格，例如 `" dog"`)，否则脚本找不到它会报错)，看第 3 部分里 token 0 那一列是否仍然远大于其余 token 的平均范数 (rest 那一列)；再在第 3 部分的循环里把 `n_in` (每个 token 进入这一层时的范数) 整行打印出来，找出每层范数最大的位置，并结合 residual stream 只做加法这一点，解释这个差别是怎样一层一层累加出来的。
+**实验**：运行 `uv run python examples/mlp-residual/run.py`，把 `SENTENCE` 换成你自己的一句英文句子 (脚本按 ASCII 写输出文件，中文句子会报错；句子里要保留 ` cat` 这个词，或者同时把 `PROBE_TOKEN` 改成句子里的另一个词，句中非首词要带 GPT-2 的前导空格，例如 `" dog"`，否则脚本找不到它会报错)，看第 3 部分里 token 0 那一列是否仍然远大于其余 token 的平均范数 (rest 那一列)；再在第 3 部分的循环里把 `n_in` (每个 token 进入这一层时的范数) 整行打印出来，找出每层范数最大的位置，并结合 residual stream 只做加法这一点，解释这个差别是怎样一层一层累加出来的。
