@@ -1,0 +1,856 @@
+#!/usr/bin/env python3
+"""Turn a raw ChatGPT markdown answer into an MDX fragment, format changes only.
+
+"Raw text" means the words are never changed. The conversion only does these
+format changes:
+
+* Math delimiters: ``\\( .. \\)`` becomes ``$..$``; ``\\[ .. \\]`` and
+  ``$$ .. $$`` become a display block with ``$$`` on lines of their own.
+  Existing ``$..$`` formulas are kept. A bare ``$`` that is not a formula
+  delimiter (for example currency, ``$5``) is escaped as ``\\$``.
+* JSX-sensitive characters outside code and math are escaped: ``{``, ``}``
+  and a ``<`` that is followed by a letter, ``/`` or ``!``.
+* HTML comments are removed. ``<https://..>`` autolinks become
+  ``[https://..](https://..)``. Indented code blocks become fenced blocks.
+* Headings are shifted so the highest heading in the input lands on
+  ``--base-level`` and the rest keep their relative depth (capped at 6).
+* Images found in ``--image-map`` (original URL or ChatGPT file id mapped to a
+  local file name) are rewritten to ``/lessons/<lesson-id>/<file>``. Every
+  other image is removed and the count is reported on stderr.
+* A line that starts with ``import`` or ``export`` (which MDX would parse as
+  ESM) gets its first letter written as a character reference.
+
+Code spans, fenced code and math content are copied byte for byte.
+
+The fragment is wrapped in ``{/* chatgpt:begin <segment> */}`` and
+``{/* chatgpt:end <segment> */}`` markers. A sidecar JSON records the input
+sha256, all parameters and the script version.
+
+Usage:
+    import_chatgpt.py <raw.md> --lesson-id <id> --segment <name> [--base-level 3]
+        [--image-map <map.json>] [-o <fragment.mdx> | --into <page.mdx>] [--sidecar <path>]
+    import_chatgpt.py --check --lesson-id <id> [--repo <repo>]
+    import_chatgpt.py --check --manifest <content-raw/<id>/manifest.json> [--repo <repo>]
+    import_chatgpt.py --check --all [--repo <repo>]
+
+Manifest (``content-raw/<lesson-id>/manifest.json``)::
+
+    {
+      "version": 1,
+      "lesson_id": "self-attention",
+      "segments": [
+        {
+          "name": "l1",
+          "raw": "l1.md",                      # relative to the manifest directory
+          "target": "content/docs/transformer/self-attention.mdx",  # relative to the repo root
+          "base_level": 3,
+          "image_map": "images.json"            # optional: path relative to the manifest, or an inline object
+        }
+      ]
+    }
+
+Exit codes:
+    0  conversion written, or every checked segment matches
+    1  --check found a mismatch or a missing marker
+    2  usage or input error (bad arguments, missing file, invalid manifest)
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import textwrap
+from dataclasses import dataclass, field
+from pathlib import Path
+
+__version__ = "1.0.0"
+
+SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+LESSON_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+FENCE_OPEN_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})(.*)$")
+LIST_ITEM_RE = re.compile(r"^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
+CONTAINER_PREFIX_RE = re.compile(r"^((?:[ \t]*>)*[ \t]*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?")
+HEADING_RE = re.compile(r"[ ]{0,3}(#{1,6})(?=[ \t]|\n|$)")
+ESM_RE = re.compile(r"(import|export)\b")
+AUTOLINK_RE = re.compile(r"<(https?://[^\s<>]+)>")
+HTML_IMG_RE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+HTML_ATTR_RE = re.compile(r"""\b(src|alt)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.IGNORECASE)
+# ![alt](url "title"), optionally wrapped in a link: [![alt](url)](href)
+MD_IMAGE_RE = re.compile(r"""!\[((?:[^\]\\]|\\.)*)\]\(\s*<?([^\s()<>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)""")
+LINKED_IMAGE_RE = re.compile(
+    r"""\[!\[((?:[^\]\\]|\\.)*)\]\(\s*<?([^\s()<>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)\]\([^)\s]*(?:\s+"[^"]*")?\)"""
+)
+FILE_ID_RE = re.compile(r"file[-_][A-Za-z0-9]+")
+CJK_RE = re.compile(r"[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]")
+TEXT_MACRO_RE = re.compile(r"\\(?:text|mbox|mathrm|operatorname|textrm)\b")
+BLANK_LINE_RE = re.compile(r"\n[ \t]*\n")
+ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
+
+
+class ImportError_(Exception):
+    """Input problem that maps to exit code 2."""
+
+
+# ---------------------------------------------------------------- block split
+
+
+@dataclass
+class Block:
+    kind: str  # "text" or "code"
+    text: str
+
+
+def _is_blank(line: str) -> bool:
+    return line.strip() == ""
+
+
+def _indent_width(line: str) -> int:
+    width = 0
+    for ch in line:
+        if ch == " ":
+            width += 1
+        elif ch == "\t":
+            width += 4 - (width % 4)
+        else:
+            break
+    return width
+
+
+def _strip_indent(line: str, n: int = 4) -> str:
+    """Remove up to n columns of leading indentation."""
+    width = 0
+    i = 0
+    while i < len(line) and width < n:
+        if line[i] == " ":
+            width += 1
+        elif line[i] == "\t":
+            width += 4 - (width % 4)
+        else:
+            break
+        i += 1
+    return line[i:]
+
+
+def _fence_for(lines: list[str]) -> str:
+    longest = 0
+    for line in lines:
+        for m in re.finditer(r"`{3,}", line):
+            longest = max(longest, len(m.group(0)))
+    return "`" * max(3, longest + 1)
+
+
+def split_blocks(text: str) -> list[Block]:
+    """Split into code blocks (copied verbatim, indented ones fenced) and text regions."""
+    lines = text.split("\n")
+    blocks: list[Block] = []
+    buf: list[str] = []
+    in_list = False
+    prev_blank = True
+
+    def flush_text():
+        if buf:
+            blocks.append(Block("text", "\n".join(buf)))
+            buf.clear()
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        m = FENCE_OPEN_RE.match(line)
+        if m and not (m.group(2)[0] == "`" and "`" in m.group(3)):
+            fence_char, fence_len = m.group(2)[0], len(m.group(2))
+            close_re = re.compile(r"^[ \t]*" + re.escape(fence_char) + "{" + str(fence_len) + r",}[ \t]*$")
+            j = i + 1
+            while j < len(lines) and not close_re.match(lines[j]):
+                j += 1
+            end = min(j, len(lines) - 1)
+            flush_text()
+            blocks.append(Block("code", "\n".join(lines[i : end + 1])))
+            i = end + 1
+            prev_blank = False
+            continue
+
+        if _is_blank(line):
+            buf.append(line)
+            prev_blank = True
+            i += 1
+            continue
+
+        if LIST_ITEM_RE.match(line):
+            in_list = True
+        elif _indent_width(line) == 0:
+            in_list = False
+
+        if prev_blank and not in_list and _indent_width(line) >= 4:
+            # Indented code block: runs until a non-blank line with less indentation.
+            j = i
+            while j < len(lines) and (_is_blank(lines[j]) or _indent_width(lines[j]) >= 4):
+                j += 1
+            while j > i and _is_blank(lines[j - 1]):
+                j -= 1
+            body = [_strip_indent(ln) for ln in lines[i:j]]
+            fence = _fence_for(body)
+            flush_text()
+            blocks.append(Block("code", "\n".join([fence, *body, fence])))
+            i = j
+            prev_blank = False
+            continue
+
+        buf.append(line)
+        prev_blank = False
+        i += 1
+    flush_text()
+    return blocks
+
+
+# ---------------------------------------------------------------- inline scan
+
+
+@dataclass
+class Heading:
+    level: int
+
+
+@dataclass
+class ScanResult:
+    parts: list = field(default_factory=list)  # str or Heading
+    removed_images: int = 0
+
+
+def _find_tex_close(s: str, start: int, closer: str) -> int:
+    r"""Index of the backslash of ``\<closer>`` after start, or -1. Stops at a blank line."""
+    i = start
+    while i < len(s) - 1:
+        if s[i] == "\\":
+            if s[i + 1] == closer:
+                return i
+            i += 2
+            continue
+        if s[i] == "\n" and BLANK_LINE_RE.match(s, i):
+            return -1
+        i += 1
+    return -1
+
+
+def _find_dollar_close(s: str, start: int, double: bool) -> int:
+    """Index of the closing ``$`` (or ``$$``) after start, or -1."""
+    i = start
+    while i < len(s):
+        ch = s[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if double:
+            if s.startswith("$$", i):
+                return i
+            if ch == "\n" and BLANK_LINE_RE.match(s, i):
+                return -1
+        else:
+            if ch == "\n":
+                return -1
+            if ch == "$":
+                return i
+        i += 1
+    return -1
+
+
+def _is_inline_formula(s: str, open_idx: int, close_idx: int) -> bool:
+    """Heuristic: does ``$...$`` at these positions delimit a formula (not currency)?"""
+    content = s[open_idx + 1 : close_idx]
+    if not content or content[0].isspace() or content[-1].isspace():
+        return False
+    if close_idx + 1 < len(s) and s[close_idx + 1].isdigit():
+        return False  # "$5 and $10": the second $ opens a number
+    if CJK_RE.search(content) and not TEXT_MACRO_RE.search(content):
+        return False  # "价格$5，公式$x": prose, not math
+    if re.fullmatch(r"\d[\d,.]*", content) is None and re.match(r"\d[\d,.]*\s", content):
+        return False  # "$5 or 6$" style amounts
+    return True
+
+
+def _container_prefix(line: str) -> str:
+    """Continuation prefix for a line: blockquote markers kept, list marker turned into spaces."""
+    m = CONTAINER_PREFIX_RE.match(line)
+    return m.group(1) + " " * len(m.group(2) or "")
+
+
+def _escape_plain(text: str) -> str:
+    out = []
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\" and i + 1 < len(text) and text[i + 1] in ASCII_PUNCT:
+            out.append(text[i : i + 2])
+            i += 2
+            continue
+        if ch in "{}":
+            out.append("\\" + ch)
+        elif ch == "<" and i + 1 < len(text) and (text[i + 1].isalpha() or text[i + 1] in "/!"):
+            out.append("\\<")
+        elif ch == "$":
+            out.append("\\$")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+class _Scanner:
+    def __init__(self, text: str, lesson_id: str | None, image_map: dict[str, str]):
+        self.s = text
+        self.lesson_id = lesson_id
+        self.image_map = image_map
+        self.res = ScanResult()
+        self.out: list[str] = []  # current text accumulator, flushed into res.parts
+
+    # output helpers
+    def emit(self, piece: str) -> None:
+        self.out.append(piece)
+
+    def flush(self) -> None:
+        if self.out:
+            self.res.parts.append("".join(self.out))
+            self.out = []
+
+    def current_out_line(self) -> str:
+        tail = []
+        for piece in reversed(self.out):
+            nl = piece.rfind("\n")
+            if nl >= 0:
+                tail.append(piece[nl + 1 :])
+                return "".join(reversed(tail))
+            tail.append(piece)
+        # Continue into already flushed parts (headings are line starts, so stop there).
+        for part in reversed(self.res.parts):
+            if not isinstance(part, str):
+                break
+            nl = part.rfind("\n")
+            if nl >= 0:
+                tail.append(part[nl + 1 :])
+                return "".join(reversed(tail))
+            tail.append(part)
+        return "".join(reversed(tail))
+
+    def rstrip_out(self) -> None:
+        while self.out:
+            stripped = self.out[-1].rstrip(" \t")
+            if stripped:
+                self.out[-1] = stripped
+                return
+            self.out.pop()
+
+    def input_line_at(self, pos: int) -> str:
+        start = self.s.rfind("\n", 0, pos) + 1
+        end = self.s.find("\n", pos)
+        return self.s[start : end if end >= 0 else len(self.s)]
+
+    # image mapping
+    def map_image(self, url: str) -> str | None:
+        if self.lesson_id and url.startswith(f"/lessons/{self.lesson_id}/"):
+            return url  # already rewritten by an earlier run
+        name = self.image_map.get(url)
+        if name is None:
+            for m in FILE_ID_RE.finditer(url):
+                name = self.image_map.get(m.group(0))
+                if name is not None:
+                    break
+        if name is None:
+            return None
+        if not self.lesson_id:
+            raise ImportError_("--lesson-id is required to rewrite mapped images")
+        return f"/lessons/{self.lesson_id}/{name}"
+
+    def emit_image(self, alt: str, url: str) -> None:
+        local = self.map_image(url)
+        if local is None:
+            self.res.removed_images += 1
+            return
+        self.emit(f"![{_escape_plain(alt)}]({local})")
+
+    # display math
+    def emit_display(self, pos: int, inner: str, after: int) -> int:
+        prefix_src = self.input_line_at(pos)
+        cont = _container_prefix(prefix_src)
+        before = self.current_out_line()
+        if before.strip() and _container_prefix(before) != before:
+            self.rstrip_out()
+            self.emit("\n" + cont)
+        quote = cont.rstrip()
+        if ">" in quote:
+            # Inner lines of a block inside a blockquote carry the "> " prefix; drop it before re-adding.
+            inner = "\n".join(
+                ln[len(cont) :] if ln.startswith(cont) else (ln[len(quote) :] if ln.startswith(quote) else ln)
+                for ln in inner.split("\n")
+            )
+        body = textwrap.dedent(inner.strip("\n")).strip()
+        self.emit("$$\n")
+        for line in body.split("\n"):
+            self.emit((cont + line).rstrip() + "\n" if line.strip() else "\n")
+        self.emit(cont + "$$")
+        # Text after the closing delimiter on the same line moves to its own line.
+        j = after
+        while j < len(self.s) and self.s[j] in " \t":
+            j += 1
+        if j < len(self.s) and self.s[j] != "\n":
+            self.emit("\n" + cont)
+        return j
+
+    def run(self) -> ScanResult:
+        s = self.s
+        i = 0
+        n = len(s)
+        while i < n:
+            at_line_start = i == 0 or s[i - 1] == "\n"
+            if at_line_start:
+                hm = HEADING_RE.match(s, i)
+                if hm:
+                    self.emit(s[i : hm.start(1)])
+                    self.flush()
+                    self.res.parts.append(Heading(len(hm.group(1))))
+                    i = hm.end(1)
+                    continue
+                em = ESM_RE.match(s, i)
+                if em:
+                    self.emit("&#%d;" % ord(s[i]))
+                    i += 1
+                    continue
+            ch = s[i]
+
+            if ch == "`":
+                run_end = i
+                while run_end < n and s[run_end] == "`":
+                    run_end += 1
+                ticks = s[i:run_end]
+                close = re.compile(r"(?<!`)" + ticks + r"(?!`)")
+                m = close.search(s, run_end)
+                if m and not BLANK_LINE_RE.search(s, run_end, m.start()):
+                    self.emit(s[i : m.end()])
+                    i = m.end()
+                else:
+                    self.emit(ticks)
+                    i = run_end
+                continue
+
+            if ch == "\\" and i + 1 < n:
+                nxt = s[i + 1]
+                if nxt == "(":
+                    close = _find_tex_close(s, i + 2, ")")
+                    if close >= 0:
+                        self.emit("$" + s[i + 2 : close].strip() + "$")
+                        i = close + 2
+                        continue
+                elif nxt == "[":
+                    close = _find_tex_close(s, i + 2, "]")
+                    if close >= 0:
+                        i = self.emit_display(i, s[i + 2 : close], close + 2)
+                        continue
+                if nxt in ASCII_PUNCT:
+                    self.emit(s[i : i + 2])
+                    i += 2
+                    continue
+                self.emit(ch)
+                i += 1
+                continue
+
+            if ch == "$":
+                if s.startswith("$$", i):
+                    close = _find_dollar_close(s, i + 2, double=True)
+                    if close >= 0:
+                        i = self.emit_display(i, s[i + 2 : close], close + 2)
+                    else:
+                        self.emit("\\$\\$")
+                        i += 2
+                    continue
+                close = _find_dollar_close(s, i + 1, double=False)
+                if close >= 0 and _is_inline_formula(s, i, close):
+                    self.emit(s[i : close + 1])
+                    i = close + 1
+                else:
+                    self.emit("\\$")
+                    i += 1
+                continue
+
+            if ch == "<":
+                if s.startswith("<!--", i):
+                    end = s.find("-->", i + 4)
+                    if end >= 0:
+                        i = end + 3
+                        continue
+                m = AUTOLINK_RE.match(s, i)
+                if m:
+                    url = m.group(1)
+                    self.emit(f"[{_escape_plain(url)}]({url})")
+                    i = m.end()
+                    continue
+                m = HTML_IMG_RE.match(s, i)
+                if m:
+                    attrs = {a.group(1).lower(): next(g for g in a.groups()[1:] if g is not None) for a in HTML_ATTR_RE.finditer(m.group(0))}
+                    if "src" in attrs:
+                        self.emit_image(attrs.get("alt", ""), attrs["src"])
+                    else:
+                        self.res.removed_images += 1
+                    i = m.end()
+                    continue
+                if i + 1 < n and (s[i + 1].isalpha() or s[i + 1] in "/!"):
+                    self.emit("\\<")
+                    i += 1
+                    continue
+                self.emit(ch)
+                i += 1
+                continue
+
+            if ch == "[":
+                m = LINKED_IMAGE_RE.match(s, i)
+                if m:
+                    self.emit_image(m.group(1), m.group(2))
+                    i = m.end()
+                    continue
+
+            if ch == "!":
+                m = MD_IMAGE_RE.match(s, i)
+                if m:
+                    self.emit_image(m.group(1), m.group(2))
+                    i = m.end()
+                    continue
+
+            if ch in "{}":
+                self.emit("\\" + ch)
+                i += 1
+                continue
+
+            self.emit(ch)
+            i += 1
+        self.flush()
+        return self.res
+
+
+# ---------------------------------------------------------------- conversion
+
+
+@dataclass
+class Conversion:
+    body: str
+    removed_images: int
+
+
+def convert(raw: str, *, base_level: int = 3, lesson_id: str | None = None, image_map: dict[str, str] | None = None) -> Conversion:
+    """Convert raw ChatGPT markdown to the MDX body (without markers)."""
+    if not 1 <= base_level <= 6:
+        raise ImportError_("--base-level must be between 1 and 6")
+    text = raw.replace("\r\n", "\n").replace("\r", "\n")
+    image_map = image_map or {}
+    pieces: list = []
+    removed = 0
+    for block in split_blocks(text):
+        if block.kind == "code":
+            pieces.append(block.text)
+        else:
+            res = _Scanner(block.text, lesson_id, image_map).run()
+            removed += res.removed_images
+            pieces.append(res.parts)
+
+    levels = [p.level for blk in pieces if isinstance(blk, list) for p in blk if isinstance(p, Heading)]
+    shift = (base_level - min(levels)) if levels else 0
+
+    rendered = []
+    for blk in pieces:
+        if isinstance(blk, str):
+            rendered.append(blk)
+            continue
+        rendered.append("".join(p if isinstance(p, str) else "#" * min(6, max(1, p.level + shift)) for p in blk))
+    body = "\n".join(rendered)
+    body = "\n".join(line.rstrip() if not line.strip() else line for line in body.split("\n"))
+    body = body.strip("\n")
+    return Conversion(body=body, removed_images=removed)
+
+
+def begin_marker(segment: str) -> str:
+    return "{/* chatgpt:begin %s */}" % segment
+
+
+def end_marker(segment: str) -> str:
+    return "{/* chatgpt:end %s */}" % segment
+
+
+def wrap(segment: str, body: str) -> str:
+    return f"{begin_marker(segment)}\n{body}\n{end_marker(segment)}"
+
+
+def extract_marked(mdx: str, segment: str) -> tuple[str, int] | None:
+    """Return (content between markers, 1-based line of first content line) or None."""
+    b, e = begin_marker(segment) + "\n", "\n" + end_marker(segment)
+    start = mdx.find(b)
+    if start < 0:
+        return None
+    content_start = start + len(b)
+    end = mdx.find(e, content_start - 1)
+    if end < 0:
+        return None
+    if end < content_start:  # empty body
+        return "", mdx.count("\n", 0, content_start) + 1
+    return mdx[content_start:end], mdx.count("\n", 0, content_start) + 1
+
+
+def splice(mdx: str, segment: str, fragment: str) -> str:
+    """Replace the marked block for segment, or append the fragment if absent."""
+    b, e = begin_marker(segment), end_marker(segment)
+    start = mdx.find(b)
+    end = mdx.find(e, start) if start >= 0 else -1
+    if start >= 0 and end >= 0:
+        return mdx[:start] + fragment + mdx[end + len(e) :]
+    sep = "" if mdx.endswith("\n\n") or not mdx else ("\n" if mdx.endswith("\n") else "\n\n")
+    return mdx + sep + fragment + "\n"
+
+
+# ---------------------------------------------------------------- io helpers
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def repo_root(explicit: str | None) -> Path:
+    if explicit:
+        return Path(explicit).resolve()
+    try:
+        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+        return Path(out)
+    except (OSError, subprocess.CalledProcessError):
+        return Path.cwd()
+
+
+def load_image_map(value, base: Path) -> tuple[dict[str, str], str | None]:
+    """Accept a path (relative to base) or an inline dict. Returns (map, sha256 of file or None)."""
+    if value is None:
+        return {}, None
+    if isinstance(value, dict):
+        data, digest = value, None
+    else:
+        path = (base / value) if not os.path.isabs(value) else Path(value)
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise ImportError_(f"cannot read image map: {value}") from exc
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ImportError_(f"image map is not valid JSON: {value}") from exc
+        digest = sha256_bytes(raw)
+    if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+        raise ImportError_("image map must be a JSON object of string to string")
+    for v in data.values():
+        if "/" in v or "\\" in v or v in ("", ".", ".."):
+            raise ImportError_(f"image map values must be bare file names, got {v!r}")
+    return data, digest
+
+
+def atomic_write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        mode = path.stat().st_mode & 0o777
+    else:
+        umask = os.umask(0)
+        os.umask(umask)
+        mode = 0o666 & ~umask
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        os.chmod(tmp, mode)  # mkstemp creates 0600; keep normal permissions for repo files
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def _display_path(path: Path, root: Path) -> str:
+    """Repo-relative path when possible; otherwise the bare name (never a personal absolute path)."""
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
+# ---------------------------------------------------------------- check mode
+
+
+def _first_diff_line(a: str, b: str) -> int:
+    al, bl = a.split("\n"), b.split("\n")
+    for idx, (x, y) in enumerate(zip(al, bl)):
+        if x != y:
+            return idx
+    return min(len(al), len(bl))
+
+
+def check_manifest(manifest_path: Path, root: Path) -> list[str]:
+    """Return a list of failure messages (empty when everything matches)."""
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ImportError_(f"cannot read manifest {_display_path(manifest_path, root)}: {type(exc).__name__}") from exc
+    if not isinstance(manifest, dict) or manifest.get("version") != 1 or not isinstance(manifest.get("segments"), list):
+        raise ImportError_(f"manifest {_display_path(manifest_path, root)} must have version 1 and a segments list")
+    lesson = manifest.get("lesson_id") or manifest_path.parent.name
+    base = manifest_path.parent
+    failures = []
+    for seg in manifest["segments"]:
+        if not isinstance(seg, dict) or not all(isinstance(seg.get(k), str) for k in ("name", "raw", "target")):
+            raise ImportError_(f"lesson {lesson}: each segment needs string name, raw and target")
+        name = seg["name"]
+        raw_path = base / seg["raw"]
+        target = root / seg["target"]
+        try:
+            raw = raw_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ImportError_(f"lesson {lesson} segment {name}: cannot read raw file {seg['raw']}") from exc
+        image_map, _ = load_image_map(seg.get("image_map"), base)
+        conv = convert(raw, base_level=int(seg.get("base_level", 3)), lesson_id=lesson, image_map=image_map)
+        try:
+            mdx = target.read_text(encoding="utf-8")
+        except OSError:
+            failures.append(f"lesson {lesson} segment {name}: target {seg['target']} not found")
+            continue
+        found = extract_marked(mdx, name)
+        if found is None:
+            failures.append(f"lesson {lesson} segment {name}: markers not found in {seg['target']}")
+            continue
+        actual, first_line = found
+        if actual != conv.body:
+            offset = _first_diff_line(conv.body, actual)
+            failures.append(
+                f"lesson {lesson} segment {name}: {seg['target']}:{first_line + offset}: "
+                f"content differs from conversion (fragment line {offset + 1})"
+            )
+    return failures
+
+
+# ---------------------------------------------------------------- cli
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        description="Convert a raw ChatGPT markdown answer into an MDX fragment (format changes only), "
+        "or verify committed MDX against content-raw manifests with --check.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Exit codes: 0 ok, 1 check mismatch, 2 usage or input error.",
+    )
+    p.add_argument("input", nargs="?", type=Path, help="raw ChatGPT markdown file")
+    p.add_argument("--lesson-id", help="lesson id, used for image paths and to locate the manifest in --check")
+    p.add_argument("--segment", help="segment name used in the begin/end markers")
+    p.add_argument("--base-level", type=int, default=3, help="heading level for the highest input heading (default 3)")
+    p.add_argument("--image-map", help="JSON object: original image URL or file id to local file name")
+    out = p.add_mutually_exclusive_group()
+    out.add_argument("-o", "--output", type=Path, help="write the marked fragment to this file (default stdout)")
+    out.add_argument("--into", type=Path, help="replace (or append) the marked block inside this MDX page")
+    p.add_argument("--sidecar", type=Path, help="sidecar JSON path (default <input stem>.import.json next to the input)")
+    p.add_argument("--no-sidecar", action="store_true", help="do not write the sidecar JSON")
+    p.add_argument("--check", action="store_true", help="re-run conversions from manifests and compare with the MDX")
+    p.add_argument("--manifest", type=Path, help="with --check: a single manifest file")
+    p.add_argument("--all", action="store_true", help="with --check: every content-raw/*/manifest.json")
+    p.add_argument("--repo", help="repo root (default: git toplevel of the current directory)")
+    p.add_argument("--version", action="version", version=__version__)
+    return p
+
+
+def _run_check(args, root: Path) -> int:
+    if args.all:
+        manifests = sorted((root / "content-raw").glob("*/manifest.json"))
+        if not manifests:
+            print("import_chatgpt: no content-raw/*/manifest.json found", file=sys.stderr)
+            return 0
+    elif args.manifest:
+        manifests = [args.manifest]
+    elif args.lesson_id:
+        manifests = [root / "content-raw" / args.lesson_id / "manifest.json"]
+    else:
+        print("import_chatgpt: --check needs --all, --manifest or --lesson-id", file=sys.stderr)
+        return 2
+    failures = []
+    for m in manifests:
+        failures.extend(check_manifest(m, root))
+    for f in failures:
+        print(f)
+    if failures:
+        return 1
+    print(f"import_chatgpt: {len(manifests)} manifest(s) match", file=sys.stderr)
+    return 0
+
+
+def _run_convert(args, root: Path) -> int:
+    if args.input is None or not args.segment:
+        print("import_chatgpt: input file and --segment are required", file=sys.stderr)
+        return 2
+    if not SEGMENT_RE.match(args.segment):
+        print("import_chatgpt: --segment must match [A-Za-z0-9][A-Za-z0-9_.-]*", file=sys.stderr)
+        return 2
+    if args.lesson_id and not LESSON_RE.match(args.lesson_id):
+        print("import_chatgpt: --lesson-id must match [a-z0-9][a-z0-9-]*", file=sys.stderr)
+        return 2
+    try:
+        raw_bytes = args.input.read_bytes()
+    except OSError:
+        print(f"import_chatgpt: cannot read {args.input.name}", file=sys.stderr)
+        return 2
+    image_map, map_sha = load_image_map(args.image_map, Path.cwd())
+    conv = convert(raw_bytes.decode("utf-8"), base_level=args.base_level, lesson_id=args.lesson_id, image_map=image_map)
+    fragment = wrap(args.segment, conv.body)
+
+    if args.into:
+        existing = args.into.read_text(encoding="utf-8") if args.into.exists() else ""
+        atomic_write(args.into, splice(existing, args.segment, fragment))
+    elif args.output:
+        atomic_write(args.output, fragment + "\n")
+    else:
+        sys.stdout.write(fragment + "\n")
+
+    if conv.removed_images:
+        print(f"import_chatgpt: removed {conv.removed_images} image reference(s) not in the image map", file=sys.stderr)
+
+    if not args.no_sidecar:
+        sidecar = args.sidecar or args.input.with_name(args.input.stem + ".import.json")
+        meta = {
+            "script": "pipeline/import_chatgpt.py",
+            "version": __version__,
+            "input": _display_path(args.input, root),
+            "input_sha256": sha256_bytes(raw_bytes),
+            "params": {
+                "lesson_id": args.lesson_id,
+                "segment": args.segment,
+                "base_level": args.base_level,
+                "image_map": _display_path(Path(args.image_map), root) if args.image_map else None,
+                "image_map_sha256": map_sha,
+            },
+            "output": _display_path(args.into or args.output, root) if (args.into or args.output) else None,
+            "removed_images": conv.removed_images,
+        }
+        atomic_write(sidecar, json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    root = repo_root(args.repo)
+    try:
+        if args.check:
+            return _run_check(args, root)
+        if args.all or args.manifest:
+            print("import_chatgpt: --all and --manifest only apply with --check", file=sys.stderr)
+            return 2
+        return _run_convert(args, root)
+    except ImportError_ as exc:
+        print(f"import_chatgpt: error: {exc}", file=sys.stderr)
+        return 2
+    except UnicodeDecodeError:
+        print("import_chatgpt: error: input is not valid UTF-8", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

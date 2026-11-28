@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with ExampleEditor by Zhang Weiwei -->
+<svg xmlns="http://www.w3.org/2000/svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   width="40" height="20" sodipodi:docname="attention.svg" inkscape:version="1.0">
+  <metadata id="meta1"><rdf:RDF><dc:creator>Zhang Weiwei</dc:creator></rdf:RDF></metadata>
+  <sodipodi:namedview id="view1" inkscape:zoom="2" />
+  <inkscape:clipboard id="clip1"><rect width="1" height="1"/></inkscape:clipboard>
+  <g inkscape:label="Layer 1" inkscape:groupmode="layer" id="layer1">
+    <rect x="1" y="1" width="10" height="10" fill="#36c"/>
+    <text x="20" y="12">Q K V</text>
+  </g>
+</svg>
