@@ -21,15 +21,30 @@ format changes:
   other image is removed and the count is reported on stderr.
 * A line that starts with ``import`` or ``export`` (which MDX would parse as
   ESM) gets its first letter written as a character reference.
-* ChatGPT "visual answer" widgets are replaced, whole, by a screenshot. A
-  visual block starts at a column-0 line ``<card`` or ``<box`` (followed by a
-  space or ``>``), includes the column-0 ``{@body ...}`` lines right before it,
-  and ends at the matching column-0 ``</card>`` or ``</box>`` line; nested tags
-  and ``{#each}`` / ``{/each}`` lines inside do not end it. ``--visual-map``
-  maps the 1-based block number to ``{"file": .., "alt": ..}``; block k becomes
+* ChatGPT "visual answer" (DIL) widgets are replaced, whole, by a screenshot.
+  Outside code, a visual block starts at a column-0 line ``<tag`` for any tag
+  name except ``caption``, ``text`` and ``FileCite`` (seen so far: card, box,
+  grid, svg, LearningViz; any letter case). It includes the column-0
+  ``{@body ...}`` lines right before it and ends where the tag closes: a
+  self-closing ``/>`` (the opening tag may span lines), a close on the same
+  line, or the matching ``</tag>`` line. Nested or indented tags and
+  ``{#each}`` / ``{/each}`` lines inside never end it. All visual blocks share
+  one numbering, 1-based in order of appearance. ``--visual-map`` maps the
+  number to ``{"file": .., "alt": ..}``; block k becomes
   ``![alt](/lessons/<lesson-id>/<file>)`` on its own line with a blank line on
   each side. A block missing from the map is an error (exit 1), never a silent
   delete.
+* A column-0 line ``<caption>..</caption>`` becomes an italic paragraph
+  ``*..*``; a column-0 line ``<text ..>..</text>`` becomes a bold paragraph
+  ``**..**``. Markdown inside is converted as usual.
+* ``<FileCite .../>`` citations are removed everywhere outside code. A line
+  left empty by the removal is dropped, and so is a caption left empty.
+
+After conversion a lint runs (before anything is written, and in --check):
+outside code and math, an escaped tag start (``\\<`` + letter) or a template
+leftover (``{#each``, ``{/each}``, ``{@body``) means a DIL construct leaked
+into the page; the run fails with exit 1 and the fragment line numbers.
+``--no-lint`` skips it for a manual conversion.
 
 Code spans, fenced code and math content are copied byte for byte.
 
@@ -64,8 +79,9 @@ Manifest (``content-raw/<lesson-id>/manifest.json``)::
 
 Exit codes:
     0  conversion written, or every checked segment matches
-    1  --check found a mismatch or a missing marker, or a visual block has no
-       --visual-map entry (or is never closed)
+    1  --check found a mismatch or a missing marker, a visual block has no
+       --visual-map entry (or is never closed), or the lint found leftover
+       DIL tags or template syntax
     2  usage or input error (bad arguments, missing file, invalid manifest)
 """
 
@@ -83,7 +99,7 @@ import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 LESSON_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -112,7 +128,13 @@ LITERAL_BRACKETS_RE = re.compile(r"[A-Za-z0-9_.,:;'+*/=-](?:[A-Za-z0-9_.,:;' +*/
 ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
-VISUAL_OPEN_RE = re.compile(r"^<(card|box)(?=[ \t>]|$)")
+VISUAL_OPEN_RE = re.compile(r"^<([A-Za-z][A-Za-z0-9-]*)(?=[\s>/]|$)")
+NON_VISUAL_TAGS = {"caption", "text", "filecite", "img"}  # <img> keeps the --image-map handling
+# One attribute-ish chunk: anything but < > { } quotes, or a {..} expression, or a quoted string.
+_ATTR = r"(?:[^<>{}\"']|\{[^{}]*\}|\"[^\"]*\"|'[^']*')"
+FILECITE_RE = re.compile(r"<FileCite\b" + _ATTR + r"*/>", re.IGNORECASE)
+CAPTION_LINE_RE = re.compile(r"^<(caption|text)(?:\s" + _ATTR + r"*)?>(.*)</\1\s*>[ \t]*$", re.IGNORECASE)
+LINT_RE = re.compile(r"(?<![A-Za-z0-9])\\<[A-Za-z]|\\?\{(?:#each|/each|@body)")
 VISUAL_BODY_RE = re.compile(r"^\{@body\b")
 
 
@@ -122,6 +144,14 @@ class ImportError_(Exception):
 
 class DuplicateMarkers(Exception):
     """A segment's begin or end marker appears more than once in the page."""
+
+
+class LintError(Exception):
+    """DIL tags or template syntax survived the conversion. Exit code 1."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
 
 
 class VisualError(Exception):
@@ -137,20 +167,51 @@ class Block:
     text: str
 
 
-def _visual_end(lines: list[str], start: int, tag: str) -> int:
-    """Index of the column-0 closing line that matches the opening tag at lines[start], or -1."""
-    open_re = re.compile(r"<" + tag + r"(?=[\s>/]|$)")
-    self_close_re = re.compile(r"<" + tag + r"(?=[\s/])[^<>]*/>")
-    close_re = re.compile(r"</" + tag + r"\s*>")
-    lone_close_re = re.compile(r"^</" + tag + r"\s*>[ \t]*$")
-    depth = 0
+def _opening_tag_end(lines: list[str], start: int) -> tuple[int, int, bool] | None:
+    """Find the ">" that ends the opening tag at lines[start] (it may span lines).
+    Returns (line index, column after ">", self-closing) or None if it never ends."""
+    quote, braces, prev = "", 0, ""
     for j in range(start, len(lines)):
         line = lines[j]
-        if j > start and depth == 1 and lone_close_re.match(line):
-            return j
-        depth += len(open_re.findall(line)) - len(self_close_re.findall(line)) - len(close_re.findall(line))
+        for col in range(1 if j == start else 0, len(line)):
+            ch = line[col]
+            if quote:
+                quote = "" if ch == quote else quote
+            elif ch in "\"'":
+                quote = ch
+            elif ch == "{":
+                braces += 1
+            elif ch == "}":
+                braces = max(0, braces - 1)
+            elif ch == ">" and braces == 0:
+                return j, col + 1, prev == "/"
+            if not ch.isspace():
+                prev = ch
+    return None
+
+
+def _visual_end(lines: list[str], start: int, tag: str) -> int:
+    """Index of the line where the visual block opened at lines[start] ends, or -1.
+
+    It ends at a self-closing opening tag, at a close of the same tag on the
+    opening line, or at the line holding the matching ``</tag>`` (nested tags
+    of the same name are counted; other tags never end the block)."""
+    head = _opening_tag_end(lines, start)
+    if head is None:
+        return -1
+    j0, col, self_closing = head
+    if self_closing:
+        return j0
+    t = re.escape(tag)
+    open_re = re.compile(r"<" + t + r"(?=[\s>/]|$)", re.IGNORECASE)
+    self_close_re = re.compile(r"<" + t + r"(?=[\s/])" + _ATTR + r"*/>", re.IGNORECASE)
+    close_re = re.compile(r"</" + t + r"\s*>", re.IGNORECASE)
+    depth = 1
+    for j in range(j0, len(lines)):
+        rest = lines[j][col:] if j == j0 else lines[j]
+        depth += len(open_re.findall(rest)) - len(self_close_re.findall(rest)) - len(close_re.findall(rest))
         if depth <= 0:
-            return start if j == start else -1
+            return j
     return -1
 
 
@@ -193,6 +254,40 @@ def _fence_for(lines: list[str]) -> str:
     return "`" * max(3, longest + 1)
 
 
+def _remove_filecites(line: str) -> str:
+    """Drop <FileCite .../> outside inline code spans."""
+    parts = re.split(r"(`+[^`]*?`+)", line)
+    return "".join(p if p.startswith("`") else FILECITE_RE.sub("", p) for p in parts)
+
+
+def lint_mdx(body: str) -> list[str]:
+    """Leftover DIL tags or template syntax outside code and math, as 'line N: token'."""
+    problems = []
+    fence = None
+    in_math = False
+    for n, line in enumerate(body.split("\n"), 1):
+        stripped = line.strip()
+        bare = re.sub(r"^(?:>[ \t]?)*", "", stripped)
+        if fence:
+            if re.fullmatch(re.escape(fence[0]) + "{" + str(len(fence)) + ",}", bare):
+                fence = None
+            continue
+        fm = re.match(r"(`{3,}|~{3,})", bare)
+        if fm:
+            fence = fm.group(1)
+            continue
+        if bare == "$$":
+            in_math = not in_math
+            continue
+        if in_math:
+            continue
+        text = re.sub(r"(`+).*?\1", "", line)  # inline code
+        text = re.sub(r"(?<!\\)\$[^$\n]+?(?<!\\)\$", "", text)  # inline math
+        for m in LINT_RE.finditer(text):
+            problems.append(f"line {n}: {m.group(0)}")
+    return problems
+
+
 def split_blocks(text: str) -> list[Block]:
     """Split into code blocks (copied verbatim, indented ones fenced) and text regions."""
     lines = text.split("\n")
@@ -230,11 +325,31 @@ def split_blocks(text: str) -> list[Block]:
             prev_blank = False
             continue
 
+        if "<" in line and FILECITE_RE.search(line):
+            line = _remove_filecites(line)
+            if not line.strip():
+                i += 1  # the line held only citations: drop it entirely
+                continue
+
+        cm = CAPTION_LINE_RE.match(line)
+        if cm:
+            content = cm.group(2).strip()
+            i += 1
+            if not content:
+                continue  # a caption that only held a citation
+            if buf and not _is_blank(buf[-1]):
+                buf.append("")  # its own paragraph
+            buf.append(("*%s*" if cm.group(1).lower() == "caption" else "**%s**") % content)
+            if i < len(lines) and not _is_blank(lines[i]):
+                buf.append("")
+            prev_blank = True
+            continue
+
         vm = VISUAL_OPEN_RE.match(line)
-        if vm:
+        if vm and vm.group(1).lower() not in NON_VISUAL_TAGS:
             end = _visual_end(lines, i, vm.group(1))
             if end < 0:
-                raise VisualError(f"visual block starting at line {i + 1} has no matching column-0 </{vm.group(1)}> line")
+                raise VisualError(f"visual block <{vm.group(1)}> starting at line {i + 1} is never closed")
             while buf and VISUAL_BODY_RE.match(buf[-1]):
                 buf.pop()  # leading {@body ...} lines belong to the block
             flush_text()
@@ -991,6 +1106,10 @@ def check_manifest(manifest_path: Path, root: Path) -> list[str]:
         except OSError:
             failures.append(f"lesson {lesson} segment {name}: target {seg['target']} not found")
             continue
+        lint = lint_mdx(conv.body)
+        if lint:
+            failures.append(f"lesson {lesson} segment {name}: leftover DIL syntax at " + ", ".join(lint))
+            continue
         try:
             found = extract_marked(mdx, name)
         except DuplicateMarkers:
@@ -1030,6 +1149,7 @@ def _parser() -> argparse.ArgumentParser:
     out.add_argument("--into", type=Path, help="replace (or append) the marked block inside this MDX page")
     p.add_argument("--sidecar", type=Path, help="sidecar JSON path (default <input stem>.import.json next to the input)")
     p.add_argument("--no-sidecar", action="store_true", help="do not write the sidecar JSON")
+    p.add_argument("--no-lint", action="store_true", help="skip the leftover DIL syntax lint (convert mode only)")
     p.add_argument("--check", action="store_true", help="re-run conversions from manifests and compare with the MDX")
     p.add_argument("--manifest", type=Path, help="with --check: a single manifest file")
     p.add_argument("--all", action="store_true", help="with --check: every content-raw/*/manifest.json")
@@ -1089,6 +1209,10 @@ def _run_convert(args, root: Path) -> int:
         image_map=image_map,
         visual_map=visual_map,
     )
+    if not args.no_lint:
+        problems = lint_mdx(conv.body)
+        if problems:
+            raise LintError(problems)
     fragment = wrap(args.segment, conv.body)
 
     if args.into:
@@ -1137,6 +1261,11 @@ def main(argv: list[str] | None = None) -> int:
             print("import_chatgpt: --all and --manifest only apply with --check", file=sys.stderr)
             return 2
         return _run_convert(args, root)
+    except LintError as exc:
+        for problem in exc.problems:
+            print(f"import_chatgpt: lint: fragment {problem}", file=sys.stderr)
+        print("import_chatgpt: error: leftover DIL tags or template syntax; nothing written", file=sys.stderr)
+        return 1
     except VisualError as exc:
         print(f"import_chatgpt: error: {exc}", file=sys.stderr)
         return 1

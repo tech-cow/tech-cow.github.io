@@ -11,7 +11,7 @@ Each head computes \( QK^T \) and then:
 \]
 
 <!-- generated note -->
-Here $d_k$ is the key size, so a dict like {"q": 1} is just an example and <think> is not a tag.
+Here $d_k$ is the key size, so a dict like {"q": 1} is just an example and `<think>` is not a tag.
 
 ```python
 att = q @ k.transpose(-2, -1)  # {not escaped} $x$
