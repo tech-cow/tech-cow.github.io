@@ -1,0 +1,62 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：“The cat sat on the mat”从 token ID [1, 6] 到 wte 和 wpe 查表、x = tok_emb + pos_emb、12 个 Transformer block、取最后一个位置，再经复用 wte 权重的 LM head 得到 [1, 1, 50257] 的 logits"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：wte.weight 是 50257 行、每行 768 个数的矩阵，'The' 取第 464 行，' cat' 取第 3797 行"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：选中 token “The”，显示它的行索引 464 和 wte.weight[464] 的前 8 个分量"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：one-hot 向量 [0, 0, 1, 0, 0] 乘 5 × 3 的 embedding 矩阵，结果正好是矩阵第 2 行 [7, 8, 9]"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：token embedding 表 wte 是 50257 × 768，按 token ID 查表；position embedding 表 wpe 是 1024 × 768，按位置 ID 查表"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：6 个 token 各自的 E[token ID] 加上 P[位置] 得到 x[位置]，形状 (1, 6, 768) 加 (6, 768) 得到 (1, 6, 768)"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 的 124,439,808 个参数里，wte 占 31.02%，wpe 约占 0.63%，其余约占 68.35%"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：GPT-2 small token embedding 的权重存储量，选中 BF16 时每个参数 2 字节，共 77,194,752 字节 (约 77.19 MB，73.62 MiB)"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：weight tying，同一个 50257 × 768 的权重矩阵在输入端按 token ID 取一行得到 embedding，在输出端用 h @ Wᵀ 得到 50257 个 logits"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：输入序列最后一个位置 “mat” 经过 LM head 取 argmax，得到下一个 token “,” (ID 11)"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：不共享权重时 163.04M 个参数，共享后 124.44M，少掉的 38,597,376 正好是一整张 token embedding 表"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：视频里 bigram 模型的查表，输入里的 ID 43 取出 embedding.weight[43] 这一行 65 个数，直接作为 logits"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：从视频里的 bigram (65 × 65 的表直接给出 logits)，到加入隐藏维度和独立 LM head (65 × 32，32 到 65)，再到 GPT-2 small 用 weight tying 共享 50257 × 768 的表"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：本节要点小结：embedding 是查表、查表等价于 one-hot 矩阵乘法、(B, T) 变成 (B, T, C)、参数量由词表大小和维度决定、weight tying 共享参数但不共享计算方式"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：输入端 e_i = W_te[i]，输出端 logits = h W_teᵀ，两种计算共享同一张 50257 × 768 的权重矩阵"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：“我喜欢苹果”经过分词变成 3 个 token、再变成 token ID，每个 ID 映射成一个 4 维 embedding 向量，最后送进 Transformer 层 (数值仅为示意)"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：embedding 向量空间的二维概念图，水果、动物、交通工具各自聚成一团 (并非真实模型的测量结果)"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Embedding Lookup，选中 token “苹果”，从 6 行 4 列的 embedding 矩阵里取出 ID 3 那一行作为它的向量"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：embedding 矩阵的训练循环：随机初始化、前向传播、计算 loss、反向传播算梯度、更新矩阵，然后重复"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：每个 token 的 token embedding 加上 positional encoding 得到 input embedding，X = E_token + E_position"
+  },
+  "6": {
+    "file": "l1-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：input embedding X 分别乘 W_Q、W_K、W_V 得到 Q、K、V，经过 self-attention 得到融合上下文信息的向量表示"
+  }
+}
