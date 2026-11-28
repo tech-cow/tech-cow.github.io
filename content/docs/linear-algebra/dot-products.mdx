@@ -218,7 +218,7 @@ uv run python examples/dot-products/run.py
 
 *截图来自 3Blue1Brown，[《Dot products and duality | Chapter 9, Essence of linear algebra》](https://www.youtube.com/watch?v=LyGKycYT2v0&t=104s) 1:44。*
 
-![视频截图：1 × 2 矩阵乘以向量，投影变换写成和 u-hat 的点积](/lessons/dot-products/frame-00h10m19s.webp)
+![视频截图：1 × 2 矩阵 (u_x, u_y) 乘以向量 (x, y) 等于 u_x x + u_y y，上方标 Transform，下方标 Vector](/lessons/dot-products/frame-00h10m19s.webp)
 
 *截图来自 3Blue1Brown，[《Dot products and duality | Chapter 9, Essence of linear algebra》](https://www.youtube.com/watch?v=LyGKycYT2v0&t=619s) 10:19。*
 
@@ -1272,7 +1272,7 @@ FlashAttention 并没有改变标准 attention 的基本数学定义，而是通
     "推导 GPT-2 small 第 0 层 head 0 里 q0、k0.T 和 scores 的形状 (输入 10 个 token)，说明 scores[7, 1] 是哪两个向量的点积、由多少项乘积相加；再推导 logits = h @ wte.T 的形状。",
     "解释 1 × 2 矩阵和二维向量之间的对偶：为什么任何一个把二维向量变成一个数的线性变换，都等于和某个向量做点积？GPT-2 的 lm_head 里，每个词对应的那一行扮演的是哪个角色？",
   ]}
-  transfer="推理时每生成一个新 token，在每一层的每个 head 里，它的 query 都要和上下文中所有 token (包括它自己) 的 key 各做一次点积；最后的 hidden state 还要和 50257 个词的 embedding 各做一次点积。上下文从 1,000 个 token 涨到 100,000 个时，单个 head 每生成一个 token 要做的 q · k 点积次数怎么变？lm_head 那一步的点积次数变不变？为什么推理引擎要把每个 token 的 key 缓存下来，而不是每一步重新计算？(提示：联系 KV Cache)"
+  transfer="推理时每生成一个新 token，在每一层的每个 head 里，它的 query 都要和上下文中所有 token (包括它自己) 的 key 各做一次点积；最后的 hidden state 还要和词表里每个词的 embedding 各做一次点积 (GPT-2 的词表有 50257 个词)。GPT-2 small 最多只能处理 1024 个 token；假设换成一个支持长上下文的模型，上下文从 1,000 个 token 涨到 100,000 个时，单个 head 每生成一个 token 要做的 q · k 点积次数怎么变？lm_head 那一步的点积次数变不变？为什么推理引擎要把每个 token 的 key 缓存下来，而不是每一步重新计算？(提示：联系 KV Cache)"
 />
 
 **实验**：运行 `uv run python examples/dot-products/run.py`，把 `EMBED_WORDS` 换成你自己选的一组词 (每个词都必须是 GPT-2 的单个 token，前面带空格)，观察 cosine 矩阵；再在脚本里另外打印原始点积矩阵 `E @ E.T` (不要替换 `cos_mat`，脚本会用它和 `F.cosine_similarity` 比对)，看看每个词"最像"的那个词有没有变化，并用输出里 `|e|` 那一列解释为什么比较相似程度时要先除掉长度。提示：即使用默认的 6 个词，按原始点积排序时，和 ' cat' 最接近的也会从 ' dog' 变成 ' kitten'。

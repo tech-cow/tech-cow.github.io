@@ -60,7 +60,7 @@
       <text x="420" y="266">1.6977 * |v| = 1.6977 * 4.1231 = <tspan fill="#e8590c" font-weight="700">7</tspan></text>
       <text x="420" y="296">v . (-1, 4) = 0;  v . (-3, -2) = -14</text>
     </g>
-    <text x="420" y="320" font-size="13" fill-opacity="0.75">same direction: positive; perpendicular: zero; opposite: negative</text>
+    <text x="420" y="320" font-size="13" fill-opacity="0.75">roughly same way: positive; perpendicular: zero; roughly opposite: negative</text>
 
     <line x1="40" y1="348" x2="860" y2="348" stroke="#1f2937" stroke-opacity="0.15" stroke-width="1"/>
 
