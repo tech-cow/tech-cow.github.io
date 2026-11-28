@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 740" width="900" height="740" role="img" aria-label="GPT-2 small block 0 MLP as two matrix multiplications for T = 10 tokens: x [10, 768] times c_fc.weight.T [768, 3072] gives y [10, 3072], 47,185,920 FLOPs; GELU keeps the shape; gelu(y) [10, 3072] times c_proj.weight.T [3072, 768] gives z [10, 768], 47,185,920 FLOPs. Inset: C[i, j] is row i of A dot column j of B, for example C[1, 0] = 4*7 + 5*9 + 6*11 = 139.">
+  <rect id="ls-bg" x="0" y="0" width="900" height="740" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none">
+
+    <text x="40" y="44" font-size="22" font-weight="700">GPT-2 small, block 0 MLP: two matrix multiplications</text>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="40" y="118" width="48" height="32" rx="4"/>
+      <rect x="130" y="110" width="192" height="48" rx="4"/>
+      <rect x="40" y="376" width="192" height="32" rx="4"/>
+      <rect x="276" y="296" width="48" height="192" rx="4"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="3" fill="#e8590c" fill-opacity="0.12">
+      <rect x="366" y="118" width="192" height="32" rx="4"/>
+      <rect x="366" y="376" width="48" height="32" rx="4"/>
+    </g>
+
+    <g font-size="30" text-anchor="middle">
+      <text x="109" y="144">&#215;</text>
+      <text x="344" y="144">=</text>
+      <text x="254" y="402">&#215;</text>
+      <text x="345" y="402">=</text>
+    </g>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" text-anchor="middle">
+      <text x="64" y="104" font-weight="700">x</text>
+      <text x="226" y="98" font-weight="700">c_fc.weight.T</text>
+      <text x="462" y="104" font-weight="700" fill="#e8590c">y</text>
+      <text x="64" y="180">[10, <tspan fill="#e8590c" font-weight="700">768</tspan>]</text>
+      <text x="226" y="182">[<tspan fill="#e8590c" font-weight="700">768</tspan>, 3072]</text>
+      <text x="462" y="180">[10, 3072]</text>
+
+      <text x="136" y="362" font-weight="700">gelu(y)</text>
+      <text x="300" y="282" font-weight="700">c_proj.weight.T</text>
+      <text x="390" y="362" font-weight="700" fill="#e8590c">z</text>
+      <text x="136" y="434">[10, <tspan fill="#e8590c" font-weight="700">3072</tspan>]</text>
+      <text x="300" y="514">[<tspan fill="#e8590c" font-weight="700">3072</tspan>, 768]</text>
+      <text x="390" y="434">[10, 768]</text>
+    </g>
+
+    <path d="M462 194 V226 H136 V344" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="300" y="218" font-size="15" text-anchor="middle">GELU, elementwise: shape stays [10, 3072]</text>
+
+    <g font-size="16">
+      <text x="600" y="112" font-weight="700">c_fc: 768 to 3072</text>
+      <text x="600" y="138" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">2 x 10 x 768 x 3072</text>
+      <text x="600" y="162" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">= 47,185,920 FLOPs</text>
+      <text x="600" y="186">2,359,296 weights</text>
+
+      <text x="600" y="370" font-weight="700">c_proj: 3072 back to 768</text>
+      <text x="600" y="396" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">2 x 10 x 3072 x 768</text>
+      <text x="600" y="420" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">= 47,185,920 FLOPs</text>
+      <text x="600" y="444">2,359,296 weights</text>
+    </g>
+
+    <rect x="20" y="540" width="860" height="156" rx="12" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.35"/>
+    <text x="40" y="566" font-size="15" font-weight="700">One entry: C[i, j] = row i of A dot column j of B</text>
+
+    <g stroke="#1f2937" stroke-width="1.5" fill="none">
+      <rect x="40" y="590" width="90" height="60"/>
+      <path d="M40 620 H130 M70 590 V650 M100 590 V650"/>
+      <rect x="170" y="580" width="60" height="90"/>
+      <path d="M170 610 H230 M170 640 H230 M200 580 V670"/>
+      <rect x="270" y="595" width="70" height="50"/>
+      <path d="M270 620 H340 M305 595 V645"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="3" fill="#e8590c" fill-opacity="0.15">
+      <rect x="40" y="620" width="90" height="30"/>
+      <rect x="170" y="580" width="30" height="90"/>
+      <rect x="270" y="620" width="35" height="25"/>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" text-anchor="middle">
+      <text x="55" y="610">1</text><text x="85" y="610">2</text><text x="115" y="610">3</text>
+      <text x="55" y="640">4</text><text x="85" y="640">5</text><text x="115" y="640">6</text>
+      <text x="185" y="600">7</text><text x="215" y="600">8</text>
+      <text x="185" y="630">9</text><text x="215" y="630">10</text>
+      <text x="185" y="660">11</text><text x="215" y="660">12</text>
+      <text x="287" y="612" font-size="12">58</text><text x="322" y="612" font-size="12">64</text>
+      <text x="287" y="637" font-size="12">139</text><text x="322" y="637" font-size="12">154</text>
+    </g>
+    <g font-size="22" text-anchor="middle">
+      <text x="150" y="632">&#215;</text>
+      <text x="250" y="632">=</text>
+    </g>
+    <g font-size="13" text-anchor="middle">
+      <text x="85" y="688">A [2, 3]</text>
+      <text x="305" y="688">C [2, 2]</text>
+      <text x="200" y="688">B [3, 2]</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="380" y="612">C[1, 0] = 4*7 + 5*9 + 6*11</text>
+      <text x="452" y="636">= <tspan fill="#e8590c" font-weight="700">139</tspan></text>
+    </g>
+    <text x="380" y="662" font-size="14">Each of the 30,720 entries of y is one such dot product of length 768.</text>
+
+    <text x="450" y="724" font-size="14" text-anchor="middle" fill-opacity="0.75">L2: real shapes from run.py (GPT-2 small, block 0 MLP)</text>
+  </g>
+</svg>

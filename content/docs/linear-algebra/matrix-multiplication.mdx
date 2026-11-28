@@ -2,28 +2,945 @@
 title: "Matrix Multiplication"
 description: "矩阵乘法为什么等于两次变换的复合，它在 GPT-2 的每一层里怎么出现。"
 lesson_id: matrix-multiplication
-status: planned
+status: draft
 author_reviewed_at:
 video_start: 0
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释线性代数里矩阵乘法的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+矩阵乘法（Matrix Multiplication）是线性代数中最核心的运算之一。
+
+从计算角度看，矩阵乘法是**行向量与列向量的点积**；从数学本质上看，它表示**线性变换的复合，以及信息的加权组合**。
+
+### 1. 矩阵乘法是怎么计算的？
+
+假设有两个矩阵：
+
+$$
+A=\begin{bmatrix}
+1&2\\
+3&4
+\end{bmatrix},\quad
+B=\begin{bmatrix}
+5&6\\
+7&8
+\end{bmatrix}
+$$
+
+计算 $C=AB$ 的核心规则是：
+
+**左矩阵取一行，右矩阵取一列，对应元素相乘，然后求和。**
+
+![ChatGPT 生成的交互图 (截图)：矩阵乘法的行乘列规则，(AB) 的第 1 行第 1 列等于 2×5 + 1×1 + 3×3 = 20](/lessons/matrix-multiplication/l1-visual-1.png)
+
+分别计算结果矩阵中的四个元素：
+
+$$
+\begin{aligned}
+C_{11}&=1\times5+2\times7=19\\
+C_{12}&=1\times6+2\times8=22\\
+C_{21}&=3\times5+4\times7=43\\
+C_{22}&=3\times6+4\times8=50
+\end{aligned}
+$$
+
+最终得到：
+
+$$
+C=AB=\begin{bmatrix}
+19&22\\
+43&50
+\end{bmatrix}
+$$
+
+注意，矩阵乘法不是两个矩阵对应位置的元素直接相乘。后者称为逐元素乘法（Hadamard Product）。
+
+### 2. 矩阵乘法的维度规则
+
+假设：
+
+$$
+A\in\mathbb R^{m\times n},\quad
+B\in\mathbb R^{n\times p}
+$$
+
+那么：
+
+$$
+C=AB\in\mathbb R^{m\times p}
+$$
+
+![ChatGPT 生成的示意图：A (m × n) 乘 B (n × p) 得到 C (m × p)，中间的维度必须相同](/lessons/matrix-multiplication/l1-visual-2.png)
+
+例如：
+
+| 矩阵 A | 矩阵 B | 输出矩阵 C |
+|---|---|---|
+| 2 × 3 | 3 × 4 | 2 × 4 |
+| 5 × 8 | 8 × 10 | 5 × 10 |
+| 100 × 768 | 768 × 64 | 100 × 64 |
+| 2 × 3 | 4 × 5 | 无法相乘 |
+
+记忆方法：**中间匹配，两边保留。**
+
+### 3. 矩阵乘法的本质：加权组合
+
+先看一个更简单的情况，矩阵乘以向量：
+
+$$
+\begin{bmatrix}
+2&3\\
+4&1
+\end{bmatrix}
+\begin{bmatrix}
+x_1\\
+x_2
+\end{bmatrix}
+=
+\begin{bmatrix}
+2x_1+3x_2\\
+4x_1+x_2
+\end{bmatrix}
+$$
+
+这里实际上是将两个输入特征，通过不同权重组合成两个新的输出特征。
+
+![ChatGPT 生成的示意图：矩阵乘向量：每个输出都是输入按权重的线性组合](/lessons/matrix-multiplication/l1-visual-3.png)
+
+这也是神经网络中线性层的基本原理。矩阵可以理解为一组权重，它决定了如何将原始信息组合成新的信息。
+
+### 4. 几何意义：线性变换
+
+矩阵不仅仅是一张数字表格，还可以表示一种空间变换，例如旋转、缩放、剪切和投影。
+
+![ChatGPT 生成的示意图：线性变换把原始空间变成变换后的空间](/lessons/matrix-multiplication/l1-visual-4.png)
+
+如果矩阵 $A$ 和 $B$ 分别代表两种线性变换，那么矩阵乘法 $AB$ 就代表将两种变换合成为一种变换。
+
+对于列向量 $x$：
+
+$$
+(AB)x=A(Bx)
+$$
+
+表示先执行变换 $B$，再执行变换 $A$。
+
+这也解释了为什么矩阵乘法通常不满足交换律：先旋转再缩放，与先缩放再旋转，结果可能不同。
+
+### 5. 矩阵乘法的重要性质
+
+| 性质 | 公式 | 是否成立 |
+|---|---|---|
+| 交换律 | $AB=BA$ | 通常不成立 |
+| 结合律 | $(AB)C=A(BC)$ | 成立 |
+| 分配律 | $A(B+C)=AB+AC$ | 成立 |
+| 单位矩阵 | $AI=IA=A$ | 成立 |
+| 转置性质 | $(AB)^T=B^TA^T$ | 成立 |
+
+以上均假设相关矩阵的维度满足运算要求。
+
+### 6. 在 Transformer 中的应用
+
+以 Self-Attention 为例，矩阵乘法承担了两种重要功能。
+
+**第一种：特征变换**
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+通过权重矩阵，将原始输入特征映射到不同的特征空间。
+
+**第二种：计算向量之间的匹配程度**
+
+$$
+S=QK^T
+$$
+
+![ChatGPT 生成的示意图：attention 里 Q 乘 Kᵀ 得到 N × N 的相关度矩阵 S](/lessons/matrix-multiplication/l1-visual-5.png)
+
+最后，通过注意力权重矩阵与 $V$ 相乘，实现不同 token 信息的加权聚合。
+
+因此，Transformer 中的特征映射、注意力分数计算、信息聚合，都大量依赖矩阵乘法。
+
+### 总结
+
+可以从四个层次理解矩阵乘法：
+
+| 理解层次 | 核心含义 |
+|---|---|
+| 计算层面 | 行与列的点积 |
+| 代数层面 | 向量的线性组合 |
+| 几何层面 | 线性变换的复合 |
+| 深度学习层面 | 特征映射、匹配与信息聚合 |
+
+**矩阵乘法的核心，是按照一定的线性关系，将已有信息组合成新的信息。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+下面的输出由 [`examples/matrix-multiplication/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/matrix-multiplication/run.py) 在 CPU 上运行得到：前半部分用小矩阵验证复合、逐个元素的计算、交换律和结合律；后半部分用 GPT-2 small 第 0 层 MLP 的真实权重 (Hugging Face revision `607a30d`，nanoGPT commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)) 把 c_fc 和 c_proj 写成显式的矩阵乘法。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/matrix-multiplication/run.py
+```
+
+<OutputBlock src="examples/matrix-multiplication/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：GPT-2 small 第 0 层 MLP 的两次矩阵乘法 (T = 10)](/lessons/matrix-multiplication/matmul-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：剪切乘旋转等于复合变换](/lessons/matrix-multiplication/frame-3m50s.webp)
+
+*截图来自 3Blue1Brown，[《Matrix multiplication as composition | Chapter 4, Essence of linear algebra》](https://www.youtube.com/watch?v=XkY2DOUCWMU&t=230s) 3:50。*
+
+![视频截图：逐列计算 M2 M1，M1 的第二列 (-2, 0) 经过 M2 变成 (0, -2)](/lessons/matrix-multiplication/frame-5m54s.webp)
+
+*截图来自 3Blue1Brown，[《Matrix multiplication as composition | Chapter 4, Essence of linear algebra》](https://www.youtube.com/watch?v=XkY2DOUCWMU&t=354s) 5:54。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 代码和真实运行输出、视频的英文字幕 (只作为输入，不在本站公开) 和上面两张视频截图；要求它讲解代码结构，并和视频里"矩阵乘法就是变换的复合"的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+### 矩阵乘法：从二维变换到 GPT-2 的 MLP
+
+这段代码是对 3Blue1Brown 线性代数第 4 章的工程化验证。它先用二维整数矩阵建立几何直觉，再把同一套数学逻辑应用到真实 GPT-2 small 的模型权重上。
+
+整节代码的核心是一个等式：
+
+$$
+\boxed{(M_2M_1)v=M_2(M_1v)}
+$$
+
+矩阵乘法不是一种孤立的数字计算规则，而是把多个线性变换组合成一个新的线性变换。
+
+#### 1. 代码整体结构
+
+`run.py` 的 `main()` 分为五个实验，按照从数学原理到真实模型的顺序组织。
+
+| 部分 | 实验内容 | 验证的性质 |
+|---|---|---|
+| a | 旋转、剪切、逐列计算 | 矩阵乘法是变换的复合 |
+| b | 手动计算矩阵元素 | 行与列的点积 |
+| c | 交换顺序与改变括号 | 非交换性、结合律 |
+| d | GPT-2 block 0 MLP | 神经网络中的矩阵乘法 |
+| e | 移除和恢复 GELU | 线性变换的可合并性与非线性 |
+
+代码使用整数完成前三个实验，避免浮点数误差；后两个实验则使用预训练 GPT-2 的真实权重。
+
+辅助函数主要负责模型加载、权重复制、格式化输出以及保存 `output.txt` 和 `output.json`。理解矩阵乘法时，可以先把注意力集中在 `main()` 的五个实验上。
+
+#### 2. Part a：矩阵乘法就是变换的复合
+
+##### 2.1 先旋转，再剪切
+
+对应视频 1:58–4:29，以及你提供的第一张截图。
+
+```python
+rotation = torch.tensor([[0, -1], [1, 0]])
+shear = torch.tensor([[1, 1], [0, 1]])
+
+composition = shear @ rotation
+```
+
+这两个矩阵分别代表：
+
+$$
+M_1=\begin{bmatrix}0&-1\\1&0\end{bmatrix},
+\quad
+M_2=\begin{bmatrix}1&1\\0&1\end{bmatrix}
+$$
+
+- $M_1$：逆时针旋转 90°。
+- $M_2$：沿水平方向剪切。
+- $M_2M_1$：先旋转，再剪切。
+
+下面可以交互查看两个变换对基向量和普通向量的影响。
+
+![ChatGPT 生成的交互图 (截图)：基向量和输入向量在旋转、剪切下的变化](/lessons/matrix-multiplication/l2-visual-1.png)
+
+根据上一章的知识，矩阵的两列记录的是两个基向量变换后的坐标。因此，只需要追踪两个基向量，就能构造出复合矩阵。
+
+$$
+\begin{aligned}
+\hat i &: (1,0)\to(0,1)\to(1,1)\\
+\hat j &: (0,1)\to(-1,0)\to(-1,0)
+\end{aligned}
+$$
+
+把它们最终的位置写成矩阵的两列：
+
+$$
+M_2M_1=
+\begin{bmatrix}
+1&-1\\
+1&0
+\end{bmatrix}
+$$
+
+这就是第一张截图中 Composition 矩阵的来源。
+
+##### 2.2 用真实代码验证两条计算路径
+
+```python
+v = torch.tensor([3, 2])
+
+m1v = rotation @ v
+long_way = shear @ m1v
+
+one_step = composition @ v
+
+assert torch.equal(long_way, one_step)
+```
+
+![ChatGPT 生成的示意图：先旋转再剪切：两步变换等于一次复合变换](/lessons/matrix-multiplication/l2-visual-2.png)
+
+真实输出：
+
+```text
+M2 @ (M1 @ v) = M2 @ (-2, 3) = (1, 3)
+(M2 @ M1) @ v = (1, 3)
+equal: True
+```
+
+张量形状：
+
+| 变量 | Shape |
+|---|---|
+| `rotation` | `[2, 2]` |
+| `shear` | `[2, 2]` |
+| `composition` | `[2, 2]` |
+| `v` | `[2]` |
+| `m1v` | `[2]` |
+| `long_way` | `[2]` |
+| `one_step` | `[2]` |
+
+这个实验验证了对于给定输入，两次变换可以提前合成为一次变换。而线性变换的数学性质保证这个等式并不只对 `(3, 2)` 成立。
+
+这也为最后 GPT-2 的 MLP 合并实验埋下了伏笔。
+
+##### 2.3 为什么矩阵乘法可以逐列计算？
+
+对应视频 4:29–6:48，以及你提供的第二张截图。
+
+```python
+vm1 = torch.tensor([[1, -2], [1, 0]])
+vm2 = torch.tensor([[0, 2], [1, 0]])
+
+col0 = vm2 @ vm1[:, 0]
+col1 = vm2 @ vm1[:, 1]
+
+stacked = torch.stack([col0, col1], dim=1)
+```
+
+这里没有直接计算两个完整矩阵的乘积，而是分别计算两个基向量的最终位置。
+
+![ChatGPT 生成的示意图：逐列计算 M2 M1：每一列是 M2 作用在 M1 的一列上](/lessons/matrix-multiplication/l2-visual-3.png)
+
+代码中有三个值得掌握的 PyTorch 操作：
+
+| 操作 | 含义 | Shape |
+|---|---|---|
+| `vm1[:, 0]` | 取第一列 | `[2]` |
+| `vm2 @ vm1[:, 0]` | 对该列执行变换 | `[2]` |
+| `torch.stack(..., dim=1)` | 将两个向量拼成矩阵的两列 | `[2, 2]` |
+
+真实输出：
+
+```text
+column 0 of M2 @ M1 = M2 @ (1, 1) = (2, 1)
+column 1 of M2 @ M1 = M2 @ (-2, 0) = (0, -2)
+
+stacked columns equal torch's M2 @ M1: True
+```
+
+由此得到矩阵乘法的列视角：
+
+$$
+A B=A[b_1\quad b_2\quad\cdots\quad b_n]
+$$
+
+$$
+=\begin{bmatrix}Ab_1&Ab_2&\cdots&Ab_n\end{bmatrix}
+$$
+
+**矩阵乘矩阵，可以理解成对右侧矩阵的每一列分别执行左侧矩阵代表的线性变换。**
+
+#### 3. Part b：从几何直觉到实际计算规则
+
+前面的实验解释了为什么要这样乘，这一部分解释计算机具体需要计算什么。
+
+```python
+A = torch.tensor([[1, 2, 3], [4, 5, 6]])
+B = torch.tensor([[7, 8], [9, 10], [11, 12]])
+
+C = A @ B
+```
+
+矩阵形状遵循：
+
+$$
+\underbrace{A}_{m\times k}
+\underbrace{B}_{k\times n}
+=
+\underbrace{C}_{m\times n}
+$$
+
+本例：
+
+$$
+[2,3]\times[3,2]\to[2,2]
+$$
+
+下面可以选择结果矩阵中的任意一个元素，观察其对应的行、列和点积计算。
+
+![ChatGPT 生成的示意图：C\[i, j\] 是 A 的第 i 行和 B 的第 j 列的点积](/lessons/matrix-multiplication/l2-visual-4.png)
+
+代码用循环实现这个计算：
+
+```python
+for i in range(A.shape[0]):
+    for j in range(B.shape[1]):
+        terms = [
+            (int(A[i, k]), int(B[k, j]))
+            for k in range(A.shape[1])
+        ]
+        total = sum(a * b for a, b in terms)
+        by_hand[i, j] = total
+```
+
+对应的数学公式：
+
+$$
+\boxed{C_{ij}=\sum_{k}A_{ik}B_{kj}}
+$$
+
+三个索引分别代表：
+
+- `i`：输出矩阵的行。
+- `j`：输出矩阵的列。
+- `k`：需要进行乘法并累加的内部维度（reduction dimension）。
+
+真实输出：
+
+```text
+torch A @ B (2x2):
+    [ 58  64]
+    [139 154]
+
+by hand equals torch: True
+```
+
+**与 GPU 推理的联系**
+
+这三个索引构成了最朴素的 GEMM（General Matrix Multiplication）计算逻辑。GPU 上的高性能 GEMM 会使用分块、并行计算、Tensor Core 等机制进行优化，但数学上计算的仍然是这个公式。
+
+对于一个矩阵乘法，其常用 FLOPs 估算公式是：
+
+$$
+\boxed{\text{FLOPs}\approx 2mnk}
+$$
+
+系数 2 来自一次乘法和一次累加的计数约定。后面 GPT-2 的 FLOPs 就是按照这个公式计算的。
+
+#### 4. Part c：顺序不能换，括号可以换
+
+##### 4.1 非交换性（Non-commutativity）
+
+```python
+AB = shear @ rotation
+BA = rotation @ shear
+
+assert not torch.equal(AB, BA)
+```
+
+真实输出：
+
+$$
+AB=\begin{bmatrix}1&-1\\1&0\end{bmatrix}
+\ne
+BA=\begin{bmatrix}0&-1\\1&1\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：先旋转再剪切 (AB) 与先剪切再旋转 (BA) 得到不同的结果](/lessons/matrix-multiplication/l2-visual-5.png)
+
+视频 7:09–8:06 解释的就是这个性质。变换顺序不同，空间最终的形状就可能不同。
+
+##### 4.2 结合律（Associativity）
+
+```python
+left = (shear @ rotation) @ Cm
+right = shear @ (rotation @ Cm)
+
+assert torch.equal(left, right)
+```
+
+真实输出：
+
+$$
+(AB)C=A(BC)=
+\begin{bmatrix}1&-3\\2&0\end{bmatrix}
+$$
+
+无论先计算哪一组矩阵，实际变换顺序始终是：
+
+$$
+v\xrightarrow{C}\xrightarrow{B}\xrightarrow{A}
+$$
+
+括号改变的是组合变换的计算方式，而不是变换执行的顺序。
+
+代码还用不同形状的随机整数矩阵进行了验证：
+
+```python
+P = torch.randint(-5, 6, (4, 5))
+Q = torch.randint(-5, 6, (5, 3))
+R = torch.randint(-5, 6, (3, 2))
+```
+
+| 计算顺序 | 中间结果 Shape | 最终 Shape |
+|---|---|---|
+| `(P @ Q) @ R` | `[4, 3]` | `[4, 2]` |
+| `P @ (Q @ R)` | `[5, 2]` | `[4, 2]` |
+
+最终结果相同，但中间张量形状不同。
+
+这在工程上很重要：不同的结合顺序可能产生不同的计算量和中间内存开销。数学等价并不意味着运行成本相同。
+
+此外，结合律在精确数学运算中成立，但浮点数计算可能因为舍入顺序不同而产生微小差异。Part e 就展示了这一点。
+
+---
+
+#### 5. Part d：真实 GPT-2 MLP 中的矩阵乘法
+
+这是本节与 LLM inference 联系最紧密的部分。
+
+##### 5.1 模型加载
+
+代码没有使用随机初始化权重来模拟 GPT-2，而是构建 nanoGPT 模型，再从 Hugging Face 复制预训练权重。
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+本次实验只提取第一个 Transformer Block 中的 MLP：
+
+```python
+block0 = model.transformer.h[0]
+
+c_fc = block0.mlp.c_fc
+c_proj = block0.mlp.c_proj
+```
+
+![ChatGPT 生成的示意图：GPT-2 block 里 MLP 的位置和各步形状](/lessons/matrix-multiplication/l2-visual-6.png)
+
+##### 5.2 获取 MLP 的真实输入
+
+输入句子：
+
+```text
+The cat sat on the mat because it was tired
+```
+
+Tokenizer 输出了 10 个 token。
+
+![ChatGPT 生成的示意图：输入张量的三个维度：batch 1、token 10、channel 768](/lessons/matrix-multiplication/l2-visual-7.png)
+
+代码先执行 MLP 之前的所有必要计算：
+
+```python
+pos = torch.arange(0, T)
+
+h = model.transformer.wte(idx) + model.transformer.wpe(pos)
+h = h + block0.attn(block0.ln_1(h))
+x = block0.ln_2(h)
+```
+
+| 变量 | Shape | 含义 |
+|---|---|---|
+| `idx` | `[1, 10]` | Token IDs |
+| `pos` | `[10]` | 位置索引 |
+| `wte(idx)` | `[1, 10, 768]` | Token embedding |
+| `wpe(pos)` | `[10, 768]` | Position embedding |
+| `h` | `[1, 10, 768]` | Attention 残差输出 |
+| `x` | `[1, 10, 768]` | MLP 输入 |
+
+因此，`x` 中的每个 token 已经是经过 Attention 处理后的 768 维向量，而不是原始 token embedding。
+
+##### 5.3 MLP 的两个 Linear 层
+
+核心代码只有三行：
+
+```python
+y = x @ W_fc.T + b_fc
+g = block0.mlp.gelu(y)
+z = g @ W_proj.T + b_proj
+```
+
+这就是 GPT-2 MLP 的核心计算过程。
+
+![ChatGPT 生成的示意图：MLP 的计算流程：c_fc 升到 3072 维，GELU，c_proj 降回 768 维](/lessons/matrix-multiplication/l2-visual-8.png)
+
+第一层 `c_fc`：
+
+$$
+\underbrace{X}_{1\times10\times768}
+\underbrace{W_{fc}^{T}}_{768\times3072}
++\underbrace{b_{fc}}_{3072}
+$$
+
+$$
+=Y_{1\times10\times3072}
+$$
+
+第二层 `c_proj`：
+
+$$
+\underbrace{G}_{1\times10\times3072}
+\underbrace{W_{proj}^{T}}_{3072\times768}
++\underbrace{b_{proj}}_{768}
+$$
+
+$$
+=Z_{1\times10\times768}
+$$
+
+两个 bias 都通过 broadcasting 加到各个 token 对应的向量上。
+
+MLP 对每个 token 独立使用相同的权重，不在 token 之间进行信息交换。跨 token 的信息交互主要发生在 Attention 中。
+
+##### 5.4 为什么实际代码要写 `weight.T`？
+
+这是从线性代数过渡到 PyTorch 时很重要的一个细节。
+
+视频使用列向量表示法：
+
+$$
+y=Wv
+$$
+
+其中：
+
+$$
+[3072,768]\times[768,1]
+\to[3072,1]
+$$
+
+但 PyTorch 中，多个 token 通常排列在张量的行方向上。`nn.Linear` 的权重仍然按照 `[out_features, in_features]` 存储。
+
+因此实际计算采用：
+
+$$
+y^T=v^TW^T
+$$
+
+![ChatGPT 生成的示意图：nn.Linear 存的权重形状 \[3072, 768\] 与 x 乘 W 转置的关系](/lessons/matrix-multiplication/l2-visual-9.png)
+
+权重加载阶段的 `.t()` 则是另一个独立的转置操作：
+
+```python
+sd[k].copy_(sd_hf[k].t())
+```
+
+原因是两个模型实现的权重存储约定不同。
+
+| 实现 | c_fc 权重存储 Shape |
+|---|---|
+| Hugging Face GPT-2 Conv1D | `[768, 3072]` |
+| nanoGPT nn.Linear | `[3072, 768]` |
+| nanoGPT 实际右乘的矩阵 | `[768, 3072]` |
+
+转置是为了适配存储和运算约定，并没有改变模型所表达的变换。
+
+##### 5.5 真实输出证明了什么？
+
+代码比较手动展开的矩阵乘法和 nanoGPT 自带的模块计算：
+
+```python
+y = x @ W_fc.T + b_fc
+y_mod = c_fc(x)
+```
+
+真实输出中，第一个 token 的前四个输出值：
+
+| 方法 | 第 0 维 | 第 1 维 | 第 2 维 | 第 3 维 |
+|---|---:|---:|---:|---:|
+| 手动矩阵乘法 | -0.0135 | -2.7485 | -2.6899 | -2.5489 |
+| `c_fc(x)` | -0.0135 | -2.7485 | -2.6899 | -2.5489 |
+
+所有输出元素的最大绝对误差：
+
+| 对比对象 | Max absolute difference |
+|---|---:|
+| `c_fc` | $6.199\times10^{-6}$ |
+| `c_proj` | $2.480\times10^{-5}$ |
+| 完整 MLP | $2.289\times10^{-5}$ |
+
+代码的验证阈值是 `1e-4`，三项比较均通过。
+
+这些数字说明，`nn.Linear` 并不是某种与矩阵乘法不同的神秘神经网络操作。它的核心就是矩阵乘法加偏置，只是底层实现可能使用不同的优化计算路径，因此出现微小的浮点数误差。
+
+##### 5.6 MLP 的 FLOPs 和参数量
+
+代码：
+
+```python
+flops_fc = 2 * T * n_in * n_hidden
+flops_proj = 2 * T * n_hidden * n_in
+```
+
+对于 `c_fc`：
+
+$$
+2\times10\times768\times3072
+=47,185,920
+$$
+
+`c_proj` 具有相同的矩阵乘法计算量。
+
+![ChatGPT 生成的示意图：GPT-2 small 一个 block 的 MLP 矩阵乘法 FLOPs 和参数量](/lessons/matrix-multiplication/l2-visual-10.png)
+
+| 参数 | Shape | 参数量 |
+|---|---|---:|
+| `c_fc.weight` | `[3072, 768]` | 2,359,296 |
+| `c_fc.bias` | `[3072]` | 3,072 |
+| `c_proj.weight` | `[768, 3072]` | 2,359,296 |
+| `c_proj.bias` | `[768]` | 768 |
+| 合计 | — | 4,722,432 |
+
+注意，代码统计的是 GEMM 的 FLOPs，没有额外计入 GELU 和 bias 等操作的计算成本，也不是整个 Transformer Block 的 FLOPs。
+
+---
+
+#### 6. Part e：为什么没有 GELU 就能合并矩阵？
+
+这一部分将视频的二维几何概念和真实 GPT-2 MLP 完整地连接起来。
+
+##### 6.1 移除 GELU
+
+假设 MLP 不包含 GELU，那么：
+
+$$
+y=W_{fc}v+b_{fc}
+$$
+
+$$
+z=W_{proj}y+b_{proj}
+$$
+
+将第一层代入第二层：
+
+$$
+z=W_{proj}(W_{fc}v+b_{fc})+b_{proj}
+$$
+
+展开后得到：
+
+$$
+z=
+\underbrace{(W_{proj}W_{fc})}_{W_{comb}}v
++
+\underbrace{(W_{proj}b_{fc}+b_{proj})}_{b_{comb}}
+$$
+
+即：
+
+$$
+\boxed{z=W_{comb}v+b_{comb}}
+$$
+
+代码正是这样做的：
+
+```python
+W_comb = W_proj @ W_fc
+b_comb = W_proj @ b_fc + b_proj
+
+two_linear = c_proj(c_fc(x))
+one_linear = x @ W_comb.T + b_comb
+```
+
+矩阵形状：
+
+$$
+\underbrace{W_{proj}}_{768\times3072}
+\underbrace{W_{fc}}_{3072\times768}
+=
+\underbrace{W_{comb}}_{768\times768}
+$$
+
+注意，严格来说，带 bias 的 Linear 层属于仿射变换（Affine Transformation），而不只是纯线性变换。但仿射变换之间同样可以进行这种合并。
+
+![ChatGPT 生成的示意图：去掉 GELU 后，两层权重可以合并成一个 768 × 768 的矩阵](/lessons/matrix-multiplication/l2-visual-11.png)
+
+这和视频中的旋转乘剪切完全是同一个数学原理，只不过从二维变换扩展到了高维空间。
+
+##### 6.2 合并后的计算成本
+
+![ChatGPT 生成的示意图：合并后的矩阵乘法 FLOPs 减少到原来的约八分之一](/lessons/matrix-multiplication/l2-visual-12.png)
+
+权重数量和每次前向计算的 GEMM FLOPs 都减少了 87.5%。
+
+这里假设 `W_comb` 已经提前计算好，不计入一次性的矩阵合并成本。这也不代表真实运行时间必然加速 8 倍，因为实际性能还取决于内存访问和硬件利用率。
+
+##### 6.3 为什么合并之后还有误差？
+
+真实输出：
+
+| 数据类型 | 最大绝对误差 |
+|---|---:|
+| FP32 | $1.984\times10^{-4}$ |
+| FP64 | $3.411\times10^{-13}$ |
+
+FP32 下原始输出的最大绝对值为 `116.8740`，而切换为 FP64 之后，误差下降了约九个数量级。
+
+这说明误差主要来自浮点数舍入和累加顺序，而不是矩阵合并公式失效。
+
+对 LLM inference 来说，这是一个重要的工程认知：**数学等价、数值近似等价、逐比特完全一致，是三个不同的概念。**
+
+#### 7. 为什么恢复 GELU 后，两层就不能合并了？
+
+真实 GPT-2 MLP 的计算是：
+
+$$
+z=W_{proj}\,
+\operatorname{GELU}(W_{fc}v+b_{fc})
++b_{proj}
+$$
+
+现在，两次矩阵变换之间插入了一个非线性函数。
+
+GELU 的数学定义可以写成：
+
+$$
+\operatorname{GELU}(x)=x\Phi(x)
+$$
+
+其中 $\Phi(x)$ 是标准正态分布的累积分布函数。下面的图同时展示恒等映射和 GELU，以说明为什么它不是线性变换。
+
+![ChatGPT 生成的示意图：GELU 函数曲线](/lessons/matrix-multiplication/l2-visual-13.png)
+
+纯矩阵变换必须满足线性性质：
+
+$$
+f(av+bw)=af(v)+bf(w)
+$$
+
+但 GELU 不满足这个性质。例如：
+
+$$
+\operatorname{GELU}(1)\approx0.8413
+$$
+
+$$
+\operatorname{GELU}(2)\approx1.9545
+$$
+
+显然：
+
+$$
+\operatorname{GELU}(2)
+\ne 2\operatorname{GELU}(1)
+$$
+
+从 3Blue1Brown 的几何视角看，矩阵变换能够拉伸、旋转、剪切空间，但不会把一条直线弯曲成曲线。GELU 则可以非线性地改变空间中的坐标关系。
+
+所以一般不能找到一个固定矩阵来完整表达带 GELU 的两层变换。
+
+##### 7.1 真实 GPT-2 的验证结果
+
+代码：
+
+```python
+mlp_mod = block0.mlp(x)
+diff_gelu = (mlp_mod - one_linear).abs().max().item()
+```
+
+![ChatGPT 生成的示意图：没有 GELU 时合并误差只有 0.0001984，恢复 GELU 后误差达到 132.1657](/lessons/matrix-multiplication/l2-visual-14.png)
+
+这已经不是浮点数精度问题，而是计算的函数发生了根本变化。
+
+严格来说，这个实验直接验证的是前面推导的权重合并公式在恢复 GELU 后失效；一般不可合并的原因则由 GELU 的非线性性质解释。
+
+##### 7.2 为什么神经网络需要这样的非线性？
+
+假设一个网络没有任何非线性激活函数，即使堆叠 100 个 Linear 层：
+
+$$
+W_{100}W_{99}\cdots W_2W_1v
+$$
+
+也仍然可以合并成一个矩阵（有偏置时则合并为一个仿射变换）。
+
+那么网络的深度就不会带来非线性的函数表达能力。
+
+GELU 的作用不是简单地增加计算步骤，而是让 MLP 能够表达单一线性变换无法表达的复杂函数。这也是将 768 维扩大到 3072 维、执行非线性变换、再压缩回 768 维的意义所在。
+
+---
+
+#### 8. 与后续 LLM inference 知识的关系
+
+这节课建立的矩阵乘法概念，在之后的三个重要主题中会反复出现。
+
+![ChatGPT 生成的示意图：矩阵乘法与 GEMM、Roofline、Tensor Parallelism 的联系](/lessons/matrix-multiplication/l2-visual-15.png)
+
+#### 9. 本节 Implementation 层掌握检查
+
+![ChatGPT 生成的交互图 (截图)：知识检查小测验](/lessons/matrix-multiplication/l2-visual-16.png)
+
+#### 10. 最终需要建立的心智模型
+
+从三个层次理解同一个矩阵乘法：
+
+| 层次 | 理解方式 |
+|---|---|
+| Geometry | 多个线性变换的复合 |
+| Mathematics | 行与列的点积、乘法与累加 |
+| Implementation | GEMM、张量形状变化、特征空间投影 |
+
+整节代码最重要的两组公式是：
+
+$$
+\boxed{M_2(M_1v)=(M_2M_1)v}
+$$
+
+以及：
+
+$$
+\boxed{
+\operatorname{MLP}(X)=
+\operatorname{GELU}(XW_{fc}^{T}+b_{fc})
+W_{proj}^{T}+b_{proj}
+}
+$$
+
+第一个公式解释了矩阵乘法为什么存在，第二个公式解释了 Transformer 如何利用矩阵乘法和非线性函数构建复杂的特征变换。
+
+本次讲解以你提供的源代码、运行输出和视频字幕为依据，没有重新下载 GPT-2 权重执行完整实验。图示用于解释数学过程，数值实验结果均采用你提供的运行记录。
+{/* chatgpt:end l2 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "手算两个 2×2 矩阵的乘法，并解释结果为什么等于两次变换的复合。",
-    "区分矩阵乘法、逐元素乘法和 broadcasting，各举一个 PyTorch 例子。",
+    "不看资料，解释为什么 M2 M1 等于先做 M1、再做 M2 这两次变换的复合，以及为什么要从右往左读。",
+    "手算 [[1, 2, 3], [4, 5, 6]] 乘 [[7, 8], [9, 10], [11, 12]]，并说出 C[0, 1] 是哪一行和哪一列的点积。",
+    "推导 GPT-2 small 第 0 层 MLP 里 c_fc 和 c_proj 的输入输出形状 (10 个 token)，以及两次矩阵乘法各自的 FLOPs。",
+    "解释为什么 nn.Linear 存的权重形状是 [3072, 768]，计算却写成 x @ W.T + b。",
   ]}
-  transfer="矩阵乘法一般不满足交换律。这对 Transformer 里多个线性层的先后顺序意味着什么？"
+  transfer="去掉 MLP 中间的 GELU 以后，两层可以合并成一个 768 × 768 的矩阵，计算量能减少到约八分之一。真实模型为什么不这样做？这和深层网络需要非线性有什么关系？"
 />
+
+**实验**：运行 `uv run python examples/matrix-multiplication/run.py`，把结合律那一段的整数矩阵换成随机的 float32 矩阵再比较 (A @ B) @ C 和 A @ (B @ C)，观察误差，并解释为什么浮点数下结合律只是近似成立 (联系 Tensor Parallelism 里按不同顺序求和)。

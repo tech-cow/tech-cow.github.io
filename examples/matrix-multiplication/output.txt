@@ -1,0 +1,103 @@
+Matrix multiplication as composition, from 2x2 matrices to GPT-2 small (block 0 MLP)
+
+a. Composition: first rotate 90 degrees counterclockwise (M1), then shear (M2)
+  Columns of each matrix are where i-hat and j-hat land.
+  M1 = rotation:
+    [ 0 -1]
+    [ 1  0]
+  M2 = shear:
+    [1 1]
+    [0 1]
+  M2 @ M1 (applied right to left: M1 first, then M2):
+    [ 1 -1]
+    [ 1  0]
+  i-hat lands at (1, 1), j-hat lands at (-1, 0)
+  v = (3, 2)
+  M2 @ (M1 @ v) = M2 @ (-2, 3) = (1, 3)
+  (M2 @ M1) @ v = (1, 3)
+  equal: True
+  Column by column, second example: M1 has columns (1, 1), (-2, 0); M2 has columns (0, 1), (2, 0)
+    column 0 of M2 @ M1 = M2 @ (1, 1) = (2, 1)
+    column 1 of M2 @ M1 = M2 @ (-2, 0) = (0, -2)
+    M2 @ M1:
+      [ 2  0]
+      [ 1 -2]
+    stacked columns equal torch's M2 @ M1: True
+
+b. One element by hand: C[i, j] = row i of A dot column j of B
+  A (2x3):
+    [1 2 3]
+    [4 5 6]
+  B (3x2):
+    [ 7  8]
+    [ 9 10]
+    [11 12]
+  C[0, 0] = 1*7 + 2*9 + 3*11 = 58
+  C[0, 1] = 1*8 + 2*10 + 3*12 = 64
+  C[1, 0] = 4*7 + 5*9 + 6*11 = 139
+  C[1, 1] = 4*8 + 5*10 + 6*12 = 154
+  torch A @ B (2x2):
+    [ 58  64]
+    [139 154]
+  by hand equals torch: True
+
+c. Order matters, parentheses do not (A = shear, B = rotation)
+  A @ B (rotate first, then shear):
+    [ 1 -1]
+    [ 1  0]
+  B @ A (shear first, then rotate):
+    [ 0 -1]
+    [ 1  1]
+  A @ B equals B @ A: False
+  C:
+    [2 0]
+    [1 3]
+  (A @ B) @ C:
+    [ 1 -3]
+    [ 2  0]
+  A @ (B @ C):
+    [ 1 -3]
+    [ 2  0]
+  (A @ B) @ C equals A @ (B @ C): True
+  Same check on seeded random integer matrices P [4, 5], Q [5, 3], R [3, 2]:
+    (P @ Q) @ R equals P @ (Q @ R): True, result shape [4, 2]
+
+d. GPT-2 small, block 0 MLP: c_fc and c_proj are matrix multiplications
+  Sentence: 'The cat sat on the mat because it was tired', T = 10 tokens
+  Tokens: 'The' ' cat' ' sat' ' on' ' the' ' mat' ' because' ' it' ' was' ' tired'
+  h = wte(idx) + wpe(pos); h = h + attn(ln_1(h)); x = ln_2(h)
+  x.shape = [1, 10, 768]  (B, T, C)
+  c_fc.weight.shape = [3072, 768]  nn.Linear stores [out, in]
+  W = c_fc.weight.T, W.shape = [768, 3072]  [in, out]
+  y = x @ W + b = x @ c_fc.weight.T + c_fc.bias
+  y.shape = [1, 10, 3072]
+  y[0, 0, :4]       = -0.0135 -2.7485 -2.6899 -2.5489
+  c_fc(x)[0, 0, :4] = -0.0135 -2.7485 -2.6899 -2.5489
+  max abs difference, x @ c_fc.weight.T + c_fc.bias vs c_fc(x): 6.199e-06
+  g = gelu(y); z = g @ c_proj.weight.T + c_proj.bias
+  c_proj.weight.shape = [768, 3072], so W.shape = [3072, 768]
+  z.shape = [1, 10, 768]  back to the residual width
+  max abs difference, g @ c_proj.weight.T + c_proj.bias vs c_proj(g): 2.480e-05
+  max abs difference, written-out MLP vs nanoGPT MLP.forward: 2.289e-05
+  FLOPs (2 x T x in x out, one multiply and one add per weight per token):
+    c_fc:   2 x 10 x 768 x 3072 = 47,185,920
+    c_proj: 2 x 10 x 3072 x 768 = 47,185,920
+    total:  94,371,840
+  Parameters:
+    c_fc.weight   2,359,296   c_fc.bias   3,072
+    c_proj.weight 2,359,296   c_proj.bias   768
+    both weights  4,718,592
+  Row form x @ c_fc.weight.T is the video's column form c_fc.weight @ v, applied to every token at once.
+
+e. The same two layers as a composition (GELU removed)
+  c_proj(c_fc(x)) = x @ (c_proj.weight @ c_fc.weight).T + (c_proj.weight @ c_fc.bias + c_proj.bias)
+  combined matrix c_proj.weight @ c_fc.weight: shape [768, 768], 589,824 parameters
+  combined bias shape [768]
+  max abs difference, two matmuls vs one combined matmul: 1.984e-04 (largest output magnitude 116.8740)
+  same comparison in float64: 3.411e-13 (the float32 gap is rounding)
+  FLOPs for the combined matmul: 2 x 10 x 768 x 768 = 11,796,480
+  with the GELU back: max abs difference, MLP(x) vs combined matmul: 132.1657 (largest output magnitude 95.1298)
+  With the GELU nonlinearity between them, c_fc and c_proj can no longer be merged into one matrix;
+  without it the 3072-wide layer would collapse into a single 768 x 768 linear map.
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e
