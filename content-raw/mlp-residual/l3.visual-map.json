@@ -1,0 +1,54 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 的 MLP 从输入 x [768] 经 c_fc 升维到 3072、GELU [3072]、c_proj 降回 768，得到输出 [768]"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：SwiGLU 把输入 x [d] 分成 Gate Projection xW [m] 和 Up Projection xV [m] 两路，Gate 路经 SiLU 后与 Up 路逐元素相乘，再由 Down Projection 从 m 降回 d"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：FFN 参数量对比，Hidden size 选 768、扩展倍率 4× 时，普通 FFN 4.72 M，不缩减宽度的 SwiGLU 7.08 M，把 intermediate size 缩到 2,048 的 SwiGLU 回到 4.72 M"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：合并前 X 分别乘 Wg 和 Wu 做两次 GEMM 得到 Gate 和 Up，合并后 X 乘拼接好的 [d, 2m] 权重一次得到 [N, 2m] 的 Gate 加 Up"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：未融合时 Kernel 1 SiLU 的中间结果要写回显存再被 Kernel 2 Multiply 读取，融合后一个 Fused Kernel 直接算 SiLU(Gate) × Up 并写出最终结果"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：张量并行下 GPU 0 和 GPU 1 各持有 [N,m/2] 的 Gate 加 Up 分片，各自做 SiluAndMul 和 Down Projection 得到部分结果 Y0、Y1 [N,d]，最后 All-Reduce 相加让两张卡都拿到完整输出"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：左边 Transformer 2017 的 Post-Norm 先 Sublayer 加残差再做 LayerNorm，右边 GPT-2 和 Llama 的 Pre-Norm 先 Norm 再 Sublayer，最后与原始 x 相加"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：输入 x1 到 x4 为 1、2、3、4，gain 为 1 时，LayerNorm 输出 [-1.34, -0.45, 0.45, 1.34]、均值 0.000、分母 1.118，RMSNorm 输出 [0.37, 0.73, 1.10, 1.46]、均值 0.913、分母 2.739，并用柱状图对比"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Residual Stream 执行追踪第 1/9 步初始化，对应 llama.py 第 320 到 322 行，residual 设为 embedding E，hidden states 为 RMSNorm(E)，带上一步和下一步按钮"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：Fused Add + RMSNorm 把子层输出 x 和旧 Residual 相加，一路直接作为新 Residual 输出，另一路经 RMSNorm 得到归一化输出 x"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：MLP 的三类开销，Compute 是 Gate + Up 和 Down Projection 的 GEMM，Memory 是 SiluAndMul、Residual Add、RMSNorm 的显存读写，Communication 是 Column Parallel 加 Row Parallel 只在最后归并一次"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：vLLM 非首层 DecoderLayer 的执行路径，依次是 Fused Add + RMSNorm、Self-Attention、Fused Add + RMSNorm，MLP 内部为 Merged Gate + Up GEMM [N,d] 到 [N,2m]、Fused SiLU + Multiply 到 [N,m]、Down Projection GEMM 回到 [N,d] 和启用 TP 时的 All-Reduce，最后返回 hidden_states 和 residual"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：L3 掌握程度测试共 6 道单选题，覆盖 gate_proj 与 up_proj 合并、Merged Projection 的 FLOPs、Tensor Parallel 通信、DecoderLayer 返回值、Fused Add + RMSNorm 返回两个张量和 RMSNorm 能否替换 LayerNorm"
+  }
+}

@@ -1,0 +1,442 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " sat",
+        " on",
+        " the",
+        " mat",
+        " because",
+        " it",
+        " was",
+        " tired"
+      ]
+    },
+    {
+      "name": "token_ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        3332,
+        319,
+        262,
+        2603,
+        780,
+        340,
+        373,
+        10032
+      ]
+    },
+    {
+      "name": "mlp.x.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "mlp.ln_2.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "mlp.c_fc.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        3072
+      ]
+    },
+    {
+      "name": "mlp.gelu.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        3072
+      ]
+    },
+    {
+      "name": "mlp.c_proj.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "mlp.c_fc.weight.shape",
+      "type": "shape",
+      "value": [
+        3072,
+        768
+      ]
+    },
+    {
+      "name": "mlp.c_proj.weight.shape",
+      "type": "shape",
+      "value": [
+        768,
+        3072
+      ]
+    },
+    {
+      "name": "mlp.positive_share",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.0684,
+        0.1777,
+        0.1846,
+        0.0885,
+        0.0898,
+        0.2415,
+        0.1019,
+        0.098,
+        0.0983,
+        0.2373
+      ]
+    },
+    {
+      "name": "mlp.gelu_min",
+      "type": "float",
+      "decimals": 4,
+      "value": -0.17
+    },
+    {
+      "name": "mlp.check.max_abs_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "mlp.gelu_tanh.max_abs_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0106
+    },
+    {
+      "name": "act.inputs",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -3.0,
+        -2.0,
+        -1.0,
+        -0.5,
+        0.0,
+        0.5,
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "name": "act.gelu",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.004,
+        -0.0455,
+        -0.1587,
+        -0.1543,
+        0.0,
+        0.3457,
+        0.8413,
+        1.9545,
+        2.996
+      ]
+    },
+    {
+      "name": "act.gelu_tanh",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.0036,
+        -0.0454,
+        -0.1588,
+        -0.1543,
+        0.0,
+        0.3457,
+        0.8412,
+        1.9546,
+        2.9964
+      ]
+    },
+    {
+      "name": "act.relu",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        1.0,
+        2.0,
+        3.0
+      ]
+    },
+    {
+      "name": "resid.norm_token0",
+      "type": "floats",
+      "decimals": 2,
+      "value": [
+        10.13,
+        132.81,
+        636.21,
+        2563.77,
+        2748.11,
+        2897.03,
+        2990.5,
+        3046.45,
+        3080.15,
+        3100.89,
+        3111.45,
+        3112.5,
+        379.51
+      ]
+    },
+    {
+      "name": "resid.norm_rest",
+      "type": "floats",
+      "decimals": 2,
+      "value": [
+        5.19,
+        56.66,
+        57.73,
+        63.22,
+        68.02,
+        75.21,
+        82.36,
+        93.29,
+        108.32,
+        132.62,
+        168.05,
+        253.19,
+        463.29
+      ]
+    },
+    {
+      "name": "resid.attn_update",
+      "type": "floats",
+      "decimals": 2,
+      "value": [
+        30.66,
+        10.3,
+        8.91,
+        7.86,
+        9.38,
+        10.44,
+        10.3,
+        11.39,
+        12.54,
+        14.78,
+        19.14,
+        201.54
+      ]
+    },
+    {
+      "name": "resid.mlp_update",
+      "type": "floats",
+      "decimals": 2,
+      "value": [
+        32.87,
+        10.92,
+        11.86,
+        12.6,
+        14.2,
+        17.47,
+        20.75,
+        25.3,
+        32.85,
+        43.18,
+        96.78,
+        112.34
+      ]
+    },
+    {
+      "name": "resid.check.max_abs_diff_logits",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "ln_1.mean_in",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.0068,
+        0.0005,
+        -0.0031,
+        -0.0045,
+        -0.0036,
+        -0.0005,
+        -0.0034,
+        -0.0024,
+        -0.0041,
+        -0.0017
+      ]
+    },
+    {
+      "name": "ln_1.var_in",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.1336,
+        0.0478,
+        0.0414,
+        0.0326,
+        0.0325,
+        0.0378,
+        0.0308,
+        0.0302,
+        0.0294,
+        0.0348
+      ]
+    },
+    {
+      "name": "ln_1.mean_norm",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "ln_1.var_norm",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.9999,
+        0.9998,
+        0.9998,
+        0.9997,
+        0.9997,
+        0.9997,
+        0.9997,
+        0.9997,
+        0.9997,
+        0.9997
+      ]
+    },
+    {
+      "name": "ln_1.mean_out",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.005,
+        -0.0062,
+        -0.0056,
+        -0.0043,
+        -0.0053,
+        -0.0055,
+        -0.0051,
+        -0.0056,
+        -0.0046,
+        -0.0046
+      ]
+    },
+    {
+      "name": "ln_1.var_out",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.005,
+        0.0123,
+        0.0124,
+        0.0078,
+        0.0078,
+        0.0149,
+        0.0098,
+        0.008,
+        0.0086,
+        0.0136
+      ]
+    },
+    {
+      "name": "params.attn",
+      "type": "int",
+      "value": 2362368
+    },
+    {
+      "name": "params.mlp",
+      "type": "int",
+      "value": 4722432
+    },
+    {
+      "name": "params.ln",
+      "type": "int",
+      "value": 3072
+    },
+    {
+      "name": "params.block",
+      "type": "int",
+      "value": 7087872
+    },
+    {
+      "name": "params.mlp_share_block",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.6663
+    },
+    {
+      "name": "params.mlp_share_attn_mlp",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.6666
+    },
+    {
+      "name": "flops.mlp_per_token",
+      "type": "int",
+      "value": 9437184
+    },
+    {
+      "name": "flops.attn_weights_per_token",
+      "type": "int",
+      "value": 4718592
+    },
+    {
+      "name": "flops.attn_scores_per_token",
+      "type": "int",
+      "value": 30720
+    },
+    {
+      "name": "flops.mlp_share",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.6652
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}

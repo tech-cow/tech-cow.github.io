@@ -1,0 +1,82 @@
+MLP, residual stream and LayerNorm in GPT-2 small (nanoGPT Block)
+
+Sentence: 'The cat sat on the mat because it was tired'
+Tokens (GPT-2 tokenizer), T = 10:
+   0  id   464  'The'
+   1  id  3797  ' cat'
+   2  id  3332  ' sat'
+   3  id   319  ' on'
+   4  id   262  ' the'
+   5  id  2603  ' mat'
+   6  id   780  ' because'
+   7  id   340  ' it'
+   8  id   373  ' was'
+   9  id 10032  ' tired'
+
+1. Layer 0 MLP, step by step (B = batch, T = tokens, C = 768):
+  x = x + attn(ln_1(x)), block 0    x.shape   = [1, 10, 768]   (B, T, C)
+  ln_2(x), input of the MLP         x.shape   = [1, 10, 768]   (B, T, C)
+  c_fc(x): Linear 768 to 3072       h.shape   = [1, 10, 3072]  (B, T, 4C)
+  gelu(h)                           a.shape   = [1, 10, 3072]  (B, T, 4C)
+  c_proj(a): Linear 3072 to 768     y.shape   = [1, 10, 768]   (B, T, C)
+  c_fc.weight.shape   = [3072, 768]  (out, in) as stored by nn.Linear
+  c_proj.weight.shape = [768, 3072]
+  Every token goes through the same weights on its own; T only rides along as a batch axis.
+  Share of the 3072 hidden units with gelu output > 0, token ' cat': 0.1777
+  Same share averaged over all 10 tokens: 0.1386
+  Smallest gelu output anywhere in layer 0: -0.1700 (GELU dips just below 0)
+  Check, step by step vs MLP.forward, max abs difference: 0.000e+00
+  Exact GELU vs tanh GELU (original GPT-2), max abs difference in y: 1.055e-02
+
+2. GELU vs ReLU on a few inputs:
+  x                 -3.0     -2.0     -1.0     -0.5      0.0      0.5      1.0      2.0      3.0
+  GELU (exact)   -0.0040  -0.0455  -0.1587  -0.1543   0.0000   0.3457   0.8413   1.9545   2.9960
+  GELU (tanh)    -0.0036  -0.0454  -0.1588  -0.1543   0.0000   0.3457   0.8412   1.9546   2.9964
+  ReLU            0.0000   0.0000   0.0000   0.0000   0.0000   0.5000   1.0000   2.0000   3.0000
+  ReLU cuts every negative input to 0; GELU lets small negatives through, smallest about -0.17.
+
+3. Residual stream through the 12 blocks (L2 norm of a token's 768-dim vector):
+  'rest' = mean over tokens 1 to 9; 'attn' and 'mlp' = mean norm of the update each adds
+  layer  ||x|| token 0  ||x|| rest  attn update  mlp update
+      0          10.13        5.19        30.66       32.87
+      1         132.81       56.66        10.30       10.92
+      2         636.21       57.73         8.91       11.86
+      3        2563.77       63.22         7.86       12.60
+      4        2748.11       68.02         9.38       14.20
+      5        2897.03       75.21        10.44       17.47
+      6        2990.50       82.36        10.30       20.75
+      7        3046.45       93.29        11.39       25.30
+      8        3080.15      108.32        12.54       32.85
+      9        3100.89      132.62        14.78       43.18
+     10        3111.45      168.05        19.14       96.78
+     11        3112.50      253.19       201.54      112.34
+    out         379.51      463.29   (after block 11, before ln_f)
+  Each block only adds to x; nothing overwrites it. Token 0 grows far larger than the rest.
+  Check, hand-written loop + ln_f + lm_head vs GPT.forward logits, max abs difference: 0.000e+00
+
+4. ln_1 of block 0, per token (mean and variance over the 768 features, biased variance):
+  token          mean in    var in  mean norm  var norm  mean out   var out
+  'The'          -0.0068    0.1336    -0.0000    0.9999   -0.0050    0.0050
+  ' cat'          0.0005    0.0478    -0.0000    0.9998   -0.0062    0.0123
+  ' sat'         -0.0031    0.0414    -0.0000    0.9998   -0.0056    0.0124
+  ' on'          -0.0045    0.0326     0.0000    0.9997   -0.0043    0.0078
+  ' the'         -0.0036    0.0325     0.0000    0.9997   -0.0053    0.0078
+  ' mat'         -0.0005    0.0378    -0.0000    0.9997   -0.0055    0.0149
+  ' because'     -0.0034    0.0308    -0.0000    0.9997   -0.0051    0.0098
+  ' it'          -0.0024    0.0302     0.0000    0.9997   -0.0056    0.0080
+  ' was'         -0.0041    0.0294     0.0000    0.9997   -0.0046    0.0086
+  ' tired'       -0.0017    0.0348    -0.0000    0.9997   -0.0046    0.0136
+  in   = wte + wpe, the input of block 0
+  norm = (x - mean) / sqrt(var + 1e-5): mean 0 and variance about 1 for every token
+  out  = norm * ln_1.weight + ln_1.bias, the learned gain and bias move it away from 0 and 1
+
+5. One block: parameters and weight matmul FLOPs
+  attention (c_attn + c_proj, with biases):  2,362,368 parameters
+  MLP       (c_fc + c_proj, with biases):    4,722,432 parameters
+  LayerNorm (ln_1 + ln_2):                       3,072 parameters
+  block total:                               7,087,872 parameters
+  MLP share of the block: 0.6663; of attention + MLP: 0.6666
+  FLOPs per token, T = 10: MLP 9,437,184; attention weights 4,718,592; q @ k^T and att @ v over all 10 keys 30,720
+  MLP share of these FLOPs at T = 10: 0.6652 (the attention score part grows with T)
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e

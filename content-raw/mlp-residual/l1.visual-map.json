@@ -1,0 +1,34 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：Pre-Norm 的 Transformer Block 从输入 X 依次经过 Layer Normalization、Multi-Head Attention 和一个加号节点，再经过 Layer Normalization、MLP / FFN 和第二个加号节点得到输出 Y，两条绿色 Residual 线把每段的输入直接接到对应的加号上"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：一个全连接 MLP 从 4 维输入层经 W1 扩展到 16 维隐藏层做非线性激活，再经 W2 投影回 4 维输出层"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：用色块条表示 MLP 的四步，4 维输入特征升维到 16 维，经过非线性激活后仍是 16 维，最后降维回 4 维"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：上半部分 The、cat、sleeps 三个 token 通过 Self-Attention 交叉连线互相取信息得到 The'、cat'、sleeps'，下半部分每个 token 各自独立经过共享权重的 MLP 得到 The''、cat''、sleeps''"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：左边普通连接中输入 x 经过神经网络 F(x) 得到 y = F(x)，右边残差连接多了一条把原始输入 x 送到加号节点的绿色旁路，得到 y = x + F(x)"
+  },
+  "6": {
+    "file": "l1-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：原始输入 x = [1.0, 2.0, 3.0, 4.0] 加上用滑块调节的修改量 F(x) = [0.2, -0.5, 0.8, -0.1]，得到残差输出 y = [1.2, 1.5, 3.8, 3.9]，底部有重置数值按钮"
+  },
+  "7": {
+    "file": "l1-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：原始 Token 表示 x0 经过三次特征更新 x1 = x0 + F1(x0)、x2 = x1 + F2(x1)、x3 = x2 + F3(x2)，最终成为经过多层加工的特征表示"
+  },
+  "8": {
+    "file": "l1-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：一张五行图标列表，分别是 Embedding 信息表示、Attention 信息交换、MLP 信息加工、Residual 信息累积和 LayerNorm 信息归一化，每行附一句作用说明"
+  }
+}
