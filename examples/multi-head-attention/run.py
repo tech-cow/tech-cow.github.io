@@ -123,6 +123,15 @@ def single_head(x, w_q, b_q, w_k, b_k, w_v, b_v, mask):
     return att @ v, att  # (B, T, hs), (B, T, T)
 
 
+def token_label(tid, tok):
+    """Printable ASCII label for a token, so output.txt stays ASCII for any SENTENCE.
+
+    GPT-2's byte-level BPE can split one character (CJK, emoji) across several tokens;
+    such a token decodes to U+FFFD on its own, so it is labelled by its id instead.
+    """
+    return f"<id {tid}>" if "\ufffd" in tok else ascii(tok)
+
+
 def rnd(t):
     """Round a tensor (or float) to DECIMALS and return plain Python floats."""
     if isinstance(t, torch.Tensor):
@@ -148,6 +157,9 @@ def main():
     ids = tokenizer.encode(SENTENCE)
     tokens = [tokenizer.decode([i]) for i in ids]
     T = len(ids)
+    if not 1 <= T <= cfg.block_size:
+        raise SystemExit(f"SENTENCE has {T} tokens; GPT-2 small accepts 1 to {cfg.block_size}.")
+    labels = [token_label(i, t) for i, t in zip(ids, tokens)]
     idx = torch.tensor([ids], dtype=torch.long, device=device)
 
     # K and V of every layer, captured from c_attn's output during a normal forward.
@@ -230,7 +242,7 @@ def main():
     for h in range(n_head):
         row = head_atts[h][0, last]
         j = int(torch.argmax(row).item())
-        per_head.append({"head": h, "key_index": j, "key_token": tokens[j], "weight": row[j].item(),
+        per_head.append({"head": h, "key_index": j, "weight": row[j].item(),
                          "self_weight": row[last].item()})
 
     elem_bytes = torch.tensor([], dtype=KV_DTYPE).element_size()
@@ -248,8 +260,8 @@ def main():
     out = lines.append
     out("Multi-head attention in GPT-2 small, layer 0 (nanoGPT CausalSelfAttention)")
     out("")
-    out(f"Sentence: {SENTENCE!r}")
-    out(f"T = {T} tokens: " + " ".join(repr(t) for t in tokens))
+    out(f"Sentence: {ascii(SENTENCE)}")
+    out(f"T = {T} tokens: " + " ".join(labels))
     out(f"n_embd C = {C}, n_head nh = {n_head}, head_size hs = C / nh = {hs}")
     out("")
     out("1. From c_attn to (B, nh, T, hs), model.py lines 56 to 59")
@@ -269,10 +281,10 @@ def main():
     out(f"  q[:, h] equals q_flat[:, :, h*{hs}:(h+1)*{hs}] for every head h (same for k, v): {slice_ok}")
     out("  view splits the last axis 768 into 12 x 64; transpose only swaps two strides.")
     out("")
-    out(f"2. Twelve heads, each attending on its own (query = last token {tokens[last]!r}, position {last})")
+    out(f"2. Twelve heads, each attending on its own (query = last token {labels[last]}, position {last})")
     out(f"  {'head':>4}  {'top key':<16} {'weight':>7}  {'weight on itself':>16}")
     for r in per_head:
-        key = f"{r['key_index']} {r['key_token']!r}"
+        key = f"{r['key_index']} {labels[r['key_index']]}"
         out(f"  {r['head']:>4}  {key:<16} {r['weight']:>7.{DECIMALS}f}  {r['self_weight']:>16.{DECIMALS}f}")
     distinct = sorted({r["key_index"] for r in per_head})
     out(f"  Distinct top keys across the 12 heads: {len(distinct)} ({', '.join(str(d) for d in distinct)})")
@@ -334,8 +346,9 @@ def main():
         {"name": "kv.bytes_per_token", "type": "int", "value": kv_formula},
         {"name": "kv.bytes_per_token_measured", "type": "int", "value": kv_measured},
         {"name": "kv.bytes_full_context", "type": "int", "value": kv_full_context},
-        {"name": "kv.hypothetical_4_kv_heads", "type": "int", "value": hypo[0][1]},
-        {"name": "kv.hypothetical_1_kv_head", "type": "int", "value": hypo[1][1]},
+    ] + [
+        {"name": f"kv.hypothetical_{n_kv}_kv_head{'s' if n_kv > 1 else ''}", "type": "int", "value": by}
+        for n_kv, by in hypo
     ]
     payload = {
         "version": 1,
@@ -348,8 +361,11 @@ def main():
         },
     }
 
-    (HERE / "output.txt").write_text(text, encoding="ascii")
-    (HERE / "output.json").write_text(json.dumps(payload, indent=2, ensure_ascii=True) + "\n", encoding="ascii")
+    # Encode both files before opening either, so an encoding error cannot leave a truncated output.txt.
+    txt_bytes = text.encode("ascii")
+    json_bytes = (json.dumps(payload, indent=2, ensure_ascii=True) + "\n").encode("ascii")
+    (HERE / "output.txt").write_bytes(txt_bytes)
+    (HERE / "output.json").write_bytes(json_bytes)
     print(text, end="")
 
 
