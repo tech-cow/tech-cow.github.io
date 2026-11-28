@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "records": [
+    {"name": "q.shape", "type": "shape", "value": [1, 12, 8, 32]},
+    {"name": "att[0,0,-1,:]", "type": "floats", "decimals": 4, "value": [0.1234, 0.2399, 0.6421]},
+    {"name": "wei[0]", "type": "floats", "decimals": 4, "value": [[1.0, 0.0]]},
+    {"name": "tokens", "type": "strings", "value": ["Zhang", " Weiwei", " writes"]},
+    {"name": "n_params", "type": "floats", "decimals": 0, "value": 124439808},
+    {"name": "extra", "type": "int", "value": 1}
+  ]
+}

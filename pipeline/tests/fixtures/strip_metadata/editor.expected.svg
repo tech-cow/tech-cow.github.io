@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<svg xmlns="http://www.w3.org/2000/svg"
+   width="40" height="20">
+  
+  
+  
+  <g id="layer1">
+    <rect x="1" y="1" width="10" height="10" fill="#36c"/>
+    <text x="20" y="12">Q K V</text>
+  </g>
+</svg>

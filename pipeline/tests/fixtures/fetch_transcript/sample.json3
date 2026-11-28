@@ -1,0 +1,7 @@
+{"wireMagic": "pb3", "events": [
+ {"tStartMs": 0, "dDurationMs": 2500, "segs": [{"utf8": "hello and welcome"}, {"utf8": " to the lesson"}]},
+ {"tStartMs": 2500, "dDurationMs": 10, "aAppend": 1, "segs": [{"utf8": "\n"}]},
+ {"tStartMs": 3000},
+ {"tStartMs": 61250, "dDurationMs": 4000, "segs": [{"utf8": "every token\nlooks at the others"}]},
+ {"tStartMs": 3725500, "dDurationMs": 1500, "segs": [{"utf8": "that is the whole idea"}]}
+]}
