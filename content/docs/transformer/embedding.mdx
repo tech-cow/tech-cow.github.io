@@ -2,32 +2,2167 @@
 title: "Embedding"
 description: "token ID 怎么查表变成向量，embedding 表的形状和参数量。"
 lesson_id: embedding
-status: planned
+status: draft
 author_reviewed_at:
 video_start: 1331
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释 Transformer 里 embedding 的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### Transformer 中的 Embedding（嵌入）
+
+#### 1. Embedding 是什么？
+
+**Embedding 的本质，是将离散的 Token 映射为连续的高维向量。**
+
+Transformer 无法直接对文字进行数学运算，因此需要先将文字转换成向量，才能进行矩阵乘法、Self-Attention 等计算。
+
+例如，输入一句话：「我喜欢苹果」。
+
+![ChatGPT 生成的示意图：“我喜欢苹果”经过分词变成 3 个 token、再变成 token ID，每个 ID 映射成一个 4 维 embedding 向量，最后送进 Transformer 层 (数值仅为示意)](/lessons/embedding/l1-visual-1.png)
+
+Token ID 只是一个编号，本身不包含语义信息。而 Embedding 向量可以通过训练逐渐获得语义特征。
+
+---
+
+#### 2. 为什么需要 Embedding？
+
+假设我们希望模型理解不同词语之间的关系。
+
+![ChatGPT 生成的示意图：embedding 向量空间的二维概念图，水果、动物、交通工具各自聚成一团 (并非真实模型的测量结果)](/lessons/embedding/l1-visual-2.png)
+
+训练后的 Embedding 往往具有以下特征：
+
+- 语义相似的词，向量可能更加接近。
+- 语义不同的词，向量可能具有较大的差异。
+- 词语之间的某些关系可以通过向量运算表达。
+
+**Embedding 将语言中的语义关系转化为数学空间中的几何关系。**
+
+实际模型通常具有数百甚至数千个向量维度，而不是只有二维。
+
+---
+
+#### 3. Embedding 的数学原理
+
+Embedding 本质上是一个可训练的权重矩阵（Embedding Matrix）。
+
+假设：
+
+- 词表大小（Vocabulary Size）为 6。
+- 嵌入维度（Embedding Dimension）为 4。
+
+那么 Embedding Matrix 的形状就是：
+
+$$
+E\in\mathbb{R}^{6\times4}
+$$
+
+![ChatGPT 生成的交互图 (截图)：Embedding Lookup，选中 token “苹果”，从 6 行 4 列的 embedding 矩阵里取出 ID 3 那一行作为它的向量](/lessons/embedding/l1-visual-3.png)
+
+假设输入 Token 是「苹果」，其 ID 为 3，那么直接提取矩阵中索引为 3 的行：
+
+$$
+x=E[3]=[0.7,-0.2,0.6,0.4]
+$$
+
+这个过程叫作 **Embedding Lookup（嵌入查表）**。
+
+在数学上，它等价于将 One-Hot 向量与 Embedding Matrix 相乘：
+
+$$
+x=\text{OneHot}(3)\cdot E
+$$
+
+但实际实现中直接查表更加高效。
+
+---
+
+#### 4. Embedding 是如何学习语义的？
+
+Embedding Matrix 中的数值通常不是人工定义的，而是通过神经网络训练自动学习的。
+
+![ChatGPT 生成的示意图：embedding 矩阵的训练循环：随机初始化、前向传播、计算 loss、反向传播算梯度、更新矩阵，然后重复](/lessons/embedding/l1-visual-4.png)
+
+参数更新遵循梯度下降的基本原理：
+
+$$
+E_{\text{new}}=E_{\text{old}}-\eta
+\frac{\partial L}{\partial E}
+$$
+
+随着训练进行，出现在相似语言环境中的 Token，可能逐渐获得具有相似特征的向量。
+
+---
+
+#### 5. Transformer 中的位置信息
+
+Token Embedding 存在一个问题：它本身不包含 Token 在句子中的位置信息。
+
+例如：
+
+- 我喜欢你。
+- 你喜欢我。
+
+两句话包含相同的 Token，但排列顺序不同，含义也不同。
+
+在原始 Transformer 中，通过 **Positional Encoding（位置编码）** 解决这个问题。
+
+![ChatGPT 生成的示意图：每个 token 的 token embedding 加上 positional encoding 得到 input embedding，X = E_token + E_position](/lessons/embedding/l1-visual-5.png)
+
+| 类型 | 作用 |
+|---|---|
+| Token Embedding | 表示 Token 的内容和语义特征 |
+| Positional Encoding | 提供 Token 的位置信息 |
+| Input Representation | 结合内容与位置信息的输入表示 |
+
+需要注意，现代 Transformer 也经常使用 RoPE（旋转位置编码），它通常作用于 Attention 中的 Q、K 向量，而不是直接与 Token Embedding 相加。
+
+---
+
+#### 6. Embedding 与 Self-Attention 的关系
+
+假设输入序列包含 3 个 Token，模型维度为 4，那么经过 Embedding 后得到：
+
+$$
+X=
+\begin{bmatrix}
+0.2&0.8&-0.3&0.5\\
+-0.4&0.3&0.9&0.1\\
+0.7&-0.2&0.6&0.4
+\end{bmatrix}_{3\times4}
+$$
+
+Self-Attention 再通过三个可训练的权重矩阵，将 $X$ 转换为 Q、K、V。
+
+![ChatGPT 生成的示意图：input embedding X 分别乘 W_Q、W_K、W_V 得到 Q、K、V，经过 self-attention 得到融合上下文信息的向量表示](/lessons/embedding/l1-visual-6.png)
+
+例如，「苹果是一种水果」和「苹果发布了新手机」。
+
+假设两处「苹果」具有相同的 Token ID，那么它们的初始 Token Embedding 是相同的。但经过 Self-Attention 后，由于上下文不同，最终的向量表示也会不同。
+
+---
+
+#### 7. 从代码角度理解 Embedding
+
+以 PyTorch 为例：
+
+```python
+import torch
+import torch.nn as nn
+
+# 词表大小为 6，Embedding 维度为 4
+embedding = nn.Embedding(
+    num_embeddings=6,
+    embedding_dim=4
+)
+
+# 输入 Token IDs
+token_ids = torch.tensor([0, 2, 3])
+
+# Embedding Lookup
+X = embedding(token_ids)
+
+print(X.shape)
+# torch.Size([3, 4])
+```
+
+如果包含 Batch 维度，张量的形状变化为：
+
+$$
+\underbrace{(B,T)}_{\text{Token IDs}}
+\xrightarrow{\text{Embedding}}
+\underbrace{(B,T,D)}_{\text{Vectors}}
+$$
+
+其中：
+
+| 符号 | 含义 |
+|---|---|
+| B | Batch Size，批次大小 |
+| T | Sequence Length，序列长度 |
+| D | Embedding Dimension，嵌入维度 |
+
+#### 8. 核心总结
+
+| 组件 | 核心功能 |
+|---|---|
+| Tokenizer | 将文本拆分为 Token |
+| Token ID | 为 Token 提供唯一编号 |
+| Embedding | 将编号转换为可学习的向量 |
+| Positional Encoding | 为模型提供位置信息 |
+| Self-Attention | 建立 Token 之间的上下文关系 |
+
+**Embedding 解决的是如何用数学表示语言的问题，而 Self-Attention 解决的是如何利用上下文理解语言的问题。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+下面的输出由 [`examples/embedding/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/embedding/run.py) 在 CPU 上运行得到：用 nanoGPT 的 `GPT` (commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L126-L138)，原样引入) 装上 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`)，把一句话的 token ID 送进 `wte` 查表 (model.py [第 177 行](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L177))；再用 one-hot 乘 `wte.weight` 验证查表就是矩阵乘法，打印 `wte` 和 `wpe` 的形状与参数量，并检查 `lm_head.weight` 和 `wte.weight` 是同一个张量 (weight tying，model.py [第 138 行](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L138))。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/embedding/run.py
+```
+
+<OutputBlock src="examples/embedding/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：GPT-2 small 里 token ID 查表、one-hot 矩阵乘法、加位置 embedding，以及 lm_head 共享 wte 的真实形状 (T = 6)](/lessons/embedding/embedding-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：bigram 模型的 nn.Embedding(vocab_size, vocab_size)，输入 xb 里的 ID 43 取出表的第 43 行](/lessons/embedding/frame-00h23m45s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=1425s) 0:23:45。*
+
+![视频截图：v2.py 里的 token embedding 表、位置 embedding 表和 lm_head，forward 里 x = tok_emb + pos_emb](/lessons/embedding/frame-01h01m20s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=3680s) 1:01:20。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面链接的 run.py 全文和它引用的 nanoGPT model.py 相关行 (第 126 到 138 行、第 170 到 191 行)、上面的真实运行输出、视频 0:22:11 到 0:25:00 和 0:58:17 到 1:01:45 两段字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构，并和视频里 nn.Embedding 查表的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+### Embedding · L2 Implementation：从 Token ID 到向量
+
+这节代码使用的不是一个随机初始化的教学模型，而是 **nanoGPT 的 GPT-2 small 实现，加载 Hugging Face 的真实预训练权重**。
+
+它的核心目的是通过实际代码和运行结果验证四件事：
+
+- Token ID 如何通过 `nn.Embedding` 查表变成向量。
+- Embedding 查表为什么在数学上等价于 One-hot 向量与矩阵相乘。
+- Embedding 表的形状、参数量以及显存占用。
+- GPT-2 如何通过 Weight Tying，让输入端的 Embedding 和输出端的 LM Head 共享权重。
+
+#### 1. 建立整体认知
+
+先把 Embedding 放到 GPT-2 完整的 Forward Pass 中理解。
+
+![ChatGPT 生成的示意图：“The cat sat on the mat”从 token ID \[1, 6\] 到 wte 和 wpe 查表、x = tok_emb + pos_emb、12 个 Transformer block、取最后一个位置，再经复用 wte 权重的 LM head 得到 \[1, 1, 50257\] 的 logits](/lessons/embedding/l2-visual-1.png)
+
+蓝色部分就是本节重点研究的代码。
+
+Embedding 处于模型的输入端，将离散的整数 ID 转换成神经网络能够处理的浮点向量；而 LM Head 位于输出端，将经过 Transformer 处理的隐藏向量转换成整个词表上的预测分数。GPT-2 使用同一张权重表完成这两个方向不同的操作。
+
+#### 2. 代码的整体结构
+
+`run.py` 可以划分为以下几个部分：
+
+| 代码部分 | 作用 |
+|---|---|
+| 全局配置 | 固定模型版本、运行环境和随机种子 |
+| `load_nanogpt()` | 导入原版 nanoGPT 源代码 |
+| `build_gpt2_small()` | 构建模型并加载真实预训练权重 |
+| `main()`：Lookup | 验证 Token Embedding 查表 |
+| `main()`：One-hot | 验证查表等价于矩阵乘法 |
+| `main()`：Position | 加入位置向量 |
+| `main()`：Weight Tying | 验证输入端和输出端的权重共享 |
+| `main()`：Parameter Count | 统计参数量和权重存储空间 |
+| 输出部分 | 保存 `output.txt` 和 `output.json` |
+
+##### 2.1 构建真实的 GPT-2 small
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+这些配置决定了 GPT-2 small 的基本结构。
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | 每层 Attention Head 数量 |
+| `n_embd` | 768 | Embedding 和隐藏向量的维度 |
+| `vocab_size` | 50257 | 词表大小 |
+| `block_size` | 1024 | 最大序列长度 |
+
+接下来创建 nanoGPT 模型：
+
+```python
+model = nanogpt.GPT(config)
+```
+
+此时模型已经拥有完整的网络结构，但权重仍然是初始化的权重。
+
+随后加载 Hugging Face 的预训练模型：
+
+```python
+model_hf = GPT2LMHeadModel.from_pretrained(
+    GPT2_MODEL,
+    revision=GPT2_REVISION
+)
+```
+
+再将预训练权重复制到 nanoGPT 中。
+
+其中部分 Attention 和 MLP 权重需要转置，因为 Hugging Face 的 `Conv1D` 和 nanoGPT 的 `nn.Linear` 使用不同的权重矩阵存储方向。Embedding 表则直接复制，不需要转置。
+
+##### 2.2 设置推理环境
+
+```python
+torch.manual_seed(1337)
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+model.eval()
+```
+
+以及后续的：
+
+```python
+with torch.no_grad():
+```
+
+这些设置是为了让实验尽可能可复现，并且只执行推理，不进行训练。
+
+- `manual_seed`：固定随机种子。
+- `eval()`：切换至推理模式，关闭 Dropout 等训练行为。
+- `no_grad()`：不记录用于反向传播的计算图。
+- `use_deterministic_algorithms()`：使用确定性计算算法。
+
+注意，Embedding 表中的实际数值来自预训练权重，而不是随机种子 `1337` 生成的。
+
+---
+
+#### 3. Token Embedding：从整数 ID 查表得到向量
+
+这是本节最核心的部分。
+
+##### 3.1 创建 Embedding 表
+
+nanoGPT 的 `model.py` 第 127 行：
+
+```python
+wte = nn.Embedding(
+    config.vocab_size,
+    config.n_embd
+)
+```
+
+代入 GPT-2 small 的配置：
+
+```python
+wte = nn.Embedding(50257, 768)
+```
+
+`nn.Embedding` 内部维护着一个可训练的权重矩阵：
+
+$$
+W_{\mathrm{te}}\in\mathbb R^{50257\times768}
+$$
+
+其中 `wte` 指 Word Token Embedding，在这里实际存储的是 token 的向量。
+
+![ChatGPT 生成的示意图：wte.weight 是 50257 行、每行 768 个数的矩阵，'The' 取第 464 行，' cat' 取第 3797 行](/lessons/embedding/l2-visual-2.png)
+
+这里最重要的认知是：
+
+**Token ID 就是 Embedding 矩阵的行索引。**
+
+ID 是 464，就取索引为 464 的那一行；ID 是 3797，就取索引为 3797 的那一行。索引从 0 开始。
+
+Embedding 不会把整数 464 本身作为一个数值特征进行计算。464 只是查表地址。
+
+##### 3.2 Tokenizer 生成 Token ID
+
+实验代码：
+
+```python
+ids = tokenizer.encode(SENTENCE)
+tokens = [tokenizer.decode([i]) for i in ids]
+
+idx = torch.tensor([ids], dtype=torch.long)
+```
+
+实际输入：
+
+```text
+The cat sat on the mat
+```
+
+实际 Tokenizer 输出：
+
+| 位置 | Token | Token ID |
+|---:|---|---:|
+| 0 | `'The'` | 464 |
+| 1 | `' cat'` | 3797 |
+| 2 | `' sat'` | 3332 |
+| 3 | `' on'` | 319 |
+| 4 | `' the'` | 262 |
+| 5 | `' mat'` | 2603 |
+
+所以 `idx` 是：
+
+```python
+tensor([[464, 3797, 3332, 319, 262, 2603]])
+```
+
+形状为：
+
+```text
+idx.shape = (1, 6)
+```
+
+这里有三个后续会反复使用的维度符号。
+
+| 符号 | 含义 | 本次实验 |
+|---|---|---:|
+| B | Batch Size | 1 |
+| T | Sequence Length | 6 |
+| C | Channels / Hidden Dimension | 768 |
+
+`'The'` 和 `' the'` 是两个不同的 token，不仅大小写不同，后者还包含前导空格，因此它们拥有不同的 ID，对应 Embedding 表中的不同行。
+
+##### 3.3 执行查表
+
+nanoGPT 第 177 行：
+
+```python
+tok_emb = self.transformer.wte(idx)
+```
+
+实验代码进一步验证：
+
+```python
+tok_emb = wte(idx)
+
+by_index = wte.weight[idx]
+
+lookup_equals_index = torch.equal(
+    tok_emb, by_index
+)
+```
+
+真实输出：
+
+```text
+idx.shape        = [1, 6]
+wte.weight.shape = [50257, 768]
+tok_emb.shape    = [1, 6, 768]
+
+wte(idx) equals wte.weight[idx] exactly: True
+```
+
+这个 `True` 说明 `nn.Embedding` 的 Forward Pass 和直接从权重矩阵取出对应行，在本次实验中得到完全相同的数值。
+
+可以把上述代码理解为：
+
+```python
+tok_emb = torch.stack([
+    wte.weight[464],
+    wte.weight[3797],
+    wte.weight[3332],
+    wte.weight[319],
+    wte.weight[262],
+    wte.weight[2603],
+]).unsqueeze(0)
+```
+
+这段是等价的教学写法，不是 PyTorch 的底层实现。
+
+##### 3.4 观察真实的 Embedding 向量
+
+以下交互示意使用材料中真实运行输出的数值。选择不同 token，可以查看该 token 对应行的前 8 个分量。
+
+![ChatGPT 生成的交互图 (截图)：选中 token “The”，显示它的行索引 464 和 wte.weight\[464\] 的前 8 个分量](/lessons/embedding/l2-visual-3.png)
+
+这些数字是在 GPT-2 预训练过程中学习得到的参数，材料中的输出保留了四位小数。
+
+需要注意，单独一个维度通常不能直接解释为某个明确的语义属性。模型使用的是整个 768 维向量所形成的分布式表示。
+
+而且，对于同一个 Token ID，初始的 Token Embedding 始终相同。它还没有融合上下文信息，上下文相关的表示是在后续 Transformer Blocks 中形成的。
+
+---
+
+#### 4. Embedding 查表为什么等价于矩阵乘法
+
+这一部分把 Embedding 与之前学过的线性代数联系起来。
+
+实验代码：
+
+```python
+one_hot = F.one_hot(
+    idx,
+    num_classes=vocab_size
+).to(wte.weight.dtype)
+
+via_matmul = one_hot @ wte.weight
+```
+
+##### 4.1 One-hot 向量
+
+假设一个简化模型只有 5 个 token，每个 token 对应一个 3 维向量。
+
+Embedding 矩阵为：
+
+$$
+W=
+\begin{bmatrix}
+1&2&3\\
+4&5&6\\
+7&8&9\\
+10&11&12\\
+13&14&15
+\end{bmatrix}
+$$
+
+当 Token ID 为 2 时，其 One-hot 向量为：
+
+$$
+e_2=\begin{bmatrix}0&0&1&0&0\end{bmatrix}
+$$
+
+执行矩阵乘法：
+
+$$
+e_2W=
+\begin{bmatrix}7&8&9\end{bmatrix}
+$$
+
+本质上就是以 One-hot 向量的分量作为系数，对矩阵的各行进行线性组合。由于只有一个系数为 1，其余系数都是 0，所以最终只保留一行。
+
+![ChatGPT 生成的交互图 (截图)：one-hot 向量 \[0, 0, 1, 0, 0\] 乘 5 × 3 的 embedding 矩阵，结果正好是矩阵第 2 行 \[7, 8, 9\]](/lessons/embedding/l2-visual-4.png)
+
+##### 4.2 对应真实 GPT-2 的矩阵形状
+
+实验中的 One-hot 张量：
+
+```text
+one_hot.shape = [1, 6, 50257]
+```
+
+每个 Token ID 被表示成一个 50257 维的 One-hot 向量。
+
+矩阵乘法为：
+
+$$
+\underbrace{E}_{1\times6\times50257}
+\ @\
+\underbrace{W_{\mathrm{te}}}_{50257\times768}
+=
+\underbrace{X}_{1\times6\times768}
+$$
+
+真实运行结果：
+
+```text
+max abs difference vs wte(idx): 0.0
+bit-for-bit equal: True
+```
+
+这里通过 `torch.equal()` 和最大绝对误差验证，两种实现得到的张量逐元素完全相等。
+
+##### 4.3 为什么实际模型不使用 One-hot 矩阵乘法？
+
+因为绝大多数乘法都是没有必要的。
+
+| | Embedding Lookup | One-hot Matmul |
+|---|---|---|
+| 输入 | 整数 ID | 高维 One-hot 向量 |
+| 操作 | 直接读取指定行 | 矩阵乘法 |
+| 是否构造 One-hot | 否 | 是 |
+| 数学结果 | 相同 | 相同 |
+| 实际模型使用 | 是 | 通常否 |
+
+对单个 token 而言，查表只需要读取对应的 768 个权重数值，而不需要构造一个 50257 维的稀疏向量再进行稠密矩阵乘法。
+
+**Embedding 在数学上可以表示成线性变换，但在工程实现上采用更高效的查表操作。**
+
+---
+
+#### 5. Position Embedding：加入位置信息
+
+单独的 Token Embedding 只表示 token 的身份，并不包含该 token 在序列中的位置。
+
+因此 GPT-2 还维护了第二张表。
+
+nanoGPT 第 128 行：
+
+```python
+wpe = nn.Embedding(
+    config.block_size,
+    config.n_embd
+)
+```
+
+代入配置：
+
+```python
+wpe = nn.Embedding(1024, 768)
+```
+
+两张表的区别：
+
+![ChatGPT 生成的示意图：token embedding 表 wte 是 50257 × 768，按 token ID 查表；position embedding 表 wpe 是 1024 × 768，按位置 ID 查表](/lessons/embedding/l2-visual-5.png)
+
+*矩阵结构示意，未按实际行数比例绘制。*
+
+##### 5.1 生成位置 ID
+
+```python
+pos = torch.arange(0, T)
+```
+
+对于长度为 6 的序列：
+
+```python
+pos = tensor([0, 1, 2, 3, 4, 5])
+```
+
+然后执行：
+
+```python
+pos_emb = wpe(pos)
+```
+
+得到：
+
+```text
+pos.shape     = (6,)
+pos_emb.shape = (6, 768)
+```
+
+位置索引和 Token ID 是两种完全独立的索引。
+
+##### 5.2 Token 向量与位置向量相加
+
+```python
+x = tok_emb + pos_emb
+```
+
+对应的数学表达式：
+
+$$
+x_{b,t}=W_{\mathrm{te}}[\mathrm{idx}_{b,t}]
++W_{\mathrm{pe}}[t]
+$$
+
+![ChatGPT 生成的示意图：6 个 token 各自的 E\[token ID\] 加上 P\[位置\] 得到 x\[位置\]，形状 (1, 6, 768) 加 (6, 768) 得到 (1, 6, 768)](/lessons/embedding/l2-visual-6.png)
+
+##### 5.3 Broadcasting
+
+为什么两个形状不同的张量能够相加？
+
+```text
+tok_emb:       (B, T, C)
+pos_emb:          (T, C)
+```
+
+PyTorch 会将维度从右向左对齐：
+
+```text
+tok_emb:       (B, T, C)
+pos_emb:       (1, T, C)
+                  ↓
+broadcast:     (B, T, C)
+```
+
+不同 batch 中相同位置的 token 使用相同的位置向量。
+
+实际输出：
+
+```text
+pos_emb.shape = [6, 768]
+x.shape       = [1, 6, 768]
+```
+
+注意这里使用的是向量加法，而不是向量拼接，因此隐藏维度仍然是 768，不会变成 1536。
+
+在 nanoGPT 原版代码中还有一个 Dropout：
+
+```python
+x = self.transformer.drop(tok_emb + pos_emb)
+```
+
+由于实验已经调用 `model.eval()`，Dropout 在本次推理中相当于恒等操作。
+
+---
+
+#### 6. Embedding 表的参数量与显存占用
+
+这是从模型结构过渡到 LLM Inference 工程的关键部分。
+
+代码：
+
+```python
+n_wte = wte.weight.numel()
+n_wpe = wpe.weight.numel()
+
+n_total = sum(
+    p.numel() for p in model.parameters()
+)
+```
+
+`numel()` 返回张量中元素的总数。
+
+##### 6.1 参数量
+
+Token Embedding：
+
+$$
+50257\times768=38,597,376
+$$
+
+Position Embedding：
+
+$$
+1024\times768=786,432
+$$
+
+实际输出：
+
+![ChatGPT 生成的示意图：GPT-2 small 的 124,439,808 个参数里，wte 占 31.02%，wpe 约占 0.63%，其余约占 68.35%](/lessons/embedding/l2-visual-7.png)
+
+仅 Token Embedding 这一张表，就占整个 GPT-2 small 参数量的 **31.02%**。
+
+这说明 Embedding 虽然计算过程简单，但并不意味着其参数量很小。
+
+##### 6.2 权重存储空间
+
+代码：
+
+```python
+bytes_fp32 = n_wte * 4
+bytes_bf16 = n_wte * 2
+```
+
+由于每个 FP32 参数占用 4 Bytes，每个 BF16 参数占用 2 Bytes，因此：
+
+![ChatGPT 生成的交互图 (截图)：GPT-2 small token embedding 的权重存储量，选中 BF16 时每个参数 2 字节，共 77,194,752 字节 (约 77.19 MB，73.62 MiB)](/lessons/embedding/l2-visual-8.png)
+
+材料中的实际输出：
+
+| 数据类型 | Bytes | MB |
+|---|---:|---:|
+| FP32 | 154,389,504 | 154.39 |
+| BF16 | 77,194,752 | 77.19 |
+
+这里计算的是权重本身的理论存储空间。若将模型放入 GPU，就是估算权重显存占用的基础，不包含 Activation、KV Cache 和其他运行时开销。
+
+一般化之后，计算公式就是：
+
+$$
+\text{Embedding 参数量}
+=V\times d_{\mathrm{model}}
+$$
+
+$$
+\text{权重存储量}
+=V\times d_{\mathrm{model}}\times
+\text{Bytes per Parameter}
+$$
+
+这也是后续理解 Vocab Parallel 的基础：Embedding 表可以按照词表维度，也就是矩阵的行方向，划分到多张 GPU 上。本节代码本身没有实现这种并行机制。
+
+---
+
+#### 7. Weight Tying：Embedding 和 LM Head 权重共享
+
+这是本节最值得深入理解的 GPT-2 实现细节。
+
+##### 7.1 nanoGPT 如何实现 Weight Tying
+
+`model.py` 第 127、133、138 行：
+
+```python
+wte = nn.Embedding(
+    config.vocab_size,
+    config.n_embd
+)
+
+self.lm_head = nn.Linear(
+    config.n_embd,
+    config.vocab_size,
+    bias=False
+)
+
+self.transformer.wte.weight = self.lm_head.weight
+```
+
+虽然模型中存在 `wte` 和 `lm_head` 两个不同的 Module，但最后一行让它们引用同一个权重 Parameter。
+
+这里需要区分两个概念：
+
+- Module：定义某种计算操作。
+- Parameter：这个操作所使用的可训练权重。
+
+两个 Module 可以使用同一个 Parameter。
+
+##### 7.2 同一张矩阵，两种不同的操作
+
+![ChatGPT 生成的示意图：weight tying，同一个 50257 × 768 的权重矩阵在输入端按 token ID 取一行得到 embedding，在输出端用 h @ Wᵀ 得到 50257 个 logits](/lessons/embedding/l2-visual-9.png)
+
+输入端的操作：
+
+$$
+e_i=W[i]
+$$
+
+将 Token ID 转换成一个 768 维向量。
+
+输出端的操作：
+
+$$
+\mathrm{logits}=hW^T
+$$
+
+将一个 768 维隐藏向量转换成 50257 个预测分数。
+
+需要特别注意，PyTorch 的 `nn.Linear(in_features, out_features)` 存储的权重形状是：
+
+```text
+(out_features, in_features)
+```
+
+因此：
+
+```python
+nn.Linear(768, 50257, bias=False)
+```
+
+它的权重形状是：
+
+```text
+(50257, 768)
+```
+
+恰好与 Token Embedding 的权重形状相同。
+
+在执行 Linear 的 Forward Pass 时，才使用其转置进行矩阵乘法：
+
+$$
+\underbrace{h}_{1\times768}
+\underbrace{W^T}_{768\times50257}
+=
+\underbrace{\mathrm{logits}}_{1\times50257}
+$$
+
+##### 7.3 从点积的角度理解 LM Head
+
+假设最终隐藏向量为：
+
+$$
+h=[h_1,h_2,\ldots,h_{768}]
+$$
+
+Embedding 矩阵中第 $i$ 个 token 的向量为：
+
+$$
+e_i=[e_{i,1},e_{i,2},\ldots,e_{i,768}]
+$$
+
+那么该 token 对应的 logit 就是：
+
+$$
+\mathrm{logit}_i=h\cdot e_i
+$$
+
+因此 LM Head 可以理解为：将最后的隐藏向量与词表中每一个 token 的 Embedding 向量分别进行点积，得到 50257 个分数。
+
+这是学习得到的匹配分数，不是归一化后的余弦相似度，也还不是概率。
+
+---
+
+#### 8. 真实代码如何验证 Weight Tying
+
+##### 8.1 验证对象和内存地址
+
+```python
+tied = lm_head.weight is wte.weight
+
+same_storage = (
+    lm_head.weight.data_ptr()
+    == wte.weight.data_ptr()
+)
+```
+
+实际输出：
+
+```text
+lm_head.weight is wte.weight: True
+same storage (data_ptr equal): True
+Hugging Face GPT2LMHeadModel ties them too: True
+```
+
+三个结果分别说明：
+
+| 检查 | 含义 |
+|---|---|
+| `is` | 两者是同一个 Parameter 对象 |
+| `data_ptr()` | 两者使用相同的权重数据地址 |
+| `hf_tied` | Hugging Face 的模型也采用相同的权重共享 |
+
+这不是创建两张数值恰好相同的矩阵，而是让两个 Module 真正共享同一张矩阵。
+
+##### 8.2 手动执行 Transformer Forward Pass
+
+```python
+h = x
+
+for block in model.transformer.h:
+    h = block(h)
+
+h = model.transformer.ln_f(h)
+```
+
+这段代码依次执行 12 个 Transformer Blocks，最后通过 Final LayerNorm。
+
+整个过程中，张量形状仍然是：
+
+```text
+(1, 6, 768)
+```
+
+虽然形状没有改变，但每个 token 的向量内容已经发生了变化，融合了因果 Attention 所允许访问的上下文信息。
+
+随后：
+
+```python
+logits_manual = h[:, [-1], :] @ wte.weight.t()
+```
+
+其中：
+
+```python
+h[:, [-1], :]
+```
+
+表示选取所有 batch 中最后一个 token 的隐藏向量，并保留时间维度。
+
+形状变化：
+
+```text
+h.shape             = (1, 6, 768)
+h[:, [-1], :].shape = (1, 1, 768)
+wte.weight.T.shape  = (768, 50257)
+logits_manual.shape = (1, 1, 50257)
+```
+
+再与完整模型执行结果进行比较：
+
+```python
+logits_model, _ = model(idx)
+
+logits_diff = (
+    logits_manual - logits_model
+).abs().max().item()
+```
+
+真实输出：
+
+```text
+logits from model(idx).shape = [1, 1, 50257]
+
+max abs difference vs
+ln_f(h)[:, -1] @ wte.weight.T: 0.000e+00
+```
+
+实验结果证明：在本次运行中，直接使用 Embedding 矩阵的转置计算 logits，与模型自身的 LM Head 输出完全一致。
+
+##### 8.3 为什么推理只对最后一个位置计算 logits？
+
+nanoGPT 第 190 行：
+
+```python
+logits = self.lm_head(x[:, [-1], :])
+```
+
+因为自回归文本生成当前只需要预测下一个 token。
+
+![ChatGPT 生成的示意图：输入序列最后一个位置 “mat” 经过 LM head 取 argmax，得到下一个 token “,” (ID 11)](/lessons/embedding/l2-visual-10.png)
+
+材料中实际预测分数最高的下一个 token 是逗号：
+
+```text
+most likely next token:
+id 11 ','
+```
+
+代码使用的是：
+
+```python
+top_id = int(logits_model[0, -1].argmax())
+```
+
+这一步仅寻找最大 logit 对应的 Token ID，没有执行随机 Sampling。
+
+这里的优化也仅针对 LM Head。当前代码仍然对全部 6 个输入位置执行 Transformer Blocks，并不是整个 Forward Pass 都只处理最后一个位置。
+
+##### 8.4 Weight Tying 节省多少参数？
+
+![ChatGPT 生成的示意图：不共享权重时 163.04M 个参数，共享后 124.44M，少掉的 38,597,376 正好是一整张 token embedding 表](/lessons/embedding/l2-visual-11.png)
+
+如果不共享权重，GPT-2 small 就需要额外存储一张 50257 × 768 的 LM Head 矩阵。
+
+Weight Tying 在这里减少了参数量及权重存储空间，但输出端的矩阵乘法仍然需要执行。共享权重不等于省略 LM Head 计算。
+
+---
+
+#### 9. 与 Karpathy 视频中的实现对应
+
+视频展示的实际上是从最简单的 Bigram Language Model，逐步演进到 Transformer 的过程。
+
+##### 9.1 第一阶段：0:23:45
+
+对应第一张截图。
+
+```python
+self.token_embedding_table = nn.Embedding(
+    vocab_size,
+    vocab_size
+)
+
+def forward(self, idx, targets):
+    logits = self.token_embedding_table(idx)
+    return logits
+```
+
+视频中的配置是：
+
+```python
+vocab_size = 65
+B = 4
+T = 8
+```
+
+Embedding 表形状：
+
+```text
+(65, 65)
+```
+
+截图中输入 `xb` 的第一行：
+
+```python
+[24, 43, 58, 5, 57, 1, 46, 43]
+```
+
+Karpathy 选中的 ID 43，就是在说明：
+
+```python
+token_embedding_table.weight[43]
+```
+
+直接读取索引为 43 的那一行，得到 65 个数值。
+
+![ChatGPT 生成的示意图：视频里 bigram 模型的查表，输入里的 ID 43 取出 embedding.weight\[43\] 这一行 65 个数，直接作为 logits](/lessons/embedding/l2-visual-12.png)
+
+所以整个 Forward Pass 的形状变化是：
+
+```text
+idx:       (4, 8)
+    ↓
+Embedding: (65, 65)
+    ↓
+logits:    (4, 8, 65)
+```
+
+这里的 65 个数值直接代表下一个字符的预测分数，并不需要额外的 LM Head。
+
+这种模型只能根据当前字符预测下一个字符，无法利用其他位置的上下文。这就是 Bigram 模型的局限性。
+
+##### 9.2 第二阶段：1:01:20
+
+对应第二张截图。
+
+Karpathy 引入了独立的隐藏维度 `n_embd = 32`：
+
+```python
+self.token_embedding_table = nn.Embedding(
+    vocab_size, n_embd
+)
+
+self.position_embedding_table = nn.Embedding(
+    block_size, n_embd
+)
+
+self.lm_head = nn.Linear(
+    n_embd, vocab_size
+)
+```
+
+Forward Pass：
+
+```python
+B, T = idx.shape
+
+tok_emb = self.token_embedding_table(idx)
+
+pos_emb = self.position_embedding_table(
+    torch.arange(T, device=device)
+)
+
+x = tok_emb + pos_emb
+
+logits = self.lm_head(x)
+```
+
+这时不再直接将查表结果作为 logits，而是引入一个中间表示空间。
+
+```text
+Token ID
+    ↓
+32 维隐藏向量
+    ↓
+Linear
+    ↓
+65 维 logits
+```
+
+这样就可以在 Token Embedding 和 LM Head 之间继续插入 Self-Attention、MLP 等计算模块。
+
+视频后续计算 Cross Entropy 时还执行了：
+
+```python
+B, T, C = logits.shape
+
+logits = logits.view(B*T, C)
+targets = targets.view(B*T)
+
+loss = F.cross_entropy(logits, targets)
+```
+
+如果沿用 `B=4, T=8` 的示例，那么 `logits` 从 `(4, 8, 65)` 变为 `(32, 65)`，对应 32 个待预测位置，每个位置有 65 个候选字符的分数。
+
+这里的 `C` 在 `tok_emb.shape` 中代表隐藏维度 32，在 `logits.shape` 中则代表词表大小 65，需要区分。
+
+##### 9.3 三个阶段的结构对比
+
+![ChatGPT 生成的示意图：从视频里的 bigram (65 × 65 的表直接给出 logits)，到加入隐藏维度和独立 LM head (65 × 32，32 到 65)，再到 GPT-2 small 用 weight tying 共享 50257 × 768 的表](/lessons/embedding/l2-visual-13.png)
+
+| 特征 | 视频第一阶段 | 视频第二阶段 | GPT-2 small |
+|---|---|---|---|
+| 词表大小 | 65 | 65 | 50257 |
+| Embedding 维度 | 65 | 32 | 768 |
+| Token 表 | 65 × 65 | 65 × 32 | 50257 × 768 |
+| Position 表 | 无 | 有 | 有 |
+| LM Head | 无 | 独立权重 | 共享权重 |
+| 上下文交互 | 无 | 无（截图阶段） | 12 层 Transformer |
+| Logits 维度 | 65 | 65 | 50257 |
+
+视频第二阶段与真实 GPT-2 已经具备基本相同的输入端和输出端结构。主要区别在于中间计算模块、模型规模以及 Weight Tying。
+
+---
+
+#### 10. 汇总本节所有关键张量形状
+
+以实际运行的 GPT-2 small 为例：
+
+| 张量 | Shape | 含义 |
+|---|---|---|
+| `idx` | `(1, 6)` | 输入 Token ID |
+| `wte.weight` | `(50257, 768)` | Token Embedding 权重表 |
+| `tok_emb` | `(1, 6, 768)` | 查表结果 |
+| `one_hot` | `(1, 6, 50257)` | 用于数学等价验证 |
+| `pos` | `(6,)` | 位置 ID |
+| `wpe.weight` | `(1024, 768)` | Position Embedding 权重表 |
+| `pos_emb` | `(6, 768)` | 位置向量 |
+| `x` | `(1, 6, 768)` | Token 与 Position 向量之和 |
+| `h` | `(1, 6, 768)` | 最终隐藏状态 |
+| `h[:, [-1], :]` | `(1, 1, 768)` | 最后一个位置的隐藏状态 |
+| `lm_head.weight` | `(50257, 768)` | 与 wte 共享的权重 |
+| `wte.weight.T` | `(768, 50257)` | 输出计算所用的转置 |
+| `logits` | `(1, 1, 50257)` | 下一个 token 的预测分数 |
+
+其中 `wte.weight` 和 `wpe.weight` 是模型参数，其他中间张量是在 Forward Pass 过程中产生或取得的。
+
+实验最后通过 `rnd()`、`shape()` 和 `fmt_shape()` 等辅助函数整理这些数值，并将结果写入 `output.txt` 和 `output.json`，便于阅读和程序化验证。这些辅助函数不参与模型的核心推理计算。
+
+---
+
+#### 11. 本节需要掌握的核心知识
+
+![ChatGPT 生成的示意图：本节要点小结：embedding 是查表、查表等价于 one-hot 矩阵乘法、(B, T) 变成 (B, T, C)、参数量由词表大小和维度决定、weight tying 共享参数但不共享计算方式](/lessons/embedding/l2-visual-14.png)
+
+最终，可以用两个数学公式概括 GPT-2 中 Token Embedding 表的双重作用：
+
+![ChatGPT 生成的示意图：输入端 e_i = W_te\[i\]，输出端 logits = h W_teᵀ，两种计算共享同一张 50257 × 768 的权重矩阵](/lessons/embedding/l2-visual-15.png)
+
+理解了这两个操作，就能将 Embedding、线性代数、Logits、模型参数量和推理显存估算联系起来，而不是将 Embedding 仅仅理解为抽象的语义向量。
+
+*说明：以上实验数值均依据你提供的真实运行输出进行解释，没有重新下载权重或独立运行完整 GPT-2 实验。简化矩阵示例用于帮助理解数学原理。*
+{/* chatgpt:end l2 */}
 
 ## L3 Frontier · 前沿研究与生产实现 [#l3]
 
-本节课还在制作中。
+- **原始论文**：Press and Wolf, 2017 (EACL 2017；arXiv 版 2016)，*Using the Output Embedding to Improve Language Models*，§3 Weight Tying (untied 和 tied 两种情况下 embedding 每一行的梯度更新、三路共享 TWWT)，以及 §4.3 Table 8 (共享权重后翻译模型的参数量和 BLEU)。[arXiv:1608.05859](https://arxiv.org/abs/1608.05859)
+- **生产实现**：vLLM，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
+  - GPT-2 的 `wte` 用 `VocabParallelEmbedding`，`wpe` 仍是普通 `nn.Embedding`：[`models/gpt2.py` L203-L210](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L203-L210)；forward 里查表再加位置 embedding：[L221-L235](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L221-L235)
+  - 建 `ParallelLMHead`，`tie_word_embeddings` 为真时与 `wte` 共享权重；logits 交给 `LogitsProcessor` 算：[`models/gpt2.py` L279-L288](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L279-L288)、[L308-L313](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L308-L313)
+  - 未量化权重的查表方法是 `F.embedding` (单卡，或多卡但不走 CUDA fused kernel 时就调用它)，共享权重就是 `layer.weight = embed_tokens.weight` 一次赋值：[`layers/vocab_parallel_embedding.py` L92-L99](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/vocab_parallel_embedding.py#L92-L99)
+  - 词表补齐到 64 的倍数 (GPT-2 的 50257 变成 50304)：[`vocab_parallel_embedding.py` L102-L104](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/vocab_parallel_embedding.py#L102-L104)；按 tensor parallel 的卡数把行平均分给每张卡：[L291-L313](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/vocab_parallel_embedding.py#L291-L313)
+  - 加载权重时每张卡只拷贝自己负责的那段行，补齐的行填 0：[`vocab_parallel_embedding.py` L538-L543](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/vocab_parallel_embedding.py#L538-L543)
+  - 不走 fused kernel 时，不属于本卡的 ID 先映射到本地第 0 行并记下 mask：[`vocab_parallel_embedding.py` L184-L208](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/vocab_parallel_embedding.py#L184-L208)；多卡时 forward 在本卡查表、把不属于本卡的位置清零，再 all-reduce 求和得到完整结果 (CUDA 上的未量化权重改用一个 fused kernel 一次完成映射、查表和清零，见 L550-L563)：[L545-L587](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/vocab_parallel_embedding.py#L545-L587)
+  - `ParallelLMHead` 继承 `VocabParallelEmbedding`，自己的 forward 直接报错，权重只给 logits 计算用：[`vocab_parallel_embedding.py` L659-L665](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/vocab_parallel_embedding.py#L659-L665)
+  - 每张卡用本卡那段 LM head 权重算出自己负责的 logits，再 gather 拼起来、去掉补齐的列：[`layers/logits_processor.py` L184-L203](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/logits_processor.py#L184-L203)
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：论文 §3 原文 (附 §1 的记号定义和 §4.3 Table 8) 和 vLLM 源码摘录 (包括上面链接的各段，每段标了文件路径和行号)；要求它讲清楚生产引擎相对论文公式和 nanoGPT 写法做了哪些设计取舍，并标出论文小节和源码行号。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l3 */}
+### Embedding L3 Frontier：从 Weight Tying 论文到 vLLM 生产实现
+
+这一层的核心是理解：**生产推理引擎没有改变 Embedding 的数学本质，而是改变了权重的存储方式、计算方式、跨 GPU 通信方式，以及计算流程的组织方式。**
+
+从你提供的 Press & Wolf 论文、nanoGPT 实现和 vLLM 源码来看，可以将三个层次对应起来：
+
+| 层次 | 核心关注点 |
+|---|---|
+| Press & Wolf 论文 | 为什么输入和输出 Embedding 可以共享权重 |
+| nanoGPT | 如何用 PyTorch 实现查表、矩阵乘法和权重共享 |
+| vLLM | 如何在多 GPU 环境下高效存储、加载、计算和通信 |
+
+下面按照你提供的论文版本 arXiv:1608.05859 v3，以及 vLLM commit `aee626948eb7ed4f6accc61b4dc73d7ca2ca583e` 进行分析。源码行号均对应材料中的固定版本。
+
+### 一、论文层：Weight Tying 的数学基础
+
+#### 1.1 Input Embedding 和 Output Embedding
+
+论文 Section 1 — Introduction 定义了两个矩阵：
+
+$$
+U\in\mathbb R^{C\times H}
+$$
+
+$$
+V\in\mathbb R^{C\times H}
+$$
+
+其中：
+
+- $C$：Vocabulary Size，词表大小。
+- $H$：Hidden Size，隐藏维度。
+- $U$：Input Embedding。
+- $V$：Output Embedding。
+
+对于 GPT-2 small：
+
+$$
+C=50257,\quad H=768
+$$
+
+输入和输出矩阵的形状完全相同，承担的计算职责却不同。
+
+![ChatGPT 生成的示意图：论文的记号对应到 GPT-2，input embedding U \[50257, 768\] 查表，模型主体输出 768 维，output embedding V \[50257, 768\] 做矩阵乘法得到 logits，weight tying 令 U = V = S](/lessons/embedding/l3-visual-1.png)
+
+##### 输入阶段：Token ID → Embedding
+
+论文 Section 1 的公式：
+
+$$
+e=U^\top c
+$$
+
+其中 $c$ 是 token 对应的 one-hot 向量。
+
+因为 one-hot 向量只有一个元素为 1，所以这个乘法等价于直接取出 $U$ 的对应行。
+
+```python
+embedding = U[token_id]
+```
+
+##### 输出阶段：Hidden State → Logits
+
+论文 Section 1 的公式：
+
+$$
+h_3=Vh_2
+$$
+
+对于词表中的第 $k$ 个 token：
+
+$$
+\operatorname{logit}_k=V_k^\top h_2
+$$
+
+也就是将最终 hidden state 与词表中每一个 token 的输出向量做点积，得到每个 token 的预测分数。
+
+在 PyTorch 采用行向量的表示方式时，等价写法是：
+
+```python
+logits = hidden_states @ V.T
+```
+
+**Weight Tying 就是令 $U=V=S$，让同一个矩阵承担输入查表和输出打分两种职责。** 
+
+#### 1.2 为什么论文认为 Weight Tying 是合理的？
+
+论文 Section 3 — Weight Tying，不仅从参数量角度解释权重共享，还从训练时的梯度更新角度解释了它的合理性。
+
+论文给出了两条未编号的梯度公式。
+
+**第一条：Input Embedding 的梯度。**
+
+$$
+\frac{\partial\mathcal L_t}{\partial U_k}
+=
+\begin{cases}
+\displaystyle
+\left(\sum_{x=1}^{C}p_t(x)V_x^\top-V_{o_t}^\top\right)
+\frac{\partial h_2^{(t)}}{\partial U_{i_t}}
+& k=i_t\\
+0 & k\ne i_t
+\end{cases}
+$$
+
+直觉：对于当前 token 位置的输入查表路径，只有被查到的那一行 Embedding 直接获得梯度。
+
+**第二条：Output Embedding 的梯度。**
+
+$$
+\frac{\partial\mathcal L_t}{\partial V_k}
+=
+\begin{cases}
+(p_t(o_t)-1)h_2^{(t)} & k=o_t\\
+p_t(k)h_2^{(t)} & k\ne o_t
+\end{cases}
+$$
+
+直觉：由于 softmax 涉及整个词表，输出矩阵中的所有行原则上都参与梯度计算。
+
+![ChatGPT 生成的示意图：单个 token 位置训练时 embedding 的梯度，untied 的 input embedding 只有当前输入行有梯度，output embedding 每一行都有，tied 的 S 是两种梯度叠加](/lessons/embedding/l3-visual-2.png)
+
+共享之后：
+
+$$
+U=V=S
+$$
+
+$$
+\frac{\partial\mathcal L}{\partial S}
+=
+\frac{\partial\mathcal L}{\partial U}
++
+\frac{\partial\mathcal L}{\partial V}
+$$
+
+这意味着原本不经常出现在输入中的低频 token，也能通过输出路径获得训练信号。
+
+论文据此得出结论：共享后的 Embedding 在训练更新行为上，更接近未共享模型的 Output Embedding，而不是 Input Embedding。
+
+来源：论文 Section 3，两个未编号的梯度更新公式及其后续分析。
+
+#### 1.3 Weight Tying 能节省多少参数？
+
+论文 Section 4.3 — Neural Machine Translation，Table 8 给出了以下实验结果。
+
+![ChatGPT 生成的示意图：论文 Table 8 的 EN→FR 翻译模型，参数量从 168M (baseline) 降到 122M (decoder WT) 和 80M (三路共享)，Test BLEU 基本不变](/lessons/embedding/l3-visual-3.png)
+
+论文的实验表明，Weight Tying 可以显著减少模型参数量，同时维持相近的翻译性能。
+
+需要区分的是，这是论文中的 LSTM/NMT 实验结果，不是 GPT-2 或 vLLM 的性能基准。论文还研究了 projection regularization 和三路权重共享，但它们不是本节 GPT-2 实现中的组成部分。
+
+### 二、nanoGPT 层：将论文公式变成代码
+
+你在 L2 中已经验证过，nanoGPT 用三行核心代码实现了论文中的数学设计。
+
+```python
+self.transformer.wte = nn.Embedding(50257, 768)
+self.lm_head = nn.Linear(768, 50257, bias=False)
+
+self.transformer.wte.weight = self.lm_head.weight
+```
+
+对应关系如下：
+
+| 论文 | nanoGPT | Shape |
+|---|---|---|
+| $U$ | `wte.weight` | `[50257, 768]` |
+| $V$ | `lm_head.weight` | `[50257, 768]` |
+| $U^\top c$ | `wte(idx)` | `[B, T, 768]` |
+| $Vh_2$ | `lm_head(x)` | `[..., 50257]` |
+| $U=V=S$ | 权重属性赋值 | 同一个 Parameter |
+
+这里有一个重要的 PyTorch 实现细节：
+
+```python
+nn.Embedding(50257, 768).weight.shape
+# [50257, 768]
+
+nn.Linear(768, 50257, bias=False).weight.shape
+# [50257, 768]
+```
+
+虽然两个 Module 的计算方向不同，但是它们存储权重的形状完全相同。
+
+`nn.Linear` 在计算时会使用权重的转置，因此不需要额外保存一个转置后的矩阵。
+
+#### 2.1 GPT-2 small 的参数量
+
+![ChatGPT 生成的示意图：GPT-2 small 的 embedding 权重 38,597,376 个参数，占共享后总参数的 31.02%；不共享 163.04M，共享 124.44M](/lessons/embedding/l3-visual-4.png)
+
+对于推理，如果使用 FP16 或 BF16，每个参数占用 2 Bytes：
+
+$$
+50257\times768\times2
+=77,194,752\ \text{Bytes}
+$$
+
+Weight Tying 单独就能节省约 73.62 MiB 的权重存储空间。
+
+但是 nanoGPT 的这种实现仍然是单卡视角：完整的 Embedding 表和 LM head 计算都位于同一个设备上。
+
+来源：nanoGPT `model.py:138`，以及材料中 L2 的参数量验证结果。
+
+### 三、vLLM 层：生产推理引擎的八项设计取舍
+
+#### 设计一：保留查表的数学本质，抽象底层计算实现
+
+vLLM 不再直接使用 `nn.Embedding` 创建 token embedding，而是使用：
+
+```python
+self.wte = VocabParallelEmbedding(
+    config.vocab_size,
+    self.embed_dim,
+    quant_config=quant_config,
+    prefix=f"{prefix}.wte",
+)
+```
+
+源码：`vllm/model_executor/models/gpt2.py:203–209`
+
+但在非量化路径中，真正执行查表的仍然是：
+
+```python
+def embedding(self, layer, input_):
+    return F.embedding(input_, layer.weight)
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:92–93`
+
+![ChatGPT 生成的示意图：论文的 one-hot 矩阵乘法 Uᵀc，到 nanoGPT 的 nn.Embedding，再到 vLLM 的 VocabParallelEmbedding (经 quant_method.embedding 落到 F.embedding)](/lessons/embedding/l3-visual-5.png)
+
+为什么这样设计？
+
+因为生产引擎需要将数学运算和具体实现解耦：
+
+- 非量化权重可以直接查表。
+- 量化配置可以通过相应的 method 抽象处理。
+- 多 GPU 需要增加分片和通信逻辑。
+- 不同硬件可以使用不同的计算实现。
+
+此外，权重创建时明确使用：
+
+```python
+requires_grad=False
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:48–69`
+
+这反映了训练框架与推理引擎的一个区别：vLLM 加载已经训练好的权重，执行前向计算，不需要为该权重计算训练梯度。
+
+**设计取舍：保留原始数学运算，通过额外的抽象层换取硬件、量化和并行策略的灵活性。** 
+
+#### 设计二：沿 Vocabulary 维度切分 Embedding 表
+
+这是本节最重要的生产推理设计。
+
+nanoGPT 在一张 GPU 上保存：
+
+$$
+W\in\mathbb R^{50257\times768}
+$$
+
+而 vLLM 使用 Vocabulary Parallelism，将矩阵沿第 0 维，也就是词表维度切分。
+
+核心代码：
+
+```python
+self.num_embeddings_per_partition = divide(
+    self.num_embeddings_padded, self.tp_size
+)
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:309–313`
+
+权重还带有用于加载分片的维度标记：
+
+```python
+set_weight_attrs(
+    weight, {"input_dim": 1, "output_dim": 0}
+)
+```
+
+源码：同文件 `59–68`。
+
+![ChatGPT 生成的交互图 (截图)：vocabulary parallelism，选中 TP = 4 时 50304 × 768 的完整矩阵切成 4 片，每张 GPU 存 \[12576, 768\] 并负责一段 token ID](/lessons/embedding/l3-visual-6.png)
+
+为什么沿词表维度切，而不是 Hidden Size 维度？
+
+如果沿词表维度切分，每个 token 的完整 768 维向量都位于某一张 GPU 上。
+
+如果沿 Hidden Size 切分，每个 token 的向量就会被拆散在多张 GPU 上，需要重新组织各维度才能恢复完整向量。
+
+![ChatGPT 生成的示意图：按词表切分时一个 token 的整个向量在同一张卡上，按 hidden size 切分时一个 token 的不同维度分散在不同卡上](/lessons/embedding/l3-visual-7.png)
+
+Vocabulary Parallelism 还有一个非常重要的优势：LM head 可以沿完全相同的维度分片。
+
+每张 GPU 持有一部分 token 向量，自然也可以负责计算这一部分 token 的 logits。
+
+**设计取舍：通过跨卡通信换取每张 GPU 上更低的权重显存占用，并使输入 Embedding 和输出 LM head 使用一致的分片布局。** 
+
+#### 设计三：Vocabulary Padding
+
+GPT-2 small 的真实词表大小是 50257，它不能直接被 TP=2、4、8 等常用并行数量整除。
+
+vLLM 首先将词表大小向上对齐。
+
+```python
+def pad_vocab_size(vocab_size, pad_to=64):
+    return ((vocab_size + pad_to - 1) // pad_to) * pad_to
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:102–104`
+
+计算结果：
+
+$$
+\left\lceil\frac{50257}{64}\right\rceil\times64
+=50304
+$$
+
+新增：
+
+$$
+50304-50257=47
+$$
+
+个 padding rows。
+
+![ChatGPT 生成的示意图：GPT-2 small 的逻辑词表 50,257 行补齐成物理词表 50,304 行，多出 47 行 padding](/lessons/embedding/l3-visual-8.png)
+
+对于 TP=4：
+
+| Rank | 真实 Token ID 范围 | 真实行 | Padding 行 |
+|---|---|---:|---:|
+| GPU 0 | 0–12575 | 12576 | 0 |
+| GPU 1 | 12576–25151 | 12576 | 0 |
+| GPU 2 | 25152–37727 | 12576 | 0 |
+| GPU 3 | 37728–50256 | 12529 | 47 |
+
+这样，每张 GPU 的物理权重矩阵都有统一的形状：
+
+$$
+[12576,768]
+$$
+
+Padding 的好处是让常见 TP 配置获得规则、均匀的分片形状，便于权重加载和后续并行计算。对齐也有利于计算内核的规则化，但不能仅凭该源码断言所有硬件都存在特定的性能提升。
+
+代价是增加少量物理权重空间：
+
+$$
+47\times768=36,096
+$$
+
+在 FP16 下只增加 70.5 KiB。
+
+这些 padding rows 不是真实 token，不能进入最终采样词表。
+
+另外，源码 Section 3.2 的 class docstring 还说明了 LoRA-added embeddings 与原始词表分别 padding、分别分片的布局设计。这使得生产引擎能够支持更复杂的词表扩展场景。
+
+**设计取舍：牺牲少量额外存储空间，换取规则的张量形状和更方便的分片管理。** 
+
+#### 设计四：加载权重时直接完成分片
+
+vLLM 不需要让每张 GPU 最终都保留完整的 Embedding 表，再从完整表中查找对应部分。
+
+其 weight loader 只复制当前 rank 对应的词表区间：
+
+```python
+loaded_weight = loaded_weight.narrow(
+    output_dim, start_idx, shard_size
+)
+
+copy_weight_(
+    param[:loaded_weight.shape[0]].data,
+    loaded_weight
+)
+
+param[loaded_weight.shape[0]:].data.fill_(0)
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:538–543`
+
+![ChatGPT 生成的示意图：checkpoint 里 \[50257, 768\] 的权重切成 4 片加载到 4 张 GPU，每张 12576 × 768，GPU 3 末尾是 47 行零](/lessons/embedding/l3-visual-9.png)
+
+这与运行时临时切分完整 GPU 权重矩阵不同：目标 GPU 参数在创建时就已经是本地分片大小。
+
+因此，稳定运行阶段，每张 GPU 不需要存储完整的 Embedding 权重。
+
+但这段源码只能证明目标参数的分片存储方式，不能证明 checkpoint 加载过程中完全不存在完整权重的临时缓冲区。
+
+**设计取舍：将分片管理前移到模型初始化和权重加载阶段，降低运行时的持久权重显存需求。** 
+
+#### 设计五：Local Lookup + Mask + All-Reduce
+
+分片之后，出现一个新的问题：
+
+假设输入 token ID 为 30000，但是 GPU 0 只存储 ID 0–25151 的 Embedding，GPU 0 应该怎样处理这个 token？
+
+vLLM 的解决方案不是让 GPU 0 直接远程读取 GPU 1 的权重，而是：
+
+**所有 rank 接收相同的 token IDs，各自执行本地查表，不属于自己的 token 输出零向量，最后通过 All-Reduce 求和。**
+
+对应三个步骤。
+
+##### Step 1：Global ID → Local ID
+
+```python
+org_vocab_mask = (
+    (input_ >= org_vocab_start_index)
+    & (input_ < org_vocab_end_index)
+)
+```
+
+```python
+input_ = vocab_mask * (input_ - valid_offset)
+return input_, ~vocab_mask
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:184–208`
+
+假设 TP=2，输入为：
+
+```python
+input_ids = [100, 30000]
+```
+
+GPU 1 的起始 ID 为 25152，所以：
+
+$$
+30000-25152=4848
+$$
+
+Global ID 30000 对应 GPU 1 的 Local ID 4848。
+
+##### Step 2：本地查表并屏蔽无效结果
+
+```python
+output_parallel = self.quant_method.embedding(
+    self, masked_input.long()
+)
+
+output_parallel.masked_fill_(
+    input_mask.unsqueeze(-1), 0
+)
+```
+
+源码：同文件 `573–580`。
+
+不属于当前 GPU 的 token ID 首先被映射到安全的本地索引 0，避免查表越界；查表后再将对应输出置零。
+
+##### Step 3：All-Reduce SUM
+
+```python
+output_parallel = tensor_model_parallel_all_reduce(
+    output_parallel
+)
+```
+
+源码：同文件 `581–586`。
+
+![ChatGPT 生成的交互图 (截图)：TP = 2 时 token ID \[100, 30000\] 的分布式查表，每张 GPU 把不属于自己的 ID 映射成本地 0 并 mask，查表后清零，再 all-reduce 求和得到完整 embedding](/lessons/embedding/l3-visual-10.png)
+
+数学上可以表示为：
+
+$$
+e_r(i)=
+\begin{cases}
+W_r[i-a_r] & i\in\mathcal V_r\\
+\mathbf 0 & i\notin\mathcal V_r
+\end{cases}
+$$
+
+其中 $\mathcal V_r$ 是第 $r$ 张 GPU 所拥有的词表区间，$a_r$ 是该区间的起始索引（这里简化为没有 LoRA-added embeddings 的情况）。
+
+最终：
+
+$$
+e(i)=\sum_{r=0}^{N-1}e_r(i)
+$$
+
+由于每个有效 token ID 只有一个 owner，所以只有该 owner 会贡献真实向量，其余 GPU 贡献零向量。
+
+结果和单卡查表完全等价。
+
+##### 为什么采用 All-Reduce，而不是 All-Gather？
+
+因为每张 GPU 产生的是相同形状、不同有效位置的输出。
+
+例如对于 $M$ 个输入 token：
+
+$$
+E_r\in\mathbb R^{M\times768}
+$$
+
+需要的是逐元素求和，而不是将多个矩阵拼接起来。
+
+All-Reduce 之后，每张 GPU 都能得到完整的 Embedding 输出。
+
+**设计取舍：增加一次集合通信以及非本地 token 的 mask 处理，避免每张 GPU 都保存完整词表权重。** 
+
+#### 设计六：Weight Tying 从完整矩阵共享变成本地分片共享
+
+vLLM 中的 GPT-2 创建 LM head：
+
+```python
+self.lm_head = ParallelLMHead(
+    self.config.vocab_size,
+    self.config.hidden_size,
+    quant_config=quant_config,
+    prefix=f"{prefix}.lm_head",
+)
+
+if self.config.tie_word_embeddings:
+    self.lm_head = self.lm_head.tie_weights(
+        self.transformer.wte
+    )
+```
+
+源码：`vllm/model_executor/models/gpt2.py:279–288`
+
+继续向下追踪：
+
+```python
+def tie_weights(self, embed_tokens):
+    return self.quant_method.tie_weights(
+        self, embed_tokens
+    )
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:659–661`
+
+在非量化实现中：
+
+```python
+def tie_weights(self, layer, embed_tokens):
+    layer.weight = embed_tokens.weight
+    return layer
+```
+
+源码：同文件 `95–99`。
+
+这与 nanoGPT 的实现本质上完全相同：都是通过属性赋值让两个 Module 引用同一个 Parameter，而不是复制一份数值相同的权重。
+
+区别是 nanoGPT 共享完整矩阵，vLLM 在所展示的 TP 布局中共享当前 rank 的本地权重分片。
+
+![ChatGPT 生成的示意图：TP = 2 时每张 GPU 上的 wte.weight 和 lm_head.weight 指向同一个 \[25152, 768\] 的本地权重分片](/lessons/embedding/l3-visual-11.png)
+
+在数学上：
+
+$$
+U_r=V_r=S_r
+$$
+
+在存储上：
+
+```python
+wte.weight is lm_head.weight
+# 对所示非量化共享实现而言：True
+```
+
+因此，Weight Tying 和 Vocabulary Parallelism 并不是互相独立的两项优化，它们能够组合起来。
+
+| 优化方式 | FP16 Embedding + LM head 权重 / GPU |
+|---|---:|
+| 单卡，不共享 | 147.23 MiB |
+| 单卡，共享 | 73.62 MiB |
+| vLLM TP=1，共享且 Padding | 73.69 MiB |
+| vLLM TP=2，共享且 Padding | 36.84 MiB |
+| vLLM TP=4，共享且 Padding | 18.42 MiB |
+| vLLM TP=8，共享且 Padding | 9.21 MiB |
+
+需要注意：Weight Tying 减少的是全模型中重复权重的总量；Tensor Parallelism 主要减少每张卡上的权重存储量，而不是减少模型逻辑参数总量。
+
+**设计取舍：利用一致的词表分片布局，同时实现权重共享和分布式存储，无须在每次推理时复制或者同步两份权重。** 
+
+#### 设计七：LM Head 使用 Local GEMM + Gather
+
+前面的输入 Embedding 采用了 Local Lookup + All-Reduce。
+
+那么，当同一个共享矩阵用于输出 logits 时，vLLM 会采用什么策略？
+
+答案是：**每张 GPU 计算自己负责的词表范围内的 logits，然后将结果拼接。**
+
+在非量化实现中：
+
+```python
+return dispatch_unquantized_gemm()(
+    layer, x, layer.weight, bias
+)
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:78–90`
+
+在 GPT-2 无 bias 的情况下，数学上等价于：
+
+```python
+local_logits = hidden_states @ local_weight.T
+```
+
+假设 TP=4，当前有一个 hidden state 要计算 logits：
+
+$$
+h\in\mathbb R^{1\times768}
+$$
+
+每张 GPU 的权重分片：
+
+$$
+S_r\in\mathbb R^{12576\times768}
+$$
+
+本地输出：
+
+$$
+l_r=hS_r^\top
+\in\mathbb R^{1\times12576}
+$$
+
+![ChatGPT 生成的示意图：TP = 4 的 vocab parallel LM head，每张 GPU 用本地分片算出 \[1, 12576\] 的 logits，gather 成 \[1, 50304\] 后去掉 47 列 padding，得到 \[1, 50257\]](/lessons/embedding/l3-visual-12.png)
+
+对应 `LogitsProcessor` 的实现：
+
+```python
+logits = self._apply_head(
+    lm_head, hidden_states, embedding_bias
+)
+
+if skip_gather:
+    return logits
+
+if lm_head.tp_size > 1:
+    logits = self._gather_logits(logits)
+
+if logits is not None:
+    logits = logits[..., :self.org_vocab_size]
+
+return logits
+```
+
+源码：`vllm/model_executor/layers/logits_processor.py:184–203`
+
+这里最值得注意的是：
+
+```python
+logits = logits[..., :self.org_vocab_size]
+```
+
+它负责去除之前添加的 47 个 padding 对应的 logit 列。
+
+即使 padding 权重全为零，产生的零 logit 也不能直接留在 softmax 中。因为：
+
+$$
+e^0=1
+$$
+
+零 logit 不代表零概率。如果不去掉 padding，它们就可能错误地参与概率归一化和采样。
+
+##### Gather 和 All-Gather 的选择
+
+```python
+if self.use_all_gather:
+    logits = tensor_model_parallel_all_gather(logits)
+else:
+    logits = tensor_model_parallel_gather(logits)
+```
+
+源码：`vllm/model_executor/layers/logits_processor.py:126–138`
+
+两者的区别：
+
+| 通信操作 | 结果 |
+|---|---|
+| Gather | 将完整结果汇集到目标 rank |
+| All-Gather | 每个 rank 都获得完整结果 |
+| All-Reduce SUM | 对各 rank 的相同形状张量逐元素求和，各 rank 获得结果 |
+
+源码注释明确指出，部分设备不支持 Gather，需要使用 All-Gather。
+
+因此，并非所有 GPU 都必须保存完整 logits，具体取决于所选通信路径。如果启用了 `skip_gather`，该方法也可以直接返回本地 logits。
+
+**设计取舍：将词表投影的计算量分散到各 GPU，通过 Gather 类通信恢复完整词表预测，同时剔除无效的 padding logits。** 
+
+#### 设计八：将 Transformer Forward 和 LM Head 解耦
+
+nanoGPT 的推理路径通常在 `forward()` 内直接计算 logits：
+
+```python
+logits = self.lm_head(x[:, [-1], :])
+```
+
+但是在 vLLM 中，模型的 forward 与 logits 计算是分开的。
+
+```python
+def compute_logits(self, hidden_states):
+    logits = self.logits_processor(
+        self.lm_head, hidden_states
+    )
+    return logits
+```
+
+源码：`vllm/model_executor/models/gpt2.py:308–313`
+
+更有意思的是，vLLM 的 `ParallelLMHead` 虽然继承自 `VocabParallelEmbedding`，却不允许直接调用其 `forward()`：
+
+```python
+def forward(self, input_):
+    del input_
+    raise RuntimeError(
+        "LMHead's weights should be used in the sampler."
+    )
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:663–665`
+
+![ChatGPT 生成的示意图：nanoGPT 在 model.forward 里直接算 LM head 得到 logits，vLLM 的 forward 只输出 hidden states，logits 由 compute_logits 里的 LogitsProcessor 单独计算](/lessons/embedding/l3-visual-13.png)
+
+为什么这样设计？
+
+从生产推理的角度，Transformer 主体和 LM head 承担不同的职责。将两者解耦，可以让引擎更灵活地组织：
+
+- Hidden states 的计算与传递。
+- 哪些 token 位置需要进行词表投影。
+- Logits 的并行聚合与 padding 处理。
+- Logits 计算与后续 sampling 的衔接。
+
+尤其是 Prefill 阶段，如果某个请求只需要最后一个位置的 next-token prediction，就没有必要为所有 prompt token 计算完整词表 logits。
+
+nanoGPT 通过 `x[:, [-1], :]` 实现这种简单的优化；vLLM 将 logits 计算单独组织，使引擎能够进一步控制这一阶段。
+
+需要说明的是，你提供的源码摘录证明了计算接口的解耦，但没有包含完整的 scheduler、hidden-state selection 和 sampler 实现，因此这里讨论的是这种解耦带来的架构能力，而不是对完整调度策略的源码验证。
+
+**设计取舍：增加模块之间的接口和组织复杂度，换取更灵活的推理调度与 logits 计算管理。** 
+
+### 四、两个额外的工程细节
+
+#### 4.1 为什么 Position Embedding 不做 Vocabulary Parallelism？
+
+GPT-2 在 vLLM 中：
+
+```python
+self.wte = VocabParallelEmbedding(...)
+self.wpe = nn.Embedding(
+    config.max_position_embeddings,
+    self.embed_dim
+)
+```
+
+源码：`vllm/model_executor/models/gpt2.py:203–210`
+
+两个 Embedding 的参数量差距很大。
+
+![ChatGPT 生成的示意图：token embedding \[50257, 768\] 有 38.60M 个参数 (FP16 约 73.62 MiB)，position embedding \[1024, 768\] 有 0.79M 个 (约 1.50 MiB)，前者约是后者的 49.1 倍](/lessons/embedding/l3-visual-14.png)
+
+对于 GPT-2 的绝对位置 Embedding，使用普通 `nn.Embedding` 可以避免增加额外的分片与通信逻辑，而复制这张较小的表所需的显存不多。
+
+这是根据矩阵大小作出的工程设计解释，源码摘录本身没有明确写出作者采用该策略的理由。
+
+此外：
+
+```python
+if get_pp_group().is_first_rank:
+    if inputs_embeds is None:
+        inputs_embeds = self.embed_input_ids(input_ids)
+
+    position_embeds = self.wpe(position_ids)
+    hidden_states = inputs_embeds + position_embeds
+```
+
+源码：`vllm/model_executor/models/gpt2.py:221–235`
+
+这还体现了 Pipeline Parallelism 的职责划分：初始 Embedding 计算发生在第一个 pipeline stage 的执行路径中。它与前面讨论的 Tensor Parallelism 是两个不同的并行维度。
+
+#### 4.2 为什么 vLLM 提供 Fused Embedding Kernel？
+
+普通分布式查表路径需要执行：
+
+```python
+masked_input, input_mask = get_masked_input_and_mask(...)
+output_parallel = F.embedding(masked_input, weight)
+output_parallel.masked_fill_(input_mask.unsqueeze(-1), 0)
+```
+
+GPU 上连续执行多个小算子，可能产生额外的 kernel launch 和中间张量读写开销。
+
+因此 vLLM 提供另一条路径：
+
+```python
+if self.use_fused_embedding:
+    output_parallel = ops.vocab_parallel_embedding(...)
+```
+
+源码：`vllm/model_executor/layers/vocab_parallel_embedding.py:550–563`
+
+![ChatGPT 生成的示意图：vocab parallel embedding 的普通路径 (mask 和平移下标、本地查表、清零无效行、all-reduce) 和 fused kernel 路径 (前三步合成一个 kernel 再 all-reduce)](/lessons/embedding/l3-visual-15.png)
+
+Fused Kernel 的目标是减少本地计算的调度和中间数据访问开销，而不是改变数学结果。
+
+注意，算子融合并没有消除最后的跨 GPU All-Reduce。源码中普通路径的 mask 和索引计算也有通过 `torch.compile` 融合的设计，因此实际 kernel 数量取决于执行环境，不能直接根据 Python 语句数量判断。
+
+这就是生产推理优化中常见的模式：保持数学等价，优化底层执行过程。
+
+### 五、最值得掌握的区别：Embedding 和 LM Head 的通信方向
+
+如果这一节只记住一个生产推理知识点，应该是下面这组对称关系。
+
+![ChatGPT 生成的示意图：同一份权重两种通信，输入 embedding 每张卡查表后 all-reduce 求和，LM head 每张卡算一段词表的 logits 后 gather 拼接再去掉 padding](/lessons/embedding/l3-visual-16.png)
+
+为什么同一张权重表会产生两种不同的通信方式？
+
+因为输入 Embedding 的目标是为每个已知 token 恢复完整的隐藏向量，而 LM head 的目标是为一个已知隐藏向量计算整个词表的预测分数。
+
+| 特性 | Input Embedding | LM Head |
+|---|---|---|
+| 输入 | Token ID | Hidden State |
+| 本地运算 | Lookup | GEMM |
+| 每个 rank 的输出 | `[M, H]` | `[M, C′/TP]` |
+| 通信语义 | 求和 | 拼接 |
+| 通信算子 | All-Reduce | Gather / All-Gather |
+| 最终输出 | `[M, H]` | `[M, C]` |
+| 计算复杂度（单卡逻辑操作） | $O(MH)$ | $O(MCH)$ |
+
+虽然共享权重，但是两个阶段的计算成本并不对称。
+
+一次输入查表只需要访问某个 token 的 768 个权重元素；一次完整词表投影需要使用约 3860 万个权重元素进行点积计算。
+
+这也是为什么 Embedding 在模型参数量中占比很大，输入查表本身却相对轻量，而 LM head 仍然可能是推理过程中值得关注的计算和内存访问环节。
+
+### 六、对后续 LLM Inference 学习的意义
+
+#### 6.1 显存估算
+
+Embedding 权重的逻辑存储公式：
+
+$$
+\text{Memory}=C\times H\times b
+$$
+
+其中 $b$ 为每个权重元素占用的字节数。
+
+考虑 vLLM 的 Padding 和 Tensor Parallelism：
+
+$$
+\boxed{
+\text{Memory}_{\text{per GPU}}
+=\frac{C_{\text{padded}}\times H\times b}{TP}
+}
+$$
+
+在本节非量化 Weight Tying 的假设下，Input Embedding 和 LM head 不需要重复计算权重存储空间。
+
+![ChatGPT 生成的交互图 (截图)：embedding 权重显存计算器，词表 128000、hidden size 4096、FP16、TP = 4、开启 weight tying 时每张 GPU 250 MiB](/lessons/embedding/l3-visual-17.png)
+
+#### 6.2 理解 Memory-bound 和 Compute-bound
+
+Input Embedding：
+
+- 本质是通过索引读取权重。
+- 几乎没有传统矩阵乘法的浮点计算。
+- 主要涉及权重读取、索引处理和分布式通信。
+
+LM head 则不同。对于 GPT-2 small 的一个 hidden state：
+
+$$
+[1,768]\times[768,50257]
+$$
+
+约需要：
+
+$$
+2\times768\times50257
+\approx77.2\text{ MFLOPs}
+$$
+
+这里按照一次乘加计为 2 FLOPs。
+
+在 Decode 阶段，参与计算的 token 数量较小时，LM head 权重读取的成本可能非常突出；当 batch 中参与计算的位置增多时，矩阵乘法可以获得更多权重复用。
+
+实际瓶颈还取决于数据类型、GPU 带宽、计算能力、batch size 和 TP 通信成本。
+
+这些知识会直接连接到后续的 GEMM、Arithmetic Intensity、Memory Bandwidth 和 Roofline Model。
+
+### 七、论文、nanoGPT、vLLM 的完整对照
+
+| 设计维度 | Press & Wolf 论文 | nanoGPT | vLLM |
+|---|---|---|---|
+| 输入 Embedding | $U^\top c$ | `nn.Embedding` | `VocabParallelEmbedding` |
+| 输出 Embedding | $Vh_2$ | `nn.Linear` | `ParallelLMHead` |
+| 权重共享 | $U=V=S$ | Parameter 引用共享 | 本地权重分片共享 |
+| 权重形状 | $C\times H$ | `[50257,768]` | `[C′/TP,H]` |
+| Vocabulary Padding | 未涉及 | 无 | 默认按 64 对齐 |
+| 权重加载 | 非本文重点 | 完整矩阵 | Rank-local Shard |
+| 输入查表 | One-hot 数学表达 | 本地查表 | Mask + Lookup + Reduce |
+| 输出投影 | 矩阵乘法 | Linear | Local GEMM + Gather |
+| 计算内核 | 非本文重点 | PyTorch 算子 | Method Dispatch / Fused Kernel |
+| 梯度更新 | 核心研究内容 | 支持训练 | 所示权重禁用梯度 |
+| Forward 组织 | 语言模型计算 | Forward 内计算 logits | 独立 LogitsProcessor |
+
+### 八、理解检验
+
+![ChatGPT 生成的交互图 (截图)：L3 随堂测试，5 道关于 weight tying、TP = 4 时的分片形状、all-reduce 和 gather 的选择题](/lessons/embedding/l3-visual-18.png)
+
+### 九、建立最终的 Mental Model
+
+可以把 Embedding 权重理解为一个双向的词表接口：
+
+$$
+\underbrace{\text{Token ID}\rightarrow
+\text{Hidden Space}}_{\text{Embedding}}
+$$
+
+$$
+\underbrace{\text{Hidden Space}\rightarrow
+\text{Vocabulary Logits}}_{\text{LM Head}}
+$$
+
+Press & Wolf 的贡献是论证两个接口可以共享同一张权重表。
+
+nanoGPT 展示了这种数学设计如何通过 PyTorch 的 Parameter 引用共享来实现。
+
+vLLM 则进一步将这张权重表变成一个分布式、可分片、可对齐、可选择底层计算实现的生产推理组件。
+
+其优化逻辑可以归纳为：
+
+| 机制 | 解决的问题 |
+|---|---|
+| Weight Tying | 消除重复权重 |
+| Vocabulary Parallelism | 降低单卡权重显存 |
+| Padding | 统一分片形状 |
+| Rank-local Weight Loading | 建立本地权重存储 |
+| Mask + All-Reduce | 恢复完整输入向量 |
+| Local GEMM + Gather | 恢复完整词表 logits |
+| Kernel Fusion | 减少本地执行开销 |
+| LogitsProcessor | 解耦模型前向计算与词表投影 |
+
+**数学决定算什么，模型架构决定参数如何组织，推理引擎决定这些参数如何存储、计算和通信。**
+
+这就是从 L2 Implementation 进入 L3 Frontier 后，需要建立的系统工程视角。
+
+---
+
+**材料与验证范围：** 本节严格依据你提供的论文原文和固定 commit 的 vLLM 源码摘录进行分析。显存、FLOPs 和 TP 分片数字为公式推导结果；示意向量为教学构造。未实际运行 vLLM、独立验证该 commit 或进行 GPU 性能测试。涉及算子融合收益、调度灵活性、Position Embedding 复制策略的解释属于基于源码的工程推论，不是实测结论。
+{/* chatgpt:end l3 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "解释 token ID 是怎样查表变成向量的，查表等价于什么矩阵运算。",
-    "推导 GPT-2 small 的 embedding 表 (wte) 的 shape 和参数量。",
+    "不看资料，解释 wte(idx) 在做什么：一个 token ID 怎么变成一个向量，为什么查表和 one-hot 向量乘 wte.weight 得到完全相同的结果，以及实际实现为什么用查表而不用矩阵乘法。",
+    "推导：GPT-2 small 输入 1 句 6 个 token 时，idx、wte.weight、tok_emb、pos_emb 和 x = tok_emb + pos_emb 的形状；再算 wte 有多少个参数、用 fp32 和 bf16 各占多少字节、大约占全模型 124,439,808 个参数的几成。",
+    "解释 weight tying：lm_head 和 wte 共享权重是什么意思，为什么两者的形状正好对得上；不共享的话 GPT-2 small 会多出多少参数；按论文的分析，不共享权重时，训练中一个 token 在输入 embedding 里的那一行和在输出 embedding 里的那一行分别在什么时候被更新。",
+    "在 \"The cat sat on the mat\" 里，\"The\" 和 \" the\" 查到的是不是同一行？如果同一个 \" the\" 在一句话里出现两次，两次的 tok_emb 是否相同，加上 pos_emb 以后的 x 是否相同？为什么？",
   ]}
-  transfer="词表从 50257 扩大到 100000，embedding 和 lm_head 的显存分别怎么变？二者共享权重时又怎样？"
+  transfer="把 GPT-2 small 的 embedding 表按词表维度切到 4 张卡上 (vocab parallel)：vLLM 先把 50257 行补齐成多少行，每张卡存多少行？一个 token 的 embedding 怎么在每张卡上都拿到完整结果？lm_head 和 wte 共享权重时，50257 维的 logits 又是怎么拼回来的？(提示：联系 Tensor Parallelism 里的 all-reduce 和 gather)"
 />
+
+**实验**：打开 `examples/embedding/run.py`，把 `SENTENCE` 改成 `"The the THE the"`，运行 `uv run python examples/embedding/run.py`。看输出里每个 token 的 ID 和 embedding 前 8 维：大小写不同、前面有没有空格，各自查到的是不是同一行？两个相同的 token 的前 8 维是否完全一样？one-hot 检查是否仍然是 0.0？再解释为什么 `x = tok_emb + pos_emb` 之后，这两个相同的 token 对模型来说就不再一样了。
