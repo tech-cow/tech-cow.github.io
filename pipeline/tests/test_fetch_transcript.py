@@ -131,6 +131,8 @@ class FetchCliTests(unittest.TestCase):
         self.assertTrue(dl[dl.index("-o") + 1].startswith(self.tmp.name))
         self.assertEqual(len(self.transcript()), 3)
         self.sleep.assert_not_called()
+        for call in fake.calls:  # the URL always follows "--" so it can never be read as an option
+            self.assertEqual(call[-2:], ["--", URL])
 
     def test_fetch_auto_en_orig(self):
         fake = FakeYtDlp(info(auto=["en", "en-orig"]))

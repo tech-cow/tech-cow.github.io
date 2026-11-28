@@ -120,7 +120,7 @@ def ensure_video(lesson_dir: Path, url: str | None) -> Path:
         "--merge-output-format", "mp4",
         "--no-progress", "--no-playlist",
         "-o", str(lesson_dir / "video.%(ext)s"),
-        url,
+        "--", url,  # "--": a value starting with "-" is never read as a yt-dlp option
     ]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True)

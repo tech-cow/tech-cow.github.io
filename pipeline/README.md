@@ -32,9 +32,9 @@ Tests never touch the network; subprocess calls are mocked. Fixtures under `test
 Turns a raw ChatGPT markdown answer into an MDX fragment. The words are never changed; only these format conversions happen:
 
 - `\( .. \)` becomes `$..$`; `\[ .. \]` and `$$ .. $$` become a display block with `$$` on lines of their own (text before or after the block on the same line moves to its own line). Existing `$..$` formulas are kept; a bare `$` that is not a delimiter (currency such as `$5` or `$10 美元`) becomes `\$`.
-- Outside code and math, `{`, `}` and a `<` followed by a letter, `/` or `!` are backslash escaped. HTML comments are removed. `<https://..>` becomes `[https://..](https://..)`. Indented code blocks become fenced blocks.
+- Outside code and math, `{`, `}` and every `<` that is not followed by whitespace are backslash escaped (MDX reads `<div>`, but also `<=`, `<3` or `<<`, as the start of JSX; `a < b` is left alone). HTML comments are removed (a comment never spans a blank line). `<https://..>` becomes `[https://..](https://..)`. Indented code blocks become fenced blocks, and an unclosed fence is closed at the end of the fragment so the end marker stays outside the code. `\[0\]`-style escaped brackets in the middle of a sentence stay literal.
 - `--base-level N` puts the highest heading of the answer at level N; deeper headings keep their relative depth, capped at `######`.
-- Images listed in `--image-map` (original URL or ChatGPT file id to a local file name) are rewritten to `/lessons/<lesson-id>/<file>`. Every other image is removed and the count goes to stderr.
+- Images listed in `--image-map` (original URL or ChatGPT file id to a local file name of letters, digits, `.`, `_` or `-`) are rewritten to `/lessons/<lesson-id>/<file>`. Every other image is removed and the count goes to stderr.
 - A line that starts with `import` or `export` would be parsed as ESM by MDX, so its first letter is written as a character reference (`&#105;mport`). This renders identically.
 - ChatGPT "visual answer" widgets (a JSX-like DSL MDX cannot render) are replaced, whole, by a screenshot of the rendered widget. A visual block starts at a column-0 line `<card` or `<box` (followed by a space or `>`), includes the column-0 `{@body ...}` lines right before it, and ends at the matching column-0 `</card>` or `</box>` line; nested `<box>`, `<row>`, `<svg>`, `{#each}` and `{/each}` inside do not end it. Blocks inside code are ignored. `--visual-map` maps the 1-based block number to `{"file": "chatgpt-visual-1.png", "alt": "..."}`; block k becomes `![alt](/lessons/<lesson-id>/<file>)` on its own line with one blank line on each side. A block without a map entry stops the import with exit 1 instead of being dropped.
 
@@ -85,7 +85,7 @@ Flags runs of 20 or more consecutive English words that a generated text shares 
 pipeline/check_overlap.py <repo>/content-raw/<lesson-id>/l1.md --transcript $LS_PRIVATE_DIR/<lesson-id>/transcript.json
 ```
 
-Exit codes: 0 clean, 1 overlap found, 2 input error. A hit does not change the text: the lesson is regenerated in a new conversation and the redo is counted with `lesson_state.py bump <lesson-id> <layer> overlap`.
+Raw subtitle files (`.vtt`, `.json3`, `.srt`) are rejected because their timestamps would hide overlaps. Exit codes: 0 clean, 1 overlap found, 2 input error. A hit does not change the text: the lesson is regenerated in a new conversation and the redo is counted with `lesson_state.py bump <lesson-id> <layer> overlap`.
 
 ## fetch_transcript.py
 
@@ -194,7 +194,7 @@ pipeline/sync_learning_log.py --repo <repo> --dry-run
 pipeline/sync_learning_log.py --repo <repo> --obsidian-dir <notes-dir>
 ```
 
-Exit codes: 0 ok (written, unchanged or dry run), 1 bad note data (named by file), 2 missing notes dir or repo.
+`lesson_id` must match `[a-z0-9][a-z0-9-]*`, so free text from a note can never reach the public log, and a notes folder without any `*.md` file is refused instead of emptying the log. Exit codes: 0 ok (written, unchanged or dry run), 1 bad note data (named by file), 2 missing or empty notes dir, or no repo.
 
 ## lesson_state.py
 

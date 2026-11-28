@@ -166,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--atol", type=float, default=1e-4, help="absolute tolerance for floats (default 1e-4)")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args(argv)
+    if not math.isfinite(args.atol) or args.atol < 0:
+        print("error: --atol must be a finite number >= 0", file=sys.stderr)  # nan would pass every comparison
+        return 2
     try:
         expected = load(args.expected)
         actual = load(args.actual)

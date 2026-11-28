@@ -113,6 +113,7 @@ class CliTests(unittest.TestCase):
         (dl,) = fake.by_tool("yt-dlp")
         self.assertEqual(dl[dl.index("-f") + 1], "bv*[height<=720]+ba/b[height<=720]")
         self.assertEqual(dl[dl.index("-o") + 1], str(self.private / "self-attention" / "video.%(ext)s"))
+        self.assertEqual(dl[-2:], ["--", URL])  # URL can never be read as a yt-dlp option
         grabs = fake.grabs()
         self.assertEqual([g[g.index("-ss") + 1] for g in grabs], ["3733.000", "75.000"])
         self.assertEqual(grabs[0][grabs[0].index("-i") + 1], str(self.private / "self-attention" / "video.mp4"))

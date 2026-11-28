@@ -38,6 +38,23 @@ class MathTest(unittest.TestCase):
         self.assertEqual(conv(r"\( \frac{a}{b} < c \)"), r"$\frac{a}{b} < c$")
         self.assertEqual(conv("$$\n\\{x\\} <div>\n$$"), "$$\n\\{x\\} <div>\n$$")
 
+    def test_inline_paren_edge_cases_idempotent(self):
+        for src, once in [
+            (r"\(x\)5", "$x$5"),
+            ("\\(a\nb\\)", "$a b$"),
+            (r"empty \(\) here", r"empty \(\) here"),
+        ]:
+            self.assertEqual(conv(src), once, src)
+            self.assertEqual(conv(once), once, src)
+
+    def test_escaped_brackets_mid_sentence_stay_literal(self):
+        self.assertEqual(conv(r"arr\[0\] and cite \[1\]"), r"arr\[0\] and cite \[1\]")
+        self.assertEqual(conv("\\[x\\]"), "$$\nx\n$$")
+        self.assertEqual(conv(r"so \[ x^2 \] here"), "so\n$$\nx^2\n$$\nhere")
+
+    def test_bom_stripped_before_heading_shift(self):
+        self.assertEqual(conv("\ufeff# A\n## B", base_level=3), "### A\n#### B")
+
     def test_escaped_backslash_is_not_math(self):
         self.assertEqual(conv(r"path \\(x\\)"), r"path \\(x\\)")
 
@@ -79,13 +96,22 @@ class JsxEscapeTest(unittest.TestCase):
         self.assertEqual(conv('a dict {"q": 1}'), 'a dict \\{"q": 1\\}')
 
     def test_angle_brackets(self):
-        self.assertEqual(conv("<div> </end> <!x> a < b <3"), r"\<div> \</end> \<!x> a < b <3")
+        self.assertEqual(conv("<div> </end> <!x> a < b <3"), r"\<div> \</end> \<!x> a < b \<3")
+
+    def test_angle_bracket_before_symbol_or_digit(self):
+        # MDX reads any "<" not followed by whitespace as JSX; these would fail to compile.
+        self.assertEqual(conv("x <= 0, a <- b, n << 1, a <> b, x<0, <_t"), r"x \<= 0, a \<- b, n \<< 1, a \<> b, x\<0, \<_t")
+        self.assertEqual(conv("<$5 and <{x}"), r"\<\$5 and \<\{x\}")
+        self.assertEqual(conv("ends with <"), "ends with <")
 
     def test_html_comment_removed(self):
         self.assertEqual(conv("keep <!-- drop\nthis --> me"), "keep  me")
 
     def test_unclosed_comment_escaped(self):
         self.assertEqual(conv("a <!-- b"), r"a \<!-- b")
+
+    def test_comment_does_not_cross_blank_line(self):
+        self.assertEqual(conv("x <!-- draft\n\nThe model maps A --> B"), "x \\<!-- draft\n\nThe model maps A --> B")
 
     def test_autolink(self):
         self.assertEqual(conv("see <https://example.com/a_b>"), "see [https://example.com/a_b](https://example.com/a_b)")
@@ -100,7 +126,12 @@ class JsxEscapeTest(unittest.TestCase):
 
     def test_tilde_fence_and_unclosed_fence(self):
         self.assertEqual(conv("~~~\n{x}\n~~~"), "~~~\n{x}\n~~~")
-        self.assertEqual(conv("```\n{x}\nno close"), "```\n{x}\nno close")
+        self.assertEqual(conv("```\n{x}\nno close"), "```\n{x}\nno close\n```")
+        self.assertEqual(conv("  ~~~~\ncode\n\n"), "  ~~~~\ncode\n  ~~~~")
+
+    def test_unclosed_fence_keeps_end_marker_outside_code(self):
+        page = ic.wrap("l1", conv("```python\nx = 1"))
+        self.assertTrue(page.endswith("x = 1\n```\n{/* chatgpt:end l1 */}"))
 
     def test_esm_line_start(self):
         self.assertEqual(conv("import torch first"), "&#105;mport torch first")
@@ -172,6 +203,16 @@ class ImageTest(unittest.TestCase):
     def test_image_map_rejects_paths(self):
         with self.assertRaises(ic.ImportError_):
             ic.load_image_map({"file-a": "../../etc/x.png"}, Path("."))
+        for bad in ["chart (1).png", "a b.png", ".hidden.png", ""]:
+            with self.assertRaises(ic.ImportError_, msg=bad):
+                ic.load_image_map({"file-a": bad}, Path("."))
+
+    def test_alt_brackets_escaped(self):
+        r = ic.convert('<img alt="a]b" src="https://f.example.test/file-Q1">', lesson_id="demo", image_map={"file-Q1": "m.png"})
+        self.assertEqual(r.body, r"![a\]b](/lessons/demo/m.png)")
+        r = ic.convert("<card>\n</card>", lesson_id="demo", visual_map={"1": {"file": "v.png", "alt": "a]b [c"}})
+        self.assertEqual(r.body, r"![a\]b \[c](/lessons/demo/v.png)")
+        self.assertEqual(ic.convert(r.body, lesson_id="demo").body, r.body)
 
 
 class WholeDocumentTest(unittest.TestCase):
@@ -294,6 +335,16 @@ class VisualBlockTest(unittest.TestCase):
     def test_idempotent(self):
         once = ic.convert(VISUAL_DOC, lesson_id="demo", visual_map=VISUALS).body
         self.assertEqual(ic.convert(once, lesson_id="demo").body, once)
+
+    def test_single_line_and_self_closing_visuals(self):
+        vm = {"1": {"file": "a.png"}, "2": {"file": "b.png"}}
+        r = ic.convert("<card>x</card>\n<box />\nafter", lesson_id="demo", visual_map=vm)
+        self.assertEqual(r.body, "![](/lessons/demo/a.png)\n\n![](/lessons/demo/b.png)\n\nafter")
+        self.assertEqual(r.visual_blocks, 2)
+
+    def test_visual_without_lesson_id_is_input_error(self):
+        with self.assertRaises(ic.ImportError_):
+            ic.convert("<card>\n</card>", visual_map={"1": {"file": "v.png"}})
 
     def test_visual_map_validation(self):
         with self.assertRaises(ic.ImportError_):
@@ -473,6 +524,23 @@ class CliTest(unittest.TestCase):
         manifest["segments"][0]["visual_map"] = "visuals.json"
         self.manifest.write_text(json.dumps(manifest), encoding="utf-8")
         self.assertEqual(self.run_main(["--check", "--all"])[0], 0)
+
+    def test_unused_visual_map_entry_warns(self):
+        raw = self.repo / "content-raw" / "self-attention" / "l1.md"
+        vm = raw.parent / "visuals.json"
+        vm.write_text(json.dumps({"3": {"file": "x.png"}}), encoding="utf-8")
+        code, _, err = self.run_main([str(raw), "--lesson-id", "self-attention", "--segment", "l1", "--visual-map", str(vm), "--no-sidecar"])
+        self.assertEqual(code, 0)
+        self.assertIn("visual map entries 3 match no visual block", err)
+
+    def test_check_rejects_bad_manifest_values(self):
+        manifest = json.loads(self.manifest.read_text(encoding="utf-8"))
+        for key, value in [("base_level", "three"), ("raw", "../../outside.md"), ("target", "/abs/page.mdx")]:
+            seg = dict(manifest["segments"][0], **{key: value})
+            self.manifest.write_text(json.dumps(dict(manifest, segments=[seg])), encoding="utf-8")
+            code, _, _ = self.run_main(["--check", "--all"])
+            self.assertEqual(code, 2, key)
+        self.assertEqual(self.run_main(["--check", "--lesson-id", "../x"])[0], 2)
 
     def test_usage_errors(self):
         raw = self.repo / "content-raw" / "self-attention" / "l1.md"

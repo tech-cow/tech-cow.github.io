@@ -37,9 +37,10 @@ Usage:
 Exit codes:
     0  success (written, unchanged, or dry run)
     1  invalid data: a passed note without a valid last_validated date, a passed
-       note without lesson_id, an unknown status, or one lesson_id in two notes
-       (the file name is printed)
-    2  usage error: no Obsidian dir, dir missing, or repo root not found
+       note without lesson_id or with a lesson_id outside [a-z0-9-], an unknown
+       status, or one lesson_id in two notes (the file name is printed)
+    2  usage error: no Obsidian dir, dir missing or without any *.md note (so a
+       wrong folder never wipes the log), or repo root not found
 """
 from __future__ import annotations
 
@@ -62,6 +63,13 @@ LOG_PATH = Path("data") / "learning-log.json"
 
 class DataError(Exception):
     pass
+
+
+class NoNotes(Exception):
+    """The notes dir has no *.md files (wrong folder, notes not synced yet)."""
+
+
+LESSON_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
 def _scalar(raw: str):
@@ -131,7 +139,11 @@ def to_date(value) -> str | None:
 def collect(obsidian_dir: Path) -> list[dict]:
     entries: dict[str, dict] = {}
     sources: dict[str, str] = {}
-    for path in sorted(obsidian_dir.glob("*.md")):
+    notes = sorted(obsidian_dir.glob("*.md"))
+    if not notes:
+        # A wrong or not-yet-synced folder must not wipe the public log.
+        raise NoNotes(f"no *.md notes in {obsidian_dir.name}; refusing to rewrite the log")
+    for path in notes:
         fm = parse_frontmatter(path.read_text(encoding="utf-8"))
         if fm is None:
             continue
@@ -145,6 +157,9 @@ def collect(obsidian_dir: Path) -> list[dict]:
         lesson_id = fm.get("lesson_id")
         if not lesson_id:
             raise DataError(f"{path.name}: status is passed but lesson_id is empty")
+        if not isinstance(lesson_id, str) or not LESSON_ID_RE.fullmatch(lesson_id):
+            # The id is published; free text from a private note must never reach the public log.
+            raise DataError(f"{path.name}: lesson_id must match [a-z0-9][a-z0-9-]*")
         passed_at = to_date(fm.get("last_validated"))
         if passed_at is None:
             raise DataError(f"{path.name}: status is passed but last_validated is not a valid YYYY-MM-DD date")
@@ -205,6 +220,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         entries = collect(obsidian_dir)
+    except NoNotes as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except DataError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

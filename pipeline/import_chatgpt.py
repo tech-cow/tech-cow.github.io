@@ -85,6 +85,7 @@ __version__ = "1.0.0"
 
 SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 LESSON_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+SAFE_FILE_RE = re.compile(r"[A-Za-z0-9._-]+")
 
 FENCE_OPEN_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})(.*)$")
 LIST_ITEM_RE = re.compile(r"^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
@@ -103,6 +104,7 @@ FILE_ID_RE = re.compile(r"file[-_][A-Za-z0-9]+")
 CJK_RE = re.compile(r"[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]")
 TEXT_MACRO_RE = re.compile(r"\\(?:text|mbox|mathrm|operatorname|textrm)\b")
 BLANK_LINE_RE = re.compile(r"\n[ \t]*\n")
+LITERAL_BRACKETS_RE = re.compile(r"[A-Za-z0-9_.,:;' -]{0,40}")
 ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
@@ -207,10 +209,16 @@ def split_blocks(text: str) -> list[Block]:
             j = i + 1
             while j < len(lines) and not close_re.match(lines[j]):
                 j += 1
-            end = min(j, len(lines) - 1)
             flush_text()
-            blocks.append(Block("code", "\n".join(lines[i : end + 1])))
-            i = end + 1
+            if j < len(lines):
+                blocks.append(Block("code", "\n".join(lines[i : j + 1])))
+            else:
+                # Unclosed fence: close it so the end marker and the rest of the page stay outside the code.
+                body = lines[i:]
+                while len(body) > 1 and _is_blank(body[-1]):
+                    body.pop()
+                blocks.append(Block("code", "\n".join([*body, m.group(1) + fence_char * fence_len])))
+            i = j + 1
             prev_blank = False
             continue
 
@@ -317,8 +325,8 @@ def _is_inline_formula(s: str, open_idx: int, close_idx: int) -> bool:
     content = s[open_idx + 1 : close_idx]
     if not content or content[0].isspace() or content[-1].isspace():
         return False
-    if close_idx + 1 < len(s) and s[close_idx + 1].isdigit():
-        return False  # "$5 and $10": the second $ opens a number
+    if content[0].isdigit() and close_idx + 1 < len(s) and s[close_idx + 1].isdigit():
+        return False  # "between $5-$10": the second $ opens a number
     if CJK_RE.search(content) and not TEXT_MACRO_RE.search(content):
         return False  # "价格$5，公式$x": prose, not math
     if re.fullmatch(r"\d[\d,.]*", content) is None and re.match(r"\d[\d,.]*\s", content):
@@ -332,7 +340,16 @@ def _container_prefix(line: str) -> str:
     return m.group(1) + " " * len(m.group(2) or "")
 
 
-def _escape_plain(text: str) -> str:
+def _needs_lt_escape(s: str, i: int) -> bool:
+    """MDX reads ``<`` followed by anything but whitespace as the start of JSX
+    (``<div>``, ``</x>``, ``<!x>`` and also ``<=``, ``<3``, ``<<``, ``<>``), so
+    escape every such ``<``. ``a < b`` stays as it is."""
+    return i + 1 < len(s) and not s[i + 1].isspace()
+
+
+def _escape_plain(text: str, brackets: bool = False) -> str:
+    """Escape MDX-sensitive characters in plain text. ``brackets`` also escapes
+    ``[`` and ``]`` (for image alt text)."""
     out = []
     i = 0
     while i < len(text):
@@ -343,10 +360,12 @@ def _escape_plain(text: str) -> str:
             continue
         if ch in "{}":
             out.append("\\" + ch)
-        elif ch == "<" and i + 1 < len(text) and (text[i + 1].isalpha() or text[i + 1] in "/!"):
+        elif ch == "<" and _needs_lt_escape(text, i):
             out.append("\\<")
         elif ch == "$":
             out.append("\\$")
+        elif brackets and ch in "[]":
+            out.append("\\" + ch)
         else:
             out.append(ch)
         i += 1
@@ -423,7 +442,13 @@ class _Scanner:
         if local is None:
             self.res.removed_images += 1
             return
-        self.emit(f"![{_escape_plain(alt)}]({local})")
+        self.emit(f"![{_escape_plain(alt, brackets=True)}]({local})")
+
+    def is_literal_brackets(self, inner: str) -> bool:
+        """``arr\\[0\\]`` or ``cite \\[1\\]``: escaped brackets inside a sentence, not display math."""
+        before = self.current_out_line()
+        mid_line = before.strip() and _container_prefix(before) != before
+        return bool(mid_line) and LITERAL_BRACKETS_RE.fullmatch(inner) is not None
 
     # display math
     def emit_display(self, pos: int, inner: str, after: int) -> int:
@@ -493,13 +518,14 @@ class _Scanner:
                 nxt = s[i + 1]
                 if nxt == "(":
                     close = _find_tex_close(s, i + 2, ")")
-                    if close >= 0:
-                        self.emit("$" + s[i + 2 : close].strip() + "$")
+                    inner = " ".join(s[i + 2 : close].split()) if close >= 0 else ""
+                    if inner:  # an empty \(\) stays literal; line breaks inside become spaces
+                        self.emit("$" + inner + "$")
                         i = close + 2
                         continue
                 elif nxt == "[":
                     close = _find_tex_close(s, i + 2, "]")
-                    if close >= 0:
+                    if close >= 0 and not self.is_literal_brackets(s[i + 2 : close]):
                         i = self.emit_display(i, s[i + 2 : close], close + 2)
                         continue
                 if nxt in ASCII_PUNCT:
@@ -531,7 +557,7 @@ class _Scanner:
             if ch == "<":
                 if s.startswith("<!--", i):
                     end = s.find("-->", i + 4)
-                    if end >= 0:
+                    if end >= 0 and not BLANK_LINE_RE.search(s, i, end):
                         i = end + 3
                         continue
                 m = AUTOLINK_RE.match(s, i)
@@ -549,7 +575,7 @@ class _Scanner:
                         self.res.removed_images += 1
                     i = m.end()
                     continue
-                if i + 1 < n and (s[i + 1].isalpha() or s[i + 1] in "/!"):
+                if _needs_lt_escape(s, i):
                     self.emit("\\<")
                     i += 1
                     continue
@@ -608,7 +634,7 @@ def convert(
     """Convert raw ChatGPT markdown to the MDX body (without markers)."""
     if not 1 <= base_level <= 6:
         raise ImportError_("--base-level must be between 1 and 6")
-    text = raw.replace("\r\n", "\n").replace("\r", "\n")
+    text = raw.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     image_map = image_map or {}
     visual_map = visual_map or {}
     pieces: list = []
@@ -624,7 +650,7 @@ def convert(
                 raise VisualError(f"visual block {block.text} has no entry in --visual-map")
             if not lesson_id:
                 raise ImportError_("--lesson-id is required to replace visual blocks")
-            pieces.append(_Visual(f"![{_escape_plain(entry.get('alt', ''))}](/lessons/{lesson_id}/{entry['file']})"))
+            pieces.append(_Visual(f"![{_escape_plain(entry.get('alt', ''), brackets=True)}](/lessons/{lesson_id}/{entry['file']})"))
         else:
             res = _Scanner(block.text, lesson_id, image_map).run()
             removed += res.removed_images
@@ -746,8 +772,9 @@ def _read_json_map(value, base: Path, what: str):
 
 
 def _check_file_name(v, what: str) -> None:
-    if not isinstance(v, str) or "/" in v or "\\" in v or v in ("", ".", ".."):
-        raise ImportError_(f"{what} values must be bare file names, got {v!r}")
+    # Bare names with URL-safe characters only, so the image destination needs no escaping.
+    if not isinstance(v, str) or not SAFE_FILE_RE.fullmatch(v) or v.startswith("."):
+        raise ImportError_(f"{what} values must be bare file names of letters, digits, '.', '_' or '-', got {v!r}")
 
 
 def load_visual_map(value, base: Path) -> tuple[dict[str, dict], str | None]:
@@ -805,6 +832,14 @@ def _first_diff_line(a: str, b: str) -> int:
     return min(len(al), len(bl))
 
 
+def _inside(base: Path, rel: str, what: str) -> Path:
+    """Resolve rel under base; refuse absolute paths and paths that climb out."""
+    path = (base / rel).resolve()
+    if os.path.isabs(rel) or not path.is_relative_to(base.resolve()):
+        raise ImportError_(f"{what} must be a relative path inside its directory")
+    return path
+
+
 def check_manifest(manifest_path: Path, root: Path) -> list[str]:
     """Return a list of failure messages (empty when everything matches)."""
     try:
@@ -820,8 +855,11 @@ def check_manifest(manifest_path: Path, root: Path) -> list[str]:
         if not isinstance(seg, dict) or not all(isinstance(seg.get(k), str) for k in ("name", "raw", "target")):
             raise ImportError_(f"lesson {lesson}: each segment needs string name, raw and target")
         name = seg["name"]
-        raw_path = base / seg["raw"]
-        target = root / seg["target"]
+        raw_path = _inside(base, seg["raw"], f"lesson {lesson} segment {name} raw")
+        target = _inside(root, seg["target"], f"lesson {lesson} segment {name} target")
+        base_level = seg.get("base_level", 3)
+        if not isinstance(base_level, int) or isinstance(base_level, bool):
+            raise ImportError_(f"lesson {lesson} segment {name}: base_level must be an integer")
         try:
             raw = raw_path.read_text(encoding="utf-8")
         except OSError as exc:
@@ -830,7 +868,7 @@ def check_manifest(manifest_path: Path, root: Path) -> list[str]:
         visual_map, _ = load_visual_map(seg.get("visual_map"), base)
         try:
             conv = convert(
-                raw, base_level=int(seg.get("base_level", 3)), lesson_id=lesson, image_map=image_map, visual_map=visual_map
+                raw, base_level=base_level, lesson_id=lesson, image_map=image_map, visual_map=visual_map
             )
         except VisualError as exc:
             failures.append(f"lesson {lesson} segment {name}: {exc}")
@@ -892,6 +930,9 @@ def _run_check(args, root: Path) -> int:
     elif args.manifest:
         manifests = [args.manifest]
     elif args.lesson_id:
+        if not LESSON_RE.match(args.lesson_id):
+            print("import_chatgpt: --lesson-id must match [a-z0-9][a-z0-9-]*", file=sys.stderr)
+            return 2
         manifests = [root / "content-raw" / args.lesson_id / "manifest.json"]
     else:
         print("import_chatgpt: --check needs --all, --manifest or --lesson-id", file=sys.stderr)

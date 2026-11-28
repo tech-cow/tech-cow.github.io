@@ -14,7 +14,8 @@ Usage:
     check_overlap.py <generated.md> --transcript <file> --min-words 25
 
 The transcript may be the JSON list written by fetch_transcript.py
-(``[{"start": .., "end": .., "text": ".."}]``) or plain text.
+(``[{"start": .., "end": .., "text": ".."}]``) or plain text. Raw subtitle
+files (.vtt, .json3, .srt) are rejected: their timestamps would hide overlaps.
 
 Output (one line per hit):
     <generated>:<line>:<col>: overlap of <n> words (words <a>..<b>)
@@ -73,7 +74,13 @@ def tokenize(text: str) -> list[Token]:
     return tokens
 
 
+RAW_SUBTITLE_SUFFIXES = {".vtt", ".json3", ".srt", ".srv3", ".ttml"}
+
+
 def load_transcript(path: Path) -> str:
+    if path.suffix.lower() in RAW_SUBTITLE_SUFFIXES:
+        # Timestamps in raw subtitle files break every word run, so the check would pass silently.
+        raise ValueError(f"{path.suffix} is a raw subtitle file; pass transcript.json from fetch_transcript.py")
     raw = path.read_text(encoding="utf-8")
     if path.suffix.lower() == ".json":
         data = json.loads(raw)

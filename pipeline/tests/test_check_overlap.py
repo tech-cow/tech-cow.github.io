@@ -113,6 +113,16 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("error", err)
 
+    def test_raw_subtitle_file_rejected(self):
+        tr = self.dir / "subs.vtt"
+        tr.write_text("WEBVTT\n\n00:00:00.000 --> 00:00:05.000\n" + TRANSCRIPT_TEXT, encoding="utf-8")
+        gen = self.dir / "gen.md"
+        gen.write_text(TRANSCRIPT_TEXT, encoding="utf-8")
+        code, _, err = self.run_main([str(gen), "--transcript", str(tr)])
+        self.assertEqual(code, 2)
+        self.assertIn("raw subtitle file", err)
+        self.assertNotIn(SECRET_WORD, err)
+
     def test_bad_json_shape_exit_2(self):
         tr = self.dir / "transcript.json"
         tr.write_text(json.dumps({"text": "x"}), encoding="utf-8")

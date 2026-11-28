@@ -182,6 +182,12 @@ class ExtraTypesTest(unittest.TestCase):
         self.assertEqual(compare_printout.nested_shape(1.0), [])
         self.assertIsNone(compare_printout.nested_shape([[1, 2], [3]]))
 
+    def test_atol_must_be_finite_and_non_negative(self):
+        a = self.write("a.json", [rec("loss", "float", 1.0, decimals=2)])
+        b = self.write("b.json", [rec("loss", "float", 9.0, decimals=2)])
+        for bad in ("nan", "inf", "-1"):
+            self.assertEqual(run(a, b, "--atol", bad)[0], 2, bad)
+
     def test_meta_ignored(self):
         records = [rec("token_ids", "ints", [1, 2]), rec("loss", "float", 0.5, decimals=3)]
         a = self.write("a.json", records, meta={"torch": "2.5.1", "nanogpt_commit": "abc123"})

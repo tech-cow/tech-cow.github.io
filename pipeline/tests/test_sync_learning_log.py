@@ -125,6 +125,27 @@ class SyncTest(unittest.TestCase):
         self.assertIn("would update self-attention passed_at 2026-11-30 -> 2026-12-01", out)
         self.assertIn("would remove embedding", out)
 
+    def test_free_text_lesson_id_is_never_published(self):
+        (self.notes / "zz-private.md").write_text(
+            "---\nlesson_id: a private reflection by Zhang Weiwei\nstatus: passed\nlast_validated: 2026-12-02\n---\n",
+            encoding="utf-8",
+        )
+        code, _, err = self.run_sync("--obsidian-dir", str(self.notes))
+        self.assertEqual(code, 1)
+        self.assertIn("zz-private.md", err)
+        self.assertNotIn("reflection", err)
+        self.assertFalse(self.log.exists())
+
+    def test_empty_notes_dir_does_not_wipe_log(self):
+        self.assertEqual(self.run_sync("--obsidian-dir", str(self.notes))[0], 0)
+        before = self.log.read_text(encoding="utf-8")
+        empty = self.root / "empty"
+        empty.mkdir()
+        code, _, err = self.run_sync("--obsidian-dir", str(empty))
+        self.assertEqual(code, 2)
+        self.assertIn("no *.md notes", err)
+        self.assertEqual(self.log.read_text(encoding="utf-8"), before)
+
     def test_missing_dir_exits_2(self):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("LS_OBSIDIAN_LESSONS_DIR", None)

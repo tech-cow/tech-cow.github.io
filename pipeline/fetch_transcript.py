@@ -118,7 +118,7 @@ def _download_args(url: str, outdir: Path, lang: str, flags: list[str]) -> list[
         "--sub-format", SUB_FORMAT,
         "--no-progress",
         "-o", str(outdir / ("%s.%%(ext)s" % SUB_PREFIX)),
-        url,
+        "--", url,  # "--": a value starting with "-" is never read as a yt-dlp option
     ]
 
 
@@ -140,7 +140,7 @@ def download_subtitles(url: str, outdir: Path, backoff: float = DEFAULT_BACKOFF)
     outdir.mkdir(parents=True, exist_ok=True)
     _clear_raw_subs(outdir)
     try:
-        info = json.loads(_run_ytdlp(["--dump-single-json", "--skip-download", "--no-warnings", url]).stdout)
+        info = json.loads(_run_ytdlp(["--dump-single-json", "--skip-download", "--no-warnings", "--", url]).stdout)
         lang, automatic = choose_track(info)
         flags = ["--write-auto-subs"] if automatic else ["--write-subs"]
         _run_ytdlp(_download_args(url, outdir, lang, flags))
