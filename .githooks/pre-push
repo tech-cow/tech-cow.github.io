@@ -1,13 +1,51 @@
 #!/bin/sh
-# Pre-push gate for a public repo: personal keyword, home path and email scan, then gstack redact.
-# Enable once per checkout: git config core.hooksPath .githooks
-# Failures print only file:line and the rule id, never the matched text.
+# Pre-push gate for a public repo. Enable once per checkout: git config core.hooksPath .githooks
+#
+# 1. Every commit being pushed (read from the refs git passes on stdin): commit messages and added
+#    lines go through pipeline/scan_public.py --diff-stdin, so text added in one commit and removed in a
+#    later one is still caught.
+# 2. The tracked files of the current checkout go through pipeline/scan_public.py.
+# 3. The same commits go through gstack-redact (if installed): exit 3 (HIGH) blocks, exit 2 (MEDIUM)
+#    warns, any other failure blocks.
+# Failures print only locations and rule ids, never the matched text.
 set -u
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+: >"$tmp/log"
+
+is_zero() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+
+pushed=0
+if [ ! -t 0 ]; then
+  while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "${local_sha:-}" ] || continue
+    is_zero "$local_sha" && continue # branch deletion
+    if ! is_zero "$remote_sha" && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      set -- "$remote_sha..$local_sha"
+    else
+      set -- "$local_sha" --not --remotes # new branch: everything not on the remote yet
+    fi
+    if ! git log -p --no-color --no-ext-diff --format='commit %H%n%B' "$@" >>"$tmp/log"; then
+      echo "pre-push: cannot read the commits for $local_ref" >&2
+      exit 1
+    fi
+    pushed=1
+  done
+fi
+if [ "$pushed" -eq 0 ]; then
+  # Run by hand: check the commits on HEAD that no remote has yet.
+  git log -p --no-color --no-ext-diff --format='commit %H%n%B' HEAD --not --remotes >"$tmp/log" || exit 1
+fi
+
+if ! python3 pipeline/scan_public.py --diff-stdin <"$tmp/log"; then
+  echo "pre-push: blocked by pipeline/scan_public.py (pushed commits)" >&2
+  exit 1
+fi
 if ! python3 pipeline/scan_public.py; then
-  echo "pre-push: blocked by pipeline/scan_public.py" >&2
+  echo "pre-push: blocked by pipeline/scan_public.py (tracked files)" >&2
   exit 1
 fi
 
@@ -16,37 +54,48 @@ if [ ! -x "$redact" ]; then
   echo "pre-push: gstack-redact not found, skipping that check" >&2
   exit 0
 fi
-
-base=origin/main
-git rev-parse --verify --quiet "$base" >/dev/null || base=$(git hash-object -t tree /dev/null)
-tmp=$(mktemp -d) || exit 1
-trap 'rm -rf "$tmp"' EXIT
-git diff "$base"...HEAD >"$tmp/diff" 2>/dev/null || git diff "$base" HEAD >"$tmp/diff"
-"$redact" --repo-visibility public --json --max-bytes 16000000 --from-file "$tmp/diff" >"$tmp/findings.json"
+"$redact" --repo-visibility public --json --max-bytes 16000000 --from-file "$tmp/log" >"$tmp/findings.json"
 status=$?
-if [ "$status" -eq 3 ]; then
-  # Map diff line numbers back to file:line in the new tree; print only location and rule id.
-  python3 - "$tmp/diff" "$tmp/findings.json" <<'PY'
+case "$status" in
+  0) exit 0 ;;
+  2 | 3) ;;
+  *)
+    echo "pre-push: gstack-redact failed (exit $status); not pushing" >&2
+    exit 1
+    ;;
+esac
+
+# Map stream line numbers back to file:line; print only location and rule id.
+python3 - "$tmp/log" "$tmp/findings.json" "$status" <<'PY'
 import json, re, sys
-diff = open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines()
+log = open(sys.argv[1], encoding="utf-8", errors="replace").read().splitlines()
 data = json.load(open(sys.argv[2]))
-where, path, new = {}, "?", 0
-for i, line in enumerate(diff, start=1):
-    if line.startswith("+++ "):
-        path = line[6:] if line.startswith("+++ b/") else line[4:]
+block = sys.argv[3] == "3"
+where, commit, path, new = {}, "?", None, 0
+for i, line in enumerate(log, start=1):
+    if re.fullmatch(r"commit [0-9a-f]{7,64}", line):
+        commit, path = line.split()[1][:12], None
+    elif line.startswith("+++ "):
+        path = line[6:] if line.startswith("+++ b/") else None
     elif line.startswith("@@"):
         m = re.search(r"\+(\d+)", line)
         new = int(m.group(1)) - 1 if m else 0
-    elif line.startswith("+") or line.startswith(" "):
+    elif path and (line.startswith("+") or line.startswith(" ")):
         new += 1
-        where[i] = f"{path}:{new}"
+        where[i] = f"{commit}:{path}:{new}"
+    elif path is None:
+        where[i] = f"{commit}:message"
+label = "blocked" if block else "warning"
 for f in data.get("findings", []):
-    if f.get("tier") == "HIGH" or data.get("oversize"):
-        print(f"{where.get(f.get('line'), 'diff:' + str(f.get('line')))} rule=redact:{f.get('id')}")
+    if block and f.get("tier") != "HIGH":
+        continue
+    print(f"{label}: {where.get(f.get('line'), 'log:' + str(f.get('line')))} rule=redact:{f.get('id')}")
 if data.get("oversize"):
-    print("diff rule=redact:oversize")
+    print("blocked: push too large for gstack-redact rule=redact:oversize")
 PY
+if [ "$status" -eq 3 ]; then
   echo "pre-push: blocked by gstack-redact" >&2
   exit 1
 fi
+echo "pre-push: gstack-redact reported MEDIUM findings (above); pushing anyway" >&2
 exit 0

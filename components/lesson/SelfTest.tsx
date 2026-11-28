@@ -26,7 +26,8 @@ export function buildValidatorPrompt(
     rule === keep ? body.trim() : '',
   );
   out = out.replace(/<!--[\s\S]*?-->/g, '');
-  for (const [key, value] of Object.entries(values)) out = out.replaceAll(`{{${key}}}`, value);
+  // Function replacer: lesson text may contain "$$" (math) or "$&", which a string replacement would expand.
+  for (const [key, value] of Object.entries(values)) out = out.replaceAll(`{{${key}}}`, () => value);
   if (out.includes('<!--') || out.includes('{{lesson_') || !out.includes('{{answer}}'))
     throw new Error('curriculum/validator-prompt.md: unresolved markers or missing {{answer}}');
   return out.replace(/\n{3,}/g, '\n\n').trim() + '\n';

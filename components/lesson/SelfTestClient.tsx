@@ -44,13 +44,16 @@ export function SelfTestClient({ lessonId, promptTemplate }: SelfTestClientProps
     const text = promptTemplate.replace('{{answer}}', () => answer.trim() || '(未作答)');
     // Open synchronously inside the click so the popup is not blocked, then copy.
     window.open(CHATGPT_URL, '_blank', 'noopener,noreferrer');
-    navigator.clipboard
-      .writeText(text)
-      .then(() => setState('copied'))
-      .catch(() => {
-        setManualText(text);
-        setState('manual');
-      });
+    const manual = () => {
+      setManualText(text);
+      setState('manual');
+    };
+    try {
+      navigator.clipboard.writeText(text).then(() => setState('copied'), manual);
+    } catch {
+      // navigator.clipboard is missing outside secure contexts
+      manual();
+    }
   };
 
   return (

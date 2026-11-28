@@ -82,6 +82,11 @@ class KeywordFileTest(unittest.TestCase):
             # CJK keywords still match inside running text
             self.assertEqual(len(scanner.scan_line("在一家示例单位")), 1)
 
+    def test_entities_tags_and_fullwidth_are_normalized(self):
+        scanner = scan_public.Scanner(scan_public.Keywords(plain=["zhang weiwei"]))
+        for line in ("<p>Zhang <b>Weiwei</b></p>", "Zhang&#32;Weiwei", "Ｚｈａｎｇ Ｗｅｉｗｅｉ"):
+            self.assertEqual(scanner.scan_line(line), ["keyword:1"], line)
+
     def test_bad_hash_line_is_rejected(self):
         with self.assertRaises(ValueError):
             scan_public.parse_hashes("12:not-a-hash")
@@ -99,6 +104,12 @@ class PathAndEmailTest(unittest.TestCase):
     def test_home_paths(self):
         for line in (f"open {HOME_MAC}notes.md", f"cd {HOME_LINUX}x", f"type {HOME_WIN}a.txt"):
             self.assertEqual(self.scanner.scan_line(line), ["home-path"], line)
+
+    def test_home_path_without_trailing_slash(self):
+        bare = HOME_MAC.rstrip("/")
+        for line in (f"cd {bare}", f'"{bare}"', f"{HOME_WIN}".replace("\\", "\\\\")):
+            self.assertEqual(self.scanner.scan_line(line), ["home-path"], line)
+        self.assertEqual(self.scanner.scan_line("see https://example.com" + "/" + "home/feed"), [])
 
     def test_placeholder_home_paths_pass(self):
         for name in ("you", "<user>", "USER", "runner", "<name>"):
@@ -123,6 +134,23 @@ class ScanTextTest(unittest.TestCase):
         text = "Zhang Weiwei one\nZhang Weiwei (quoted in a test fixture)\n"
         scanner = scan_public.Scanner(kw, {("a.md", 1)}, ["test fixture"])
         self.assertEqual(scanner.scan_text("a.md", text), [])
+
+    def test_allowlist_location_requires_existing_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.md").write_text("x\n", encoding="utf-8")
+            allow = root / "allow.txt"
+            allow.write_text("a.md:3\nlocalhost:3000\n", encoding="utf-8")
+            locs, subs = scan_public.load_allowlist({"LS_ALLOWLIST_FILE": str(allow)}, root)
+            self.assertEqual(locs, {("a.md", 3)})
+            self.assertEqual(subs, ["localhost:3000"])
+
+    def test_utf16_files_are_scanned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "x.txt"
+            p.write_bytes("hello Zhang Weiwei\n".encode("utf-16"))
+            scanner = scan_public.Scanner(scan_public.Keywords(plain=["zhang weiwei"]))
+            self.assertEqual([h.rule for h in scanner.scan_file(p, "x.txt")], ["keyword:1"])
 
     def test_binary_files_are_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -171,13 +199,74 @@ class CliTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout.strip(), "out/page.html:1 rule=home-path")
 
-    def test_extra_path_skips_next_static_bundles(self):
+    def test_extra_path_includes_next_static_bundles(self):
         (self.repo / "dirty.md").write_text("clean now\n", encoding="utf-8")
         chunks = self.repo / "out" / "_next" / "static" / "chunks"
         chunks.mkdir(parents=True)
-        (chunks / "a.js").write_text("var zhangWeiwei=1;zhang weiwei\n", encoding="utf-8")
+        (chunks / "a.js").write_text("var a=1;zhang weiwei\n", encoding="utf-8")
         result = self.run_cli("--path", "out")
-        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.strip(), "out/_next/static/chunks/a.js:1 rule=keyword:1")
+
+    def test_bad_hash_secret_exits_2(self):
+        result = self.run_cli(env={**self.env, "PERSONAL_KEYWORD_HASHES": "12:not-a-hash"})
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+
+    def test_missing_extra_path_exits_2(self):
+        self.assertEqual(self.run_cli("--path", "nope").returncode, 2)
+
+    def test_keyword_in_file_name_is_withheld(self):
+        (self.repo / "dirty.md").write_text("clean now\n", encoding="utf-8")
+        (self.repo / "zhang weiwei notes.md").write_text("mentions Zhang Weiwei\n", encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("weiwei", result.stdout.casefold())
+        self.assertIn("rule=path-keyword:1", result.stdout)
+        self.assertIn(":1 rule=keyword:1", result.stdout)
+
+    def test_oversize_file_is_reported_not_skipped(self):
+        (self.repo / "dirty.md").write_text("clean now\n", encoding="utf-8")
+        old = scan_public.MAX_FILE_BYTES
+        scan_public.MAX_FILE_BYTES = 4
+        try:
+            hits = scan_public.Scanner(scan_public.Keywords()).scan_file(self.repo / "clean.md", "clean.md")
+        finally:
+            scan_public.MAX_FILE_BYTES = old
+        self.assertEqual([str(h) for h in hits], ["clean.md:0 rule=unscanned:too-large"])
+
+    def test_diff_stdin_scans_messages_and_added_lines_of_every_commit(self):
+        (self.repo / "dirty.md").write_text("clean now\n", encoding="utf-8")
+        log = "\n".join([
+            "commit " + "a" * 40,
+            "Remove a name",
+            "",
+            "diff --git a/n.md b/n.md",
+            "--- a/n.md",
+            "+++ b/n.md",
+            "@@ -1,2 +1,1 @@",
+            " keep",
+            "-written by Zhang Weiwei",
+            "commit " + "b" * 40,
+            "Add notes for Zhang Weiwei",
+            "",
+            "diff --git a/n.md b/n.md",
+            "--- /dev/null",
+            "+++ b/n.md",
+            "@@ -0,0 +1,2 @@",
+            "+keep",
+            "+written by Zhang Weiwei",
+        ])
+        script = Path(__file__).resolve().parents[1] / "scan_public.py"
+        result = subprocess.run([sys.executable, str(script), "--diff-stdin"], cwd=self.repo, env=self.env,
+                                input=log, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.split("\n")[:2], [
+            "bbbbbbbbbbbb:message:1 rule=keyword:1",
+            "bbbbbbbbbbbb:n.md:2 rule=keyword:1",
+        ])
+        self.assertNotIn("aaaaaaaaaaaa:n.md", result.stdout)
 
     def test_hash_source_only(self):
         env = {**self.env, "LS_KEYWORDS_FILE": "/nonexistent",

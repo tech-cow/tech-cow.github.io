@@ -64,8 +64,29 @@ class CheckLinksTest(unittest.TestCase):
         self.assertEqual(check_links.check(self.root), [])
 
     def test_escape_root(self):
-        write(self.root, "docs/g/index.html", '<a href="../../../../etc/passwd">x</a>')
-        self.assertEqual(len(check_links.check(self.root)), 1)
+        write(self.root, "docs/g/index.html", '<a href="../../../../etc/passwd">x</a><a href="/../outside">y</a>')
+        problems = check_links.check(self.root)
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(all("escapes the export root" in p for p in problems), problems)
+
+    def test_absolute_links_to_own_origin_are_checked(self):
+        write(self.root, "docs/h/index.html",
+              '<a href="https://tech-cow.github.io/docs/b/#kv-cache">ok</a>'
+              '<a href="https://tech-cow.github.io/docs/gone/">bad</a>'
+              '<a href="https://other.example/docs/gone/">external</a>')
+        problems = check_links.check(self.root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("/docs/gone/", problems[0])
+
+    def test_srcset_targets_are_checked(self):
+        write(self.root, "docs/i/index.html", '<img srcset="/img.png 1x, /missing@2x.png 2x">')
+        problems = check_links.check(self.root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("missing@2x.png", problems[0])
+
+    def test_empty_export_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(check_links.main([tmp]), 1)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,8 @@ function initDB() {
 }
 
 export default function StaticSearchDialog(props: SharedProps) {
-  const search = useDocsSearch({ type: 'static', initDB });
+  // Search options must be set here: in a static export the server-side options never run.
+  const search = useDocsSearch({ type: 'static', initDB, search: { threshold: 0, tolerance: 0 } });
 
   return (
     <SearchDialog {...search} {...props}>

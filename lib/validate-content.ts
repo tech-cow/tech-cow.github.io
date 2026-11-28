@@ -20,10 +20,15 @@ export function validateContent(): void {
     else if (page.data.lesson_id !== lesson.id)
       problems.push(`content/docs/${lesson.stage}/${lesson.id}.mdx must set lesson_id: ${lesson.id}`);
   }
-  const lessonIds = new Set(lessons.map((l) => l.id));
+  const byId = new Map(lessons.map((l) => [l.id, l]));
   for (const page of source.getPages()) {
     const id = page.data.lesson_id;
-    if (id && !lessonIds.has(id)) problems.push(`${page.path} has lesson_id "${id}" that is not in curriculum/lessons.yaml`);
+    if (!id) continue;
+    const lesson = byId.get(id);
+    if (!lesson) problems.push(`${page.path} has lesson_id "${id}" that is not in curriculum/lessons.yaml`);
+    else if (page.path !== `${lesson.stage}/${lesson.id}.mdx`)
+      problems.push(`${page.path} claims lesson_id "${id}", which belongs to ${lesson.stage}/${lesson.id}.mdx`);
+    if (!page.data.status) problems.push(`${page.path} must set status (planned, draft, needs-author or published)`);
   }
   for (const [id, concept] of Object.entries(concepts)) {
     const page = source.getPage([concept.stage]);

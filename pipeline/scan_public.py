@@ -16,10 +16,15 @@ Rules:
 
 Only "file:line rule=<id>" is printed for a hit, never the matched text. Exit code 1 when anything hits.
 
-By default every text file listed by `git ls-files` is scanned; --path adds a directory (for example out/),
-skipping compiled bundles under _next/static/ whose sources the git ls-files scan already covers.
+By default every text file listed by `git ls-files` is scanned; --path adds a directory (for example out/).
+--diff-stdin scans a `git log -p --format='commit %H%n%B'` stream instead: commit messages and added lines only,
+reported as <commit>:<file>:<line> (the pre-push hook uses it for the commits being pushed).
+Each line is also checked after stripping HTML tags, decoding entities and NFKC normalization.
+A file whose path contains a keyword is reported as <withheld-path-...>. Files over 20 MB are reported as
+unscanned instead of being skipped silently; binary files (NUL byte near the start) are skipped.
 False positives go in $LS_ALLOWLIST_FILE (default ~/.config/learning-studio/allowlist.txt):
-one entry per line, either "path:line" or a substring of the offending line.
+one entry per line, either "path:line" (when path is an existing file in the repo) or a substring of the
+offending line.
 
 --make-hashes <keywords-file> prints the hash list for the CI secret.
 
@@ -30,10 +35,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -47,16 +54,20 @@ PLACEHOLDER_NAMES = {
     "foo", "<you>", "{user}", "{username}",
 }
 
-# Split so this source line does not look like a home path itself.
-HOME_PATH_RE = re.compile(r"(?:/Use" r"rs|/ho" r"me)/([^/\s\"'`<>()|]+|<[^>/\s]+>)/")
-WIN_PATH_RE = re.compile(r"[A-Za-z]:\\{1,2}Users\\{1,2}([^\\\s\"'`<>()]+|<[^>\\\s]+>)\\")
+# Split so this source line does not look like a home path itself. The path must start at a boundary
+# (so URL paths like example.com/home/feed do not count); the name ends at a separator or the line end.
+HOME_PATH_RE = re.compile(r"(?<![\w.:/-])(?:/Use" r"rs|/ho" r"me)/([^/\s\"'`<>()|,;:]+|<[^>/\s]+>)(?=[/\s\"'`<>()|,;:]|$)")
+WIN_PATH_RE = re.compile(r"[A-Za-z]:\\{1,4}Users\\{1,4}([^\\\s\"'`<>()|,;:]+|<[^>\\\s]+>)(?=[\\\s\"'`<>()|,;:]|$)")
+TAG_RE = re.compile(r"<[^<>]{0,500}>")
 EMAIL_RE = re.compile(r"(?<![\w.+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 # "logo@2x.png" style asset names are not addresses.
 FILE_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "avif", "ico", "js", "mjs", "cjs", "ts", "tsx", "css",
-             "map", "json", "html", "md", "mdx", "txt", "woff", "woff2", "ttf"}
+             "map", "json", "html", "mdx", "txt", "woff", "woff2", "ttf"}
 ALLOWED_EMAIL_DOMAINS = {"example.com", "example.org", "example.net", "users.noreply.github.com"}
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
+# Lines shorter than this are cheap to rehash; longer ones (HTML, RSC payloads) repeat across files.
+HASH_CACHE_MIN_LINE = 64
 
 
 @dataclass
@@ -132,7 +143,7 @@ def load_keywords(env: dict[str, str]) -> Keywords:
     return kw
 
 
-def load_allowlist(env: dict[str, str]) -> tuple[set[tuple[str, int]], list[str]]:
+def load_allowlist(env: dict[str, str], root: Path | None = None) -> tuple[set[tuple[str, int]], list[str]]:
     path = Path(env.get("LS_ALLOWLIST_FILE") or DEFAULT_ALLOWLIST).expanduser()
     locations: set[tuple[str, int]] = set()
     substrings: list[str] = []
@@ -143,7 +154,8 @@ def load_allowlist(env: dict[str, str]) -> tuple[set[tuple[str, int]], list[str]
         if not entry or entry.startswith("#"):
             continue
         m = re.fullmatch(r"(.+):(\d+)", entry)
-        if m:
+        # "localhost:3000" is a substring entry; "docs/a.md:12" is a location only if the file exists.
+        if m and root is not None and (root / m.group(1)).is_file():
             locations.add((m.group(1), int(m.group(2))))
         else:
             substrings.append(entry)
@@ -189,6 +201,21 @@ def hash_hits(text: str, hashes: dict[int, dict[str, int]]) -> list[int]:
     return sorted(found)
 
 
+def line_variants(line: str) -> list[str]:
+    """The raw line plus a normalized form (tags stripped, entities decoded, NFKC) when it differs."""
+    normalized = line
+    if "<" in normalized:
+        normalized = TAG_RE.sub("", normalized)
+    if "&" in normalized:
+        normalized = html.unescape(normalized)
+    normalized = unicodedata.normalize("NFKC", normalized)
+    return [line] if normalized == line else [line, normalized]
+
+
+def withheld(path: str) -> str:
+    return f"<withheld-path-{hashlib.sha256(path.encode('utf-8')).hexdigest()[:10]}>"
+
+
 def home_path_hit(line: str) -> bool:
     for regex in (HOME_PATH_RE, WIN_PATH_RE):
         for m in regex.finditer(line):
@@ -218,9 +245,9 @@ class Scanner:
         self.allow_substrings = allow_substrings or []
         self._hash_cache: dict[str, list[int]] = {}
 
-    def scan_line(self, line: str) -> list[str]:
+    def keyword_rules(self, text: str) -> list[str]:
         rules: list[str] = []
-        folded = line.casefold()
+        folded = text.casefold()
         for i, word in enumerate(self.keywords.plain, start=1):
             if word in folded and plain_hit(folded, word):
                 rules.append(f"keyword:{i}")
@@ -228,18 +255,34 @@ class Scanner:
             cached = self._hash_cache.get(folded)
             if cached is None:
                 cached = hash_hits(folded, self.keywords.hashes)
-                if len(folded) > 64:
+                if len(folded) > HASH_CACHE_MIN_LINE:
                     self._hash_cache[folded] = cached
             rules.extend(f"keyword:h{i}" for i in cached)
-        if home_path_hit(line):
-            rules.append("home-path")
-        if email_hit(line):
-            rules.append("email")
         return rules
 
-    def scan_text(self, display_path: str, text: str) -> list[Hit]:
-        hits: list[Hit] = []
-        for lineno, line in enumerate(text.splitlines(), start=1):
+    def scan_line(self, line: str) -> list[str]:
+        rules: list[str] = []
+        for variant in line_variants(line):
+            for rule in self.keyword_rules(variant):
+                if rule not in rules:
+                    rules.append(rule)
+            if "home-path" not in rules and home_path_hit(variant):
+                rules.append("home-path")
+            if "email" not in rules and email_hit(variant):
+                rules.append("email")
+        return rules
+
+    def shown_path(self, display_path: str) -> tuple[str, list[Hit]]:
+        """Paths are printed, so a path that contains a keyword is withheld and reported itself."""
+        rules = [r for r in self.scan_line(display_path) if r.startswith("keyword")]
+        if not rules:
+            return display_path, []
+        shown = withheld(display_path)
+        return shown, [Hit(shown, 0, f"path-{r}") for r in rules]
+
+    def scan_lines(self, display_path: str, lines: list[tuple[int, str]]) -> list[Hit]:
+        shown, hits = self.shown_path(display_path)
+        for lineno, line in lines:
             rules = self.scan_line(line)
             if not rules:
                 continue
@@ -247,20 +290,76 @@ class Scanner:
                 continue
             if any(s in line for s in self.allow_substrings):
                 continue
-            hits.extend(Hit(display_path, lineno, r) for r in rules)
+            hits.extend(Hit(shown, lineno, r) for r in rules)
         return hits
 
+    def scan_text(self, display_path: str, text: str) -> list[Hit]:
+        return self.scan_lines(display_path, list(enumerate(text.splitlines(), start=1)))
+
     def scan_file(self, path: Path, display_path: str) -> list[Hit] | None:
-        """Hits for one file, or None when it is not a scannable text file."""
+        """Hits for one file, or None when it is binary or no longer exists."""
+        if not path.is_file():
+            return None
         try:
             if path.stat().st_size > MAX_FILE_BYTES:
-                return None
+                shown, hits = self.shown_path(display_path)
+                return hits + [Hit(shown, 0, "unscanned:too-large")]
             data = path.read_bytes()
         except OSError:
-            return None
+            shown, hits = self.shown_path(display_path)
+            return hits + [Hit(shown, 0, "unscanned:unreadable")]
+        if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            return self.scan_text(display_path, data.decode("utf-16", errors="replace"))
         if b"\0" in data[:8192]:
             return None
         return self.scan_text(display_path, data.decode("utf-8", errors="replace"))
+
+    def scan_git_log(self, stream: str) -> list[Hit]:
+        """Scan `git log -p --format='commit %H%n%B'` output: messages and added lines only."""
+        hits: list[Hit] = []
+        commit, path, new_line, in_message = "?", None, 0, False
+        message: list[tuple[int, str]] = []
+        files: dict[tuple[str, str], list[tuple[int, str]]] = {}
+
+        def flush_message() -> None:
+            if message:
+                hits.extend(self.scan_lines(f"{commit}:message", list(message)))
+                message.clear()
+
+        for raw in stream.splitlines():
+            if raw.startswith("commit ") and re.fullmatch(r"commit [0-9a-f]{7,64}", raw.strip()):
+                flush_message()
+                commit, path, in_message = raw.split()[1][:12], None, True
+                continue
+            if raw.startswith("diff --git "):
+                flush_message()
+                in_message = False
+                continue
+            if in_message:
+                message.append((len(message) + 1, raw))
+                continue
+            if raw.startswith("+++ "):
+                path = raw[6:] if raw.startswith("+++ b/") else None
+                continue
+            if raw.startswith("@@"):
+                m = re.search(r"\+(\d+)", raw)
+                new_line = int(m.group(1)) - 1 if m else 0
+                continue
+            if path is None:
+                continue
+            if raw.startswith("+"):
+                new_line += 1
+                files.setdefault((commit, path), []).append((new_line, raw[1:]))
+            elif raw.startswith(" "):
+                new_line += 1
+        flush_message()
+        for (sha, file_path), lines in files.items():
+            shown, path_hits = self.shown_path(file_path)
+            hits.extend(Hit(f"{sha}:{h.path}", h.line, h.rule) for h in path_hits)
+            for h in self.scan_lines(file_path, lines):
+                if h.line:
+                    hits.append(Hit(f"{sha}:{h.path}", h.line, h.rule))
+        return hits
 
 
 def repo_root() -> Path:
@@ -273,18 +372,8 @@ def git_files(root: Path) -> list[Path]:
     return [root / p for p in out.stdout.decode("utf-8").split("\0") if p]
 
 
-# Compiled framework bundles in a Next.js export. Their sources (repo files and dependencies) are
-# covered by the git ls-files scan, and minified identifiers make substring rules noisy.
-SKIP_IN_EXTRA_PATHS = ("_next/static/",)
-
-
 def walk_dir(directory: Path) -> list[Path]:
-    files = []
-    for p in sorted(directory.rglob("*")):
-        rel = p.relative_to(directory).as_posix()
-        if p.is_file() and not any(rel.startswith(prefix) for prefix in SKIP_IN_EXTRA_PATHS):
-            files.append(p)
-    return files
+    return sorted(p for p in directory.rglob("*") if p.is_file())
 
 
 def display(path: Path, root: Path) -> str:
@@ -298,6 +387,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--path", action="append", default=[], help="also scan every file under this directory")
     parser.add_argument("--make-hashes", metavar="KEYWORDS_FILE", help="print <length>:<sha256> lines and exit")
+    parser.add_argument("--diff-stdin", action="store_true",
+                        help="scan a git log -p stream from stdin instead of the repository files")
     args = parser.parse_args(argv)
 
     if args.make_hashes:
@@ -314,10 +405,20 @@ def main(argv: list[str] | None = None) -> int:
     if not keywords.active:
         print("scan_public: warning: no keyword source (keywords file missing and PERSONAL_KEYWORD_HASHES empty); "
               "only home-path and email rules run", file=sys.stderr)
-    locations, substrings = load_allowlist(env)
+    root = repo_root()
+    locations, substrings = load_allowlist(env, root)
     scanner = Scanner(keywords, locations, substrings)
 
-    root = repo_root()
+    if args.diff_stdin:
+        hits = scanner.scan_git_log(sys.stdin.read())
+        for hit in hits:
+            print(hit)
+        if hits:
+            print(f"scan_public: {len(hits)} hit(s) in the pushed commits", file=sys.stderr)
+            return 1
+        print("scan_public: pushed commits clean")
+        return 0
+
     files = [(p, display(p, root)) for p in git_files(root)]
     for extra in args.path:
         directory = Path(extra)

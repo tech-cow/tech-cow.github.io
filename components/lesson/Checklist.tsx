@@ -10,27 +10,36 @@ export interface ChecklistProps {
   label?: string;
 }
 
-const storageKey = (id: string) => `learning-studio:checklist:${id}`;
+// Ticks are stored by item text, so rewording or reordering questions never moves a tick to another item.
+const storageKey = (id: string) => `learning-studio:checklist:v2:${id}`;
+
+function readTicks(id: string): Record<string, boolean> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey(id)) ?? '{}');
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  } catch {
+    return {};
+  }
+}
 
 // Visitor-only state: ticks live in this browser's localStorage and never reach the site.
 export function Checklist({ id, items, title, label }: ChecklistProps) {
   const [checked, setChecked] = useState<boolean[]>(() => items.map(() => false));
   const uid = useId();
 
+  const itemsKey = items.join('\n');
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey(id)) ?? '[]') as boolean[];
-      setChecked(items.map((_, i) => Boolean(saved[i])));
-    } catch {
-      // ignore unreadable storage
-    }
-  }, [id, items.length]);
+    const saved = readTicks(id);
+    setChecked(items.map((item) => Boolean(saved[item])));
+    // itemsKey stands in for items, whose array identity changes on every render
+  }, [id, itemsKey]);
 
   const toggle = (i: number) => {
     setChecked((prev) => {
       const next = prev.map((v, j) => (j === i ? !v : v));
       try {
-        localStorage.setItem(storageKey(id), JSON.stringify(next));
+        // Merge with what is stored now so another open tab's ticks are kept.
+        localStorage.setItem(storageKey(id), JSON.stringify({ ...readTicks(id), [items[i]]: next[i] }));
       } catch {
         // storage may be unavailable (private mode); keep in memory only
       }

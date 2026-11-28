@@ -37,5 +37,3 @@ export const source = loader({
   source: docs.toFumadocsSource(),
   plugins: [lucideIconsPlugin()],
 });
-
-export type DocPage = NonNullable<ReturnType<typeof source.getPage>>;
