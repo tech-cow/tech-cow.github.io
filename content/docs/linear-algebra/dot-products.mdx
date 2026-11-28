@@ -2,28 +2,1277 @@
 title: "Dot Products and Duality"
 description: "点积为什么能衡量两个向量的相似程度，以及它就是 attention score。"
 lesson_id: dot-products
-status: planned
+status: draft
 author_reviewed_at:
-video_start: 0
+video_start: 51
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释线性代数里点积的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### 线性代数中的点积（Dot Product）
+
+点积，又称数量积、标量积，是线性代数中对两个等维向量进行的一种运算，**输入是两个向量，输出是一个标量（Scalar）。**
+
+它有两个核心作用：
+
+- 计算两个向量在方向上的一致程度。
+- 衡量一个向量在另一个向量方向上的投影贡献。
+
+#### 1. 代数角度：对应元素相乘，再求和
+
+假设有两个向量：
+
+$$
+\mathbf a=[1,2,3]
+$$
+
+$$
+\mathbf b=[4,5,6]
+$$
+
+它们的点积为：
+
+![ChatGPT 生成的示意图：a = \[1, 2, 3\] 和 b = \[4, 5, 6\] 逐项相乘得到 4、10、18，再相加得到 32](/lessons/dot-products/l1-visual-1.png)
+
+推广到任意 $n$ 维实数向量：
+
+$$
+\boxed{\mathbf a\cdot\mathbf b=\sum_{i=1}^{n}a_ib_i}
+$$
+
+计算过程非常简单：**Multiply → Sum（相乘 → 求和）。**
+
+注意，点积不是逐元素乘法。逐元素乘法得到的是向量 $[4,10,18]$，点积得到的是标量 $32$。
+
+#### 2. 几何角度：衡量向量的方向一致性
+
+点积还有另外一种等价的计算公式：
+
+$$
+\boxed{\mathbf a\cdot\mathbf b=
+\|\mathbf a\|\|\mathbf b\|\cos\theta}
+$$
+
+其中：
+
+- $\|\mathbf a\|$：向量 a 的长度。
+- $\|\mathbf b\|$：向量 b 的长度。
+- $\theta$：两个非零向量之间的夹角。
+- $\cos\theta$：两个向量的方向一致程度。
+
+![ChatGPT 生成的交互图 (截图)：两个长度为 1 的向量夹角 45° 时，b 在 a 方向上的投影，点积为 0.707，拖动滑块改变夹角](/lessons/dot-products/l1-visual-2.png)
+
+对于两个非零向量：
+
+![ChatGPT 生成的示意图：夹角 0°、45°、90°、135°、180° 时点积分别为正、正、零、负、负](/lessons/dot-products/l1-visual-3.png)
+
+#### 3. 本质：投影（Projection）
+
+从几何意义上来说，点积等于：
+
+**一个向量的长度 × 另一个向量在该向量方向上的有符号投影长度。**
+
+例如：
+
+$$
+\mathbf a=[4,0],\quad\mathbf b=[3,4]
+$$
+
+![ChatGPT 生成的示意图：b = (3, 4) 在 a = (4, 0) 方向上的投影长度为 3，a · b = 4 × 3 = 12](/lessons/dot-products/l1-visual-4.png)
+
+虽然 b 在垂直方向上还有一个大小为 4 的分量，但这个分量与 a 垂直，因此不会对点积产生任何贡献。
+
+点积只关心另一个向量在指定方向上的有效分量。
+
+#### 4. 点积与余弦相似度的区别
+
+点积同时受到向量长度和方向的影响，而余弦相似度只关心方向。
+
+$$
+\underbrace{\mathbf a\cdot\mathbf b}_{\text{点积}}
+=\|\mathbf a\|\|\mathbf b\|\cos\theta
+$$
+
+$$
+\underbrace{\frac{\mathbf a\cdot\mathbf b}
+{\|\mathbf a\|\|\mathbf b\|}}_{\text{余弦相似度}}
+=\cos\theta
+$$
+
+| 特性 | 点积 | 余弦相似度 |
+|---|---|---|
+| 考虑向量长度 | 是 | 否 |
+| 考虑向量方向 | 是 | 是 |
+| 取值范围 | 任意实数 | [-1, 1] |
+| 主要用途 | 投影、加权计算、匹配打分 | 方向相似度比较 |
+
+当两个向量都被归一化为单位向量时，点积就等于余弦相似度。
+
+#### 5. 点积与矩阵乘法的关系
+
+**矩阵乘法本质上就是批量执行向量点积。**
+
+$$
+\begin{bmatrix}
+1&2\\
+3&4
+\end{bmatrix}
+\begin{bmatrix}
+5&6\\
+7&8
+\end{bmatrix}
+=
+\begin{bmatrix}
+19&22\\
+43&50
+\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：矩阵乘法中第一行 \[1, 2\] 和第一列 \[5, 7\] 的点积得到结果矩阵左上角的 19](/lessons/dot-products/l1-visual-5.png)
+
+结果矩阵中的每个元素，都是左侧矩阵的一行与右侧矩阵的一列进行点积得到的。
+
+$$
+C_{ij}=\mathbf A_{i,:}\cdot\mathbf B_{:,j}
+$$
+
+#### 6. 点积在 Transformer 中的应用
+
+结合前面学习的 Self-Attention，点积是 Attention 机制的核心数学运算之一。
+
+在 Self-Attention 中：
+
+- Query（Q）：当前 Token 需要寻找什么信息。
+- Key（K）：其他 Token 提供什么匹配特征。
+- Value（V）：其他 Token 实际携带的信息。
+
+Query 和 Key 通过点积计算匹配分数。
+
+![ChatGPT 生成的示意图：Query q = \[1, 2\] 与三个 Key 的点积分别为 5、2、-5](/lessons/dot-products/l1-visual-6.png)
+
+完整的 Attention 计算公式为：
+
+$$
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}\left(
+\frac{QK^T}{\sqrt{d_k}}
+\right)V
+$$
+
+其中 $QK^T$ 就是通过矩阵乘法，批量计算所有 Query 和 Key 之间的点积。
+
+因此，Attention 可以通过点积计算匹配分数，再经过缩放和 Softmax 转化为注意力权重。
+
+#### 7. Python 实现
+
+```python
+import numpy as np
+
+a = np.array([1, 2, 3])
+b = np.array([4, 5, 6])
+
+# Dot Product
+result = np.dot(a, b)
+
+# 等价实现
+result = np.sum(a * b)
+
+# 矩阵乘法运算符
+result = a @ b
+
+print(result)  # 32
+```
+
+#### 8. 总结
+
+| 理解角度 | 点积的含义 |
+|---|---|
+| 代数 | 对应元素相乘并求和 |
+| 几何 | 向量长度与投影长度的乘积 |
+| 输入输出 | 两个向量 → 一个标量 |
+| 矩阵乘法 | 批量执行向量点积 |
+| 深度学习 | 加权求和、特征匹配 |
+| Transformer | 计算 Query 与 Key 的匹配分数 |
+
+**点积的核心思想，就是将两个向量之间的关系压缩为一个数值，同时反映它们的方向一致性和大小。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+下面的输出由 [`examples/dot-products/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/dot-products/run.py) 在 CPU 上运行得到：第 1 部分用视频里的 v = (4, 1)、w = (2, -1) 验证点积的三种算法 (逐项相乘再求和、长度乘以夹角余弦、投影长度乘以长度) 和点积的正负号；后面三部分用 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`，nanoGPT commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)) 说明第 0 层 head 0 的 attention 原始分数就是 q 和 k 的点积、token embedding 之间的 cosine 相似度，以及 logits 就是最后的 hidden state 和每个词的 embedding 的点积。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/dot-products/run.py
+```
+
+<OutputBlock src="examples/dot-products/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：点积在二维几何、attention 分数和 logits 里的三种用途 (T = 10)](/lessons/dot-products/dot-product-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：w 投影到 v 所在的直线上，点积等于投影长度乘以 v 的长度](/lessons/dot-products/frame-00h01m44s.webp)
+
+*截图来自 3Blue1Brown，[《Dot products and duality | Chapter 9, Essence of linear algebra》](https://www.youtube.com/watch?v=LyGKycYT2v0&t=104s) 1:44。*
+
+![视频截图：1 × 2 矩阵乘以向量，投影变换写成和 u-hat 的点积](/lessons/dot-products/frame-00h10m19s.webp)
+
+*截图来自 3Blue1Brown，[《Dot products and duality | Chapter 9, Essence of linear algebra》](https://www.youtube.com/watch?v=LyGKycYT2v0&t=619s) 10:19。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 代码和真实运行输出、视频的英文字幕 (只作为输入，不在本站公开) 和上面两张视频截图；要求它讲解代码结构，并和视频里"点积就是投影长度乘以长度、1 × 2 矩阵和向量互为对偶"的讲法对应起来。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l2 */}
+我会按代码的四个实验逐段拆解，将关键张量的 shape、实际输出和视频中的几何解释对应起来，最后统一到 Attention 与 LM Head 的矩阵运算。
+
+### 点积与对偶：从二维向量到 GPT-2 的 Attention 和 Logits
+
+这段 `examples/dot-products/run.py` 的核心目标，是验证一个贯穿线性代数和 LLM inference 的数学运算：
+
+**两个向量的点积，就是把一个向量作为测量标准，将另一个向量映射为一个标量。**
+
+在二维空间中，这个标量可以通过几何投影理解；在 GPT-2 中，它可以表示 query 与 key 的匹配分数，也可以表示 hidden state 对某个候选 token 的预测分数。
+
+#### 1. 整体代码结构
+
+整个程序由四个逐步递进的实验组成，使用真实的 GPT-2 small 预训练权重，而不是随机生成的模型权重。
+
+![ChatGPT 生成的示意图：代码的四个部分：二维向量点积、attention scores、embedding cosine 相似度、logits](/lessons/dot-products/l2-visual-1.png)
+
+代码中的辅助函数主要承担以下职责：
+
+| 函数 | 作用 |
+|---|---|
+| `dot_by_hand()` | 用最原始的循环实现点积 |
+| `load_nanogpt()` | 加载原始 nanoGPT 模型代码 |
+| `build_gpt2_small()` | 构建模型并复制 GPT-2 预训练权重 |
+| `use_explicit_attention()` | 关闭融合 attention 路径，便于观察中间结果 |
+| `keep()` | 通过 forward hook 捕获中间张量 |
+| `rnd()`、`shape()` 等 | 格式化输出 |
+| `main()` | 执行实验、验证结果并保存文件 |
+
+实验固定了模型版本、随机种子、CPU 执行环境和确定性算法，目的是提高结果的可复现性。
+
+---
+
+#### 2. Part 1：二维向量的点积
+
+##### 2.1 代数视角：逐项相乘，再求和
+
+整个程序最基础的函数是：
+
+```python
+def dot_by_hand(a, b):
+    assert a.shape == b.shape and a.dim() == 1
+    total = 0.0
+    for i in range(a.shape[0]):
+        total += float(a[i]) * float(b[i])
+    return total
+```
+
+这个函数没有使用 `torch.dot()`，也没有使用矩阵乘法，而是直接实现点积的数学定义：
+
+$$
+\mathbf a\cdot\mathbf b
+=\sum_{i=1}^{d}a_ib_i
+$$
+
+代码传入的两个向量，正是第一张视频截图里的两个向量：
+
+```python
+v = torch.tensor([4.0, 1.0])
+w = torch.tensor([2.0, -1.0])
+
+dot_vw = dot_by_hand(v, w)
+```
+
+张量形状：
+
+$$
+[2]\cdot[2]\longrightarrow \text{scalar}
+$$
+
+计算过程：
+
+$$
+\begin{bmatrix}4\\1\end{bmatrix}
+\cdot
+\begin{bmatrix}2\\-1\end{bmatrix}
+=4\times2+1\times(-1)=7
+$$
+
+实际输出：
+
+```text
+multiply pairs and add: 4*2 + 1*(-1) = 7.0000
+```
+
+无论是二维向量、64 维 query，还是 768 维 hidden state，点积的计算逻辑都完全相同，只是循环次数不同。
+
+##### 2.2 几何视角：投影长度乘以向量长度
+
+第一张截图展示的是同一个运算的几何含义：
+
+$$
+\mathbf v\cdot\mathbf w
+=\|\mathbf v\|\|\mathbf w\|\cos\theta
+$$
+
+也可以写成：
+
+$$
+\mathbf v\cdot\mathbf w
+=\underbrace{\|\mathbf w\|\cos\theta}_{\text{带符号的投影长度}}
+\times\|\mathbf v\|
+$$
+
+![ChatGPT 生成的交互图 (截图)：v = (4, 1) 和 w = (2, -1)，w 在 v 上的投影，点积 7.0000、投影标量 1.6977、cosine 0.7593，滑块旋转 w](/lessons/dot-products/l2-visual-2.png)
+
+代码通过 `atan2()` 独立计算两个向量的方向角：
+
+```python
+len_v = math.sqrt(dot_by_hand(v, v))
+len_w = math.sqrt(dot_by_hand(w, w))
+
+theta = (
+    math.atan2(float(v[1]), float(v[0]))
+    - math.atan2(float(w[1]), float(w[0]))
+)
+
+cos_theta = math.cos(theta)
+geometric = len_v * len_w * cos_theta
+```
+
+这里有一个重要的实验设计：角度不是通过已知点积反推出来的，而是直接根据两个向量的坐标计算的。因此，代码可以独立验证代数定义和几何定义是否一致。
+
+实际输出：
+
+| 物理量 | 数值 |
+|---|---:|
+| v 的长度 | 4.1231 |
+| w 的长度 | 2.2361 |
+| 两向量夹角 | 40.60° |
+| Cosine | 0.7593 |
+| w 在 v 方向上的投影长度 | 1.6977 |
+| 投影长度 × v 的长度 | 7.0000 |
+| 逐项相乘再求和 | 7.0000 |
+
+两种计算方式得到完全相同的结果。
+
+##### 2.3 标量投影与向量投影
+
+接下来代码计算：
+
+```python
+proj_w_on_v = len_w * cos_theta
+proj_vec = proj_w_on_v * (v / len_v)
+```
+
+注意，这里存在三个不同的数学对象。
+
+| 对象 | 数值 | Shape |
+|---|---|---|
+| 标量投影 | 1.6977 | scalar |
+| 向量投影 | (1.6471, 0.4118) | `[2]` |
+| 点积 | 7.0000 | scalar |
+
+标量投影回答的是：w 在 v 方向上延伸了多远？
+
+向量投影回答的是：w 投影到 v 所在直线之后，得到哪个向量？
+
+点积则在标量投影的基础上，再乘以 v 的长度。
+
+代码同时验证了交换投影方向不会改变最终点积：
+
+$$
+\mathbf v\cdot\mathbf w
+=\mathbf w\cdot\mathbf v
+$$
+
+##### 2.4 点积的正负号
+
+![ChatGPT 生成的示意图：v 与 (2, -1)、(-1, 4)、(-3, -2) 的点积分别为 7、0、-14：锐角、直角、钝角](/lessons/dot-products/l2-visual-3.png)
+
+实际输出：
+
+```text
+v · w =   7.0
+v · p =   0.0
+v · o = -14.0
+```
+
+这是点积可以用于衡量方向匹配程度的几何基础。不过，原始点积还受到两个向量长度的影响，不能简单等同于纯粹的方向相似度。
+
+#### 3. 点积的深层含义：向量与线性变换的对偶
+
+这是 3Blue1Brown 视频后半部分的核心，也是将点积与神经网络连接起来的关键。
+
+##### 3.1 一个向量可以表示一个线性变换
+
+第二张截图展示了：
+
+$$
+\underbrace{
+\begin{bmatrix}u_x&u_y\end{bmatrix}
+}_{\text{Transform}}
+\underbrace{
+\begin{bmatrix}x\\y\end{bmatrix}
+}_{\text{Vector}}
+=u_xx+u_yy
+$$
+
+从非方阵的角度看，这是一个从二维空间映射到一维空间的线性变换：
+
+$$
+T:\mathbb R^2\rightarrow\mathbb R
+$$
+
+例如，前面的向量 v 不仅可以被看成空间中的一支箭头：
+
+$$
+\mathbf v=\begin{bmatrix}4\\1\end{bmatrix}
+$$
+
+也可以被看成一个线性变换：
+
+$$
+T_{\mathbf v}=\begin{bmatrix}4&1\end{bmatrix}
+$$
+
+这个变换将两个基向量分别映射到数字 4 和 1。
+
+![ChatGPT 生成的示意图：1 × 2 矩阵 T = \[4 1\] 把 e1 送到 4、e2 送到 1、w = (2, -1) 送到数轴上的 7](/lessons/dot-products/l2-visual-4.png)
+
+这正好利用了此前学习的基、线性组合与非方阵。
+
+由于：
+
+$$
+\mathbf w=2\mathbf e_1-\mathbf e_2
+$$
+
+根据线性变换的性质：
+
+$$
+T(\mathbf w)=2T(\mathbf e_1)-T(\mathbf e_2)=7
+$$
+
+这与点积的计算完全相同。
+
+##### 3.2 为什么点积与投影有关？
+
+假设将 v 归一化为单位向量：
+
+$$
+\hat{\mathbf v}
+=\frac{\mathbf v}{\|\mathbf v\|}
+=\begin{bmatrix}
+4/\sqrt{17}\\
+1/\sqrt{17}
+\end{bmatrix}
+$$
+
+将它转置，作为一个投影变换：
+
+$$
+T_{\hat{\mathbf v}}
+=\begin{bmatrix}
+4/\sqrt{17}&1/\sqrt{17}
+\end{bmatrix}
+$$
+
+作用到 w 上：
+
+$$
+T_{\hat{\mathbf v}}(\mathbf w)
+=\frac{8-1}{\sqrt{17}}
+=1.6977
+$$
+
+这正是 Part 1 中得到的标量投影长度。
+
+如果不使用单位向量，而使用原始向量 v，那么这个变换就会把投影结果再放大 v 的长度倍。
+
+##### 3.3 什么是对偶（Duality）？
+
+在这里所使用的标准欧氏空间中，每一个向量，都对应一个将向量映射为标量的线性函数：
+
+$$
+\mathbf u\in\mathbb R^d
+\quad\longleftrightarrow\quad
+f_{\mathbf u}(\mathbf x)=\mathbf u^T\mathbf x
+$$
+
+![ChatGPT 生成的示意图：列向量 \[u1, ..., ud\] 和行向量形式的线性测量函数，把 d 维向量变成一个数](/lessons/dot-products/l2-visual-5.png)
+
+这就是视频中将向量与线性变换关联起来的思想。
+
+对于 LLM，最值得记住的是：**一个向量既可以储存信息，也可以作为一个测量其他向量的线性函数。**
+
+后面的 key 向量和 vocabulary embedding 都可以从这个角度理解。
+
+---
+
+#### 4. Part 2：真实 GPT-2 中的 Attention Score
+
+##### 4.1 构建模型
+
+代码加载了 GPT-2 small：
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer 层数 |
+| `n_head` | 12 | 每层 attention head 数量 |
+| `n_embd` | 768 | Hidden dimension |
+| `vocab_size` | 50257 | Token 词表大小 |
+| `block_size` | 1024 | 最大上下文长度 |
+| `head_size` | 64 | 每个 head 的向量维度 |
+
+其中：
+
+$$
+d_{\text{head}}=\frac{768}{12}=64
+$$
+
+模型权重从固定版本的 Hugging Face GPT-2 复制到 nanoGPT。部分权重需要转置，因为 Hugging Face 的 GPT-2 `Conv1D` 和 PyTorch `nn.Linear` 使用不同的权重存储方向。
+
+随后：
+
+```python
+attn.flash = False
+```
+
+这是为了让 nanoGPT 走显式的 attention 计算路径，从而能够捕获 softmax 之后的 attention matrix，并与手动计算结果比较。
+
+##### 4.2 Tokenization 与输入张量
+
+输入句子：
+
+```text
+The cat sat on the mat because it was tired
+```
+
+![ChatGPT 生成的示意图：句子的 10 个 token 及其 id，query 是位置 7 的 it，key 是位置 1 的 cat](/lessons/dot-products/l2-visual-6.png)
+
+一共得到 10 个 token，因此：
+
+```python
+idx = torch.tensor([ids])
+```
+
+```text
+idx.shape = [1, 10]
+```
+
+这里的维度约定：
+
+$$
+B=1,\quad T=10,\quad C=768
+$$
+
+代码计算第一个 Transformer block 的 attention 输入：
+
+```python
+pos = torch.arange(0, T)
+
+x = block0.ln_1(
+    model.transformer.wte(idx)
+    + model.transformer.wpe(pos)
+)
+```
+
+对应形状：
+
+| 张量 | Shape |
+|---|---|
+| `idx` | `[1, 10]` |
+| `pos` | `[10]` |
+| `wte(idx)` | `[1, 10, 768]` |
+| `wpe(pos)` | `[10, 768]` |
+| Embedding 相加（broadcasting） | `[1, 10, 768]` |
+| `ln_1(...)` | `[1, 10, 768]` |
+
+每个 token 现在都拥有一个融合 token embedding 和 position embedding、经过 LayerNorm 的 768 维向量。
+
+##### 4.3 生成 Q、K、V，并提取 Head 0
+
+核心代码：
+
+```python
+q, k, _v = block0.attn.c_attn(x).split(C, dim=2)
+
+q = q.view(B, T, nh, hs).transpose(1, 2)
+k = k.view(B, T, nh, hs).transpose(1, 2)
+
+q0 = q[0, 0]
+k0 = k[0, 0]
+```
+
+`c_attn` 首先通过一个线性层同时生成 Q、K、V：
+
+$$
+768\longrightarrow2304=3\times768
+$$
+
+![ChatGPT 生成的示意图：c_attn 输出 \[1, 10, 2304\]，拆成 Q、K、V 后变形为 \[1, 12, 10, 64\]，取 head 0 得到 q0 和 k0 \[10, 64\]](/lessons/dot-products/l2-visual-7.png)
+
+完整的 shape 变化为：
+
+```text
+[1, 10, 2304]    c_attn 输出
+       ↓ split
+[1, 10, 768]     每个 Q、K、V
+       ↓ view
+[1, 10, 12, 64]
+       ↓ transpose(1, 2)
+[1, 12, 10, 64]  Q、K
+       ↓ [0, 0]
+[10, 64]         Head 0 的 Q、K
+```
+
+所以，现在每个 token 都有一个 64 维的 query 向量和一个 64 维的 key 向量。
+
+##### 4.4 单个 Attention Score 就是一次点积
+
+代码选取：
+
+```python
+qi = q0[7]  # query: ' it'
+kj = k0[1]  # key:   ' cat'
+
+s_pair = dot_by_hand(qi, kj)
+```
+
+形状变化：
+
+$$
+[64]\cdot[64]\longrightarrow\text{scalar}
+$$
+
+计算公式和二维向量没有任何区别：
+
+$$
+s_{7,1}=\sum_{r=1}^{64}q_{7,r}k_{1,r}
+$$
+
+实际输出：
+
+```text
+q[7 ' it'] . k[1 ' cat']
+= sum of 64 products
+= -11.3908
+```
+
+代码进一步验证几何公式：
+
+| 物理量 | 实际输出 |
+|---|---:|
+| Query 长度 | 5.2592 |
+| Key 长度 | 10.0133 |
+| Cosine | −0.2163 |
+| 原始点积 | −11.3908 |
+
+$$
+\mathbf q\cdot\mathbf k
+=\|\mathbf q\|\|\mathbf k\|\cos\theta
+\approx-11.3908
+$$
+
+这说明高维向量的点积与二维向量遵循完全相同的几何规律。
+
+虽然无法直接画出一个 64 维向量，但它依然拥有长度、方向、夹角和投影。
+
+##### 4.5 为什么使用 QKᵀ？
+
+最原始的实现方式，是使用两层循环分别计算每一对 query 和 key 的点积：
+
+```python
+scores_loop = torch.tensor([
+    [dot_by_hand(q0[i], k0[j]) for j in range(T)]
+    for i in range(T)
+])
+```
+
+但实际的 Transformer 使用矩阵乘法：
+
+```python
+scores_mm = q0 @ k0.T
+```
+
+这两个运算在数学上是等价的。
+
+$$
+\underbrace{Q}_{10\times64}
+\underbrace{K^T}_{64\times10}
+=\underbrace{S}_{10\times10}
+$$
+
+![ChatGPT 生成的交互图 (截图)：Q (10 × 64) 的第 7 行和 Kᵀ (64 × 10) 的第 1 列做点积，得到 10 × 10 分数矩阵中的 -11.39，下拉框可切换 query 和 key](/lessons/dot-products/l2-visual-8.png)
+
+矩阵中的每一个元素都是：
+
+$$
+S_{ij}=\mathbf q_i\cdot\mathbf k_j
+$$
+
+总共计算：
+
+$$
+10\times10=100
+$$
+
+次点积，每次点积包含 64 项乘积。
+
+实际输出：
+
+```text
+all 100 pairs by hand vs q0 @ k0.T:
+max abs difference = 3.8e-06
+```
+
+最大误差只有 0.0000038，属于浮点运算精度差异。
+
+这证明 `Q @ K.T` 并不是一种新的数学运算，而是将大量点积组织为一次矩阵乘法，以便 CPU 或 GPU 高效执行。
+
+还需要注意：虽然点积本身具有交换律，但 Q 和 K 是不同的投影结果，所以 `Q @ K.T` 通常不是对称矩阵。
+
+例如：
+
+$$
+S_{7,1}=-11.39
+$$
+
+$$
+S_{1,7}=-12.98
+$$
+
+`it` 的 query 与 `cat` 的 key 的匹配分数，不等于 `cat` 的 query 与 `it` 的 key 的匹配分数。
+
+##### 4.6 从原始点积到 Attention Weight
+
+原始点积还不是最终用于聚合 value 的权重。
+
+代码接下来完成三个步骤：
+
+```python
+scaled = scores_mm / math.sqrt(hs)
+
+mask = torch.tril(
+    torch.ones(T, T, dtype=torch.bool)
+)
+
+att_ours = F.softmax(
+    scaled.masked_fill(~mask, float("-inf")),
+    dim=-1
+)
+```
+
+对应公式：
+
+$$
+A=\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt{d_k}}+M\right)
+$$
+
+![ChatGPT 生成的示意图：从原始分数 QKᵀ 到缩放、causal mask、softmax，形状始终是 \[10, 10\]](/lessons/dot-products/l2-visual-9.png)
+
+整个过程中，矩阵的 shape 始终为 `[10, 10]`，改变的是其中元素的数值和数学含义。
+
+以 `it` 对 `cat` 的分数为例：
+
+$$
+-11.3908\div\sqrt{64}=-1.42385
+$$
+
+因为 `cat` 出现在 `it` 之前，所以该元素不会被 causal mask 屏蔽。
+
+最终，实际输出中的 `it` 对各个 token 的 attention weights 为：
+
+![ChatGPT 生成的示意图：第 0 层 head 0 中 it 对各 token 的 attention 权重，mat 最高 (28.33%)，cat 为 14.58%](/lessons/dot-products/l2-visual-10.png)
+
+这里有三个值得注意的现象：
+
+- 原始点积为负数，不代表最终 attention weight 为负数或零。
+- 这一层、这一个 head 中，`it` 对 `mat` 的 attention weight 最高，而不是 `cat`。
+- Attention score 表示模型学习到的匹配关系，不一定是人类理解的语义相似度或指代关系。
+
+##### 4.7 如何验证与真实模型一致？
+
+代码注册了一个 forward hook：
+
+```python
+block0.attn.attn_dropout.register_forward_hook(
+    keep("att_l0")
+)
+```
+
+当真正执行：
+
+```python
+logits_last = model(idx)[0]
+```
+
+就能捕获模型内部 post-softmax attention matrix。由于模型处于 `eval()` 模式，dropout 不会随机丢弃权重。
+
+然后进行比较：
+
+```python
+att_module = captured["att_l0"][0, 0]
+
+diff_att = (
+    att_ours - att_module
+).abs().max().item()
+```
+
+实际输出：
+
+```text
+max abs difference = 0.0e+00
+```
+
+这意味着在本次实验中，手动计算得到的 attention matrix 与模型对应 head 内部产生的 attention matrix 完全一致。
+
+因此，这不是为了教学而构造的 attention 示例，而是真实 GPT-2 attention 运算的拆解与验证。
+
+---
+
+#### 5. Part 3：Embedding 与 Cosine Similarity
+
+前面的 attention 使用原始点积。这部分实验则通过 cosine similarity，研究 token embedding 的方向相似度。
+
+##### 5.1 为什么点积不完全等于相似度？
+
+因为：
+
+$$
+\mathbf a\cdot\mathbf b
+=\|\mathbf a\|\|\mathbf b\|\cos\theta
+$$
+
+它同时包含方向和长度信息。
+
+例如，下面两个向量：
+
+$$
+\mathbf b=(1,1),\quad
+\mathbf c=(3,3)
+$$
+
+方向完全相同，但它们与 a 的点积会不同。
+
+![ChatGPT 生成的交互图 (截图)：b = (1, 1) 放大 3 倍成 c = (3, 3)，和 a = (4, 0) 的点积从 4 变成 12，cosine 都是 0.7071，滑块调节倍数](/lessons/dot-products/l2-visual-11.png)
+
+Cosine similarity 通过除去两个向量的长度，消除模长的影响：
+
+$$
+\operatorname{cosine}(\mathbf a,\mathbf b)
+=\frac{\mathbf a\cdot\mathbf b}
+{\|\mathbf a\|\|\mathbf b\|}
+$$
+
+对于非零向量，其取值范围为 $[-1,1]$。
+
+##### 5.2 提取真实的 Token Embedding
+
+代码选取六个 token：
+
+```python
+EMBED_WORDS = [
+    " cat", " dog", " kitten",
+    " car", " truck", " banana"
+]
+```
+
+然后从 embedding table 中取出对应的行：
+
+```python
+wte = model.transformer.wte.weight
+
+E = wte[word_ids]
+norms = E.norm(dim=-1)
+```
+
+| 张量 | Shape |
+|---|---|
+| 完整 embedding table `wte` | `[50257, 768]` |
+| `word_ids` | 6 个 token ID |
+| 选中的 `E` | `[6, 768]` |
+| `norms` | `[6]` |
+
+每一个 token embedding 都是一个 768 维向量。
+
+代码一次性计算六个向量之间的两两点积，再除以长度：
+
+```python
+cos_mat = (
+    (E @ E.T)
+    / (norms[:, None] * norms[None, :])
+)
+```
+
+分子：
+
+$$
+[6,768]\ @\ [768,6]\rightarrow[6,6]
+$$
+
+分母利用 broadcasting：
+
+$$
+[6,1]\times[1,6]\rightarrow[6,6]
+$$
+
+最终得到 `[6, 6]` 的 cosine similarity matrix。
+
+##### 5.3 真实的 Embedding 相似度
+
+![ChatGPT 生成的示意图：cat、dog、kitten、car、truck、banana 六个 token embedding 的 6 × 6 cosine 相似度热力图](/lessons/dot-products/l2-visual-12.png)
+
+例如：
+
+| Token pair | Cosine |
+|---|---:|
+| cat — cat | 1.0000 |
+| cat — dog | 0.5498 |
+| cat — kitten | 0.5012 |
+| car — truck | 0.5395 |
+| cat — car | 0.3815 |
+| cat — truck | 0.2688 |
+
+可以观察到，动物相关的 token 之间、交通工具相关的 token 之间，在 embedding 空间中表现出了较高的方向相似度。
+
+但它不是严格的词典语义关系。例如，这里 `cat` 与 `dog` 的 cosine 比 `cat` 与 `kitten` 更高。Embedding 反映的是模型训练过程中形成的统计结构。
+
+##### 5.4 在完整词表中寻找最近邻
+
+代码进一步计算 `cat` 与全部 50257 个 token 的 cosine similarity：
+
+```python
+cat_vec = wte[word_ids[0]]
+
+cos_all = (
+    (wte @ cat_vec)
+    / (wte.norm(dim=-1) * cat_vec.norm())
+)
+```
+
+形状：
+
+$$
+[50257,768]\ @\ [768]
+\rightarrow[50257]
+$$
+
+排除 `cat` 自身之后，实际输出的前五名为：
+
+![ChatGPT 生成的示意图：GPT-2 全部 50,257 个 token embedding 中与 ' cat' cosine 最接近的 5 个 token](/lessons/dot-products/l2-visual-13.png)
+
+可以看到，大小写、前导空格以及复数形式不同的 `cat`，虽然拥有独立的 token ID，却在 embedding 空间中具有较高的相似度。
+
+代码还与 PyTorch 内置的 `F.cosine_similarity()` 进行了比较，最大误差为 `1.2e-07`，验证了计算公式。
+
+---
+
+#### 6. Part 4：为什么 Logits 也是点积？
+
+Attention 中的点积解决的是 token 之间的匹配问题。
+
+而 LM Head 中的点积解决的是：当前 hidden state 与词表中哪个候选 token 更匹配？
+
+##### 6.1 捕获最终 Hidden State
+
+代码使用 hook 捕获最后一个 Transformer block 之后、最终 LayerNorm 的输出：
+
+```python
+model.transformer.ln_f.register_forward_hook(
+    keep("h_final")
+)
+```
+
+提取 batch 0：
+
+```python
+h_final = captured["h_final"][0]
+```
+
+形状：
+
+```text
+h_final.shape = [10, 768]
+```
+
+这里的每一行，都是相应位置经过整个 12 层 Transformer 处理后形成的上下文表示。
+
+##### 6.2 Weight Tying
+
+代码检查：
+
+```python
+tied = (
+    model.lm_head.weight.data_ptr()
+    == wte.data_ptr()
+)
+```
+
+实际输出：
+
+```text
+lm_head.weight is wte.weight (same tensor): True
+```
+
+这就是 GPT-2 的 weight tying。
+
+输入端使用 embedding table 将 token ID 映射成向量；输出端使用同一套权重，将 hidden state 转换为所有 token 的 logits。
+
+![ChatGPT 生成的示意图：从 token id 经 wte、12 个 Transformer block 到最终 hidden state \[10, 768\]，再与共享权重做 HEᵀ 得到 logits \[10, 50257\]](/lessons/dot-products/l2-visual-14.png)
+
+##### 6.3 使用矩阵乘法计算所有 Logits
+
+代码：
+
+```python
+logits_dot = h_final @ wte.T
+```
+
+形状：
+
+$$
+\underbrace{H}_{10\times768}
+\underbrace{E^T}_{768\times50257}
+=
+\underbrace{L}_{10\times50257}
+$$
+
+每个矩阵元素都是一次 768 维点积：
+
+$$
+L_{ij}
+=\mathbf h_i\cdot\mathbf e_j
+=\sum_{r=1}^{768}h_{i,r}e_{j,r}
+$$
+
+其中：
+
+- $\mathbf h_i$ 是位置 i 的最终 hidden state。
+- $\mathbf e_j$ 是词表中第 j 个 token 的 embedding。
+- $L_{ij}$ 是位置 i 对下一个 token 为 j 的预测分数。
+
+这意味着，对于一个 hidden state，LM Head 会计算 50257 个点积，得到整个词表的预测分数。
+
+##### 6.4 实际预测结果
+
+代码选取位置 4，即：
+
+```text
+The cat sat on the
+```
+
+提取该位置的 logits：
+
+```python
+row = logits_dot[pred_pos]
+
+probs = F.softmax(row, dim=-1)
+top = torch.topk(row, TOP_K)
+```
+
+真实运行结果：
+
+![ChatGPT 生成的示意图：The cat sat on the 之后的前 5 个预测 token 及其 logit 和概率，floor 最高 (7.64%)](/lessons/dot-products/l2-visual-15.png)
+
+代码进一步对排名第一的 token `floor` 手动执行点积：
+
+```python
+top1_by_hand = dot_by_hand(
+    h_final[pred_pos],
+    wte[top_ids[0]]
+)
+```
+
+真实输出：
+
+```text
+h[4] . wte[4314]
+= sum of 768 products
+= -80.6629
+```
+
+这与 LM Head 输出完全对应。
+
+所以，`floor` 的 logit 并不是某个难以理解的特殊计算结果，它就是两个 768 维向量逐项相乘后求和得到的标量。
+
+##### 6.5 为什么 Logits 全是负数也没有问题？
+
+因为 softmax 关心的是 logits 之间的相对差异，而不是绝对数值。
+
+$$
+\operatorname{softmax}(z)_i
+=\frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+给全部 logits 加上相同常数，softmax 的结果不会改变：
+
+$$
+\operatorname{softmax}(\mathbf z+c)
+=\operatorname{softmax}(\mathbf z)
+$$
+
+例如：
+
+$$
+[-80,-81,-82]
+$$
+
+和：
+
+$$
+[0,-1,-2]
+$$
+
+会得到相同的概率分布。
+
+这也是为什么 `floor` 的 logit 虽然是 −80.6629，但仍然可以拥有最高的预测概率。
+
+##### 6.6 两项额外验证
+
+| 验证内容 | 最大绝对误差 |
+|---|---:|
+| 手动计算 logits vs 模型 LM Head | 1.8e-04 |
+| 完整句子位置 4 vs 单独运行前 5 个 token | 1.8e-04 |
+
+第一项验证了：
+
+$$
+\text{LM Head}(H)=HE^T
+$$
+
+第二项验证了 causal mask 的作用：虽然完整句子中还有 `mat because it was tired`，但位置 4 的 hidden state 不应利用这些未来 token 的信息。
+
+因此，在完整句子中取位置 4 的 logits，与只输入 `The cat sat on the` 获得的 logits，在本次实验的浮点误差范围内一致。
+
+---
+
+#### 7. Attention Score 与 Logits 的统一理解
+
+从计算角度来看，这两个操作拥有完全相同的数学结构。
+
+![ChatGPT 生成的示意图：Attention 的 Q 乘 Kᵀ 得到 10 × 10 分数和 LM Head 的 H 乘 Eᵀ 得到 10 × 50257 logits，结构相同](/lessons/dot-products/l2-visual-16.png)
+
+| 对比项 | Attention Score | Logit |
+|---|---|---|
+| 公式 | $QK^T$ | $HE^T$ |
+| 被测量的向量 | Query | Hidden state |
+| 测量标准 | Key | Token embedding |
+| 单次点积维度 | 64 | 768 |
+| 分数矩阵 | `[10, 10]` | `[10, 50257]` |
+| 测量范围 | 上下文 token | 整个词表 |
+| Softmax 之后 | Attention weights | Next-token probabilities |
+| 后续用途 | 加权聚合 Value | 选择或采样下一个 token |
+
+从 3Blue1Brown 的对偶视角来看：
+
+**Attention 中的每个 key 向量，可以看成一个将 query 映射为标量的线性测量函数。**
+
+$$
+f_{\mathbf k_j}(\mathbf q_i)
+=\mathbf k_j^T\mathbf q_i
+$$
+
+**LM Head 中的每个 embedding 向量，可以看成一个将 hidden state 映射为标量的线性测量函数。**
+
+$$
+f_{\mathbf e_j}(\mathbf h_i)
+=\mathbf e_j^T\mathbf h_i
+$$
+
+这里的线性，是指固定测量向量之后，对另一个输入向量而言的线性性质。
+
+这正是视频中那个 $1\times2$ 矩阵与二维向量的对偶关系在高维神经网络中的应用。
+
+---
+
+#### 8. 原始点积、Cosine 与 Scaled Dot Product 的区别
+
+| 属性 | Dot Product | Cosine Similarity | Scaled Dot Product |
+|---|---|---|---|
+| 公式 | $\mathbf a^T\mathbf b$ | $\frac{\mathbf a^T\mathbf b}{\|\mathbf a\|\|\mathbf b\|}$ | $\frac{\mathbf a^T\mathbf b}{\sqrt d}$ |
+| 考虑向量方向 | 是 | 是 | 是 |
+| 考虑向量长度 | 是 | 否 | 是 |
+| 取值范围 | 无固定上下界 | [−1, 1] | 无固定上下界 |
+| 本节使用场景 | Raw scores、Logits | Embedding similarity | Softmax 前的 Attention scores |
+
+尤其要区分：
+
+$$
+\frac{QK^T}{\sqrt{d_k}}
+\neq
+\operatorname{cosine}(Q,K)
+$$
+
+Attention 除以的是 head dimension 的平方根，而不是 query 和 key 的实际长度。
+
+这样做是为了控制随着向量维度增加而可能增大的点积数值，避免 softmax 过度饱和，同时保留原始点积中与向量长度相关的信息。
+
+---
+
+#### 9. 与后续 LLM Inference 的联系
+
+这节课建立的点积概念，将直接用于后续多个主题。
+
+| 后续主题 | 本节点积概念的应用 |
+|---|---|
+| Self-Attention | Query 与 Key 的匹配分数 |
+| Multi-Head Attention | 每个 head 独立计算点积矩阵 |
+| Embedding | 使用 cosine 衡量方向相似度 |
+| Weight Tying | 复用 embedding 作为输出测量矩阵 |
+| Logits & Sampling | 将点积分数转换为预测概率 |
+| KV Cache | 缓存历史 key 和 value，供后续 query 使用 |
+| FlashAttention | 减少 attention 矩阵及相关中间结果的显存读写 |
+
+FlashAttention 并没有改变标准 attention 的基本数学定义，而是通过分块计算、融合操作和在线 softmax 等方式，减少显存 I/O，避免将完整的 attention score matrix 反复写入和读取显存。
+
+所以理解 `QKᵀ` 的形状、计算过程和中间张量，是后续理解 attention inference 性能优化的重要基础。
+
+---
+
+#### 10. 本节最终心智模型
+
+![ChatGPT 生成的示意图：点积的五个层次：逐项相乘求和、投影、线性变换、矩阵乘法、attention 和 logits](/lessons/dot-products/l2-visual-17.png)
+
+本节最重要的认知转变，是不再仅仅把向量理解为一组数字或空间中的箭头，而是理解为：
+
+**向量既可以是一种信息表示，也可以是一种线性测量工具；点积就是使用这种工具得到一个分数的过程。**
+
+这就是 Dot Products and Duality 在 LLM inference 中的实际意义。
+
+*说明：以上代码分析以提供的 `run.py`、真实运行输出、视频字幕及两张截图为依据，部分代码片段为突出核心逻辑而进行了简化。本次没有重新下载 GPT-2 权重并独立运行完整实验；涉及模型的具体数值均来自你提供的运行结果。*
+{/* chatgpt:end l2 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "手算 [1, 2, 3] 和 [4, 5, 6] 的点积，并说出它的几何含义。",
-    "解释点积为什么能衡量两个向量的相似程度，什么时候它是负数。",
+    "不看资料，用投影解释为什么两个向量方向大致相同时点积为正、互相垂直时为零、方向大致相反时为负，以及为什么先把 w 投影到 v 上和先把 v 投影到 w 上得到同一个数。",
+    "手算 v = (4, 1) 和 w = (2, -1) 的点积，求 w 在 v 方向上的投影长度，并说明这个长度乘以 |v| 为什么又回到点积。再说出 cosine 相似度和原始点积差在哪里。",
+    "推导 GPT-2 small 第 0 层 head 0 里 q0、k0.T 和 scores 的形状 (输入 10 个 token)，说明 scores[7, 1] 是哪两个向量的点积、由多少项乘积相加；再推导 logits = h @ wte.T 的形状。",
+    "解释 1 × 2 矩阵和二维向量之间的对偶：为什么任何一个把二维向量变成一个数的线性变换，都等于和某个向量做点积？GPT-2 的 lm_head 里，每个词对应的那一行扮演的是哪个角色？",
   ]}
-  transfer="序列长度为 T 时，QKᵀ 一次要算出多少个点积？T 翻倍时这个数量怎么变？"
+  transfer="推理时每生成一个新 token，在每一层的每个 head 里，它的 query 都要和上下文中所有 token (包括它自己) 的 key 各做一次点积；最后的 hidden state 还要和 50257 个词的 embedding 各做一次点积。上下文从 1,000 个 token 涨到 100,000 个时，单个 head 每生成一个 token 要做的 q · k 点积次数怎么变？lm_head 那一步的点积次数变不变？为什么推理引擎要把每个 token 的 key 缓存下来，而不是每一步重新计算？(提示：联系 KV Cache)"
 />
+
+**实验**：运行 `uv run python examples/dot-products/run.py`，把 `EMBED_WORDS` 换成你自己选的一组词 (每个词都必须是 GPT-2 的单个 token，前面带空格)，观察 cosine 矩阵；再在脚本里另外打印原始点积矩阵 `E @ E.T` (不要替换 `cos_mat`，脚本会用它和 `F.cosine_similarity` 比对)，看看每个词"最像"的那个词有没有变化，并用输出里 `|e|` 那一列解释为什么比较相似程度时要先除掉长度。提示：即使用默认的 6 个词，按原始点积排序时，和 ' cat' 最接近的也会从 ' dog' 变成 ' kitten'。

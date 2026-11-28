@@ -1,0 +1,70 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：代码的四个部分：二维向量点积、attention scores、embedding cosine 相似度、logits"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：v = (4, 1) 和 w = (2, -1)，w 在 v 上的投影，点积 7.0000、投影标量 1.6977、cosine 0.7593，滑块旋转 w"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：v 与 (2, -1)、(-1, 4)、(-3, -2) 的点积分别为 7、0、-14：锐角、直角、钝角"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：1 × 2 矩阵 T = [4 1] 把 e1 送到 4、e2 送到 1、w = (2, -1) 送到数轴上的 7"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：列向量 [u1, ..., ud] 和行向量形式的线性测量函数，把 d 维向量变成一个数"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：句子的 10 个 token 及其 id，query 是位置 7 的 it，key 是位置 1 的 cat"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：c_attn 输出 [1, 10, 2304]，拆成 Q、K、V 后变形为 [1, 12, 10, 64]，取 head 0 得到 q0 和 k0 [10, 64]"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Q (10 × 64) 的第 7 行和 Kᵀ (64 × 10) 的第 1 列做点积，得到 10 × 10 分数矩阵中的 -11.39，下拉框可切换 query 和 key"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：从原始分数 QKᵀ 到缩放、causal mask、softmax，形状始终是 [10, 10]"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：第 0 层 head 0 中 it 对各 token 的 attention 权重，mat 最高 (28.33%)，cat 为 14.58%"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：b = (1, 1) 放大 3 倍成 c = (3, 3)，和 a = (4, 0) 的点积从 4 变成 12，cosine 都是 0.7071，滑块调节倍数"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：cat、dog、kitten、car、truck、banana 六个 token embedding 的 6 × 6 cosine 相似度热力图"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 全部 50,257 个 token embedding 中与 ' cat' cosine 最接近的 5 个 token"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：从 token id 经 wte、12 个 Transformer block 到最终 hidden state [10, 768]，再与共享权重做 HEᵀ 得到 logits [10, 50257]"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：The cat sat on the 之后的前 5 个预测 token 及其 logit 和概率，floor 最高 (7.64%)"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：Attention 的 Q 乘 Kᵀ 得到 10 × 10 分数和 LM Head 的 H 乘 Eᵀ 得到 10 × 50257 logits，结构相同"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：点积的五个层次：逐项相乘求和、投影、线性变换、矩阵乘法、attention 和 logits"
+  }
+}

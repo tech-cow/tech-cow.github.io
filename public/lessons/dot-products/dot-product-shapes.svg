@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 964" width="900" height="964" role="img" aria-label="The dot product in three roles, with numbers from run.py. 1: v = (4, 1), w = (2, -1): 4*2 + 1*(-1) = 7, equal to |v| |w| cos(theta) = 4.1231 * 2.2361 * 0.7593 with theta = 40.60 degrees, and to the shadow of w on v, 1.6977, times |v|. 2: GPT-2 small layer 0 head 0: q0 [10, 64] times k0.T [64, 10] gives raw scores [10, 10]; scores[7, 1] = q for ' it' dot k for ' cat' = -11.3908, a sum of 64 products; after dividing by 8, masking and softmax the weight is 0.1458. 3: h [10, 768] times wte.T [768, 50257] gives logits [10, 50257]; logits[4, 4314] = h for ' the' dot the embedding of ' floor' = -80.6629, a sum of 768 products, the top prediction after 'The cat sat on the'.">
+  <rect x="0" y="0" width="900" height="964" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e8590c"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none">
+
+    <text x="40" y="44" font-size="22" font-weight="700">One operation, three jobs: the dot product in GPT-2 small</text>
+
+    
+    <text x="40" y="84" font-size="16" font-weight="700">1  Multiply pairs and add = lengths times cosine = shadow length times length</text>
+
+    <g stroke="#1f2937" stroke-opacity="0.12" stroke-width="1">
+      <line x1="105" y1="140" x2="105" y2="320"/>
+      <line x1="195" y1="140" x2="195" y2="320"/>
+      <line x1="240" y1="140" x2="240" y2="320"/>
+      <line x1="285" y1="140" x2="285" y2="320"/>
+      <line x1="330" y1="140" x2="330" y2="320"/>
+      <line x1="375" y1="140" x2="375" y2="320"/>
+      <line x1="105" y1="140" x2="375" y2="140"/>
+      <line x1="105" y1="185" x2="375" y2="185"/>
+      <line x1="105" y1="275" x2="375" y2="275"/>
+      <line x1="105" y1="320" x2="375" y2="320"/>
+    </g>
+    <g stroke="#1f2937" stroke-opacity="0.45" stroke-width="1.5">
+      <line x1="105" y1="230" x2="375" y2="230"/>
+      <line x1="150" y1="140" x2="150" y2="320"/>
+    </g>
+    
+    <line x1="105" y1="241.25" x2="375" y2="173.75" stroke="#1f2937" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="5 4"/>
+    
+    <line x1="150" y1="230" x2="328" y2="185.5" stroke="#1f2937" stroke-width="2.5" marker-end="url(#arrow-dark)"/>
+    <line x1="150" y1="230" x2="238.5" y2="274.2" stroke="#1f2937" stroke-width="2.5" marker-end="url(#arrow-dark)"/>
+    
+    <line x1="240" y1="275" x2="224.1" y2="211.5" stroke="#1f2937" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <line x1="150" y1="230" x2="222.2" y2="212" stroke="#e8590c" stroke-width="5" marker-end="url(#arrow-accent)"/>
+    <g font-size="15" font-weight="700">
+      <text x="336" y="166">v = (4, 1)</text>
+      <text x="248" y="296">w = (2, -1)</text>
+      <text x="166" y="200" fill="#e8590c">shadow</text>
+    </g>
+    <g font-size="11" fill-opacity="0.6" text-anchor="middle">
+      <text x="195" y="244">1</text>
+      <text x="330" y="244">4</text>
+      <text x="141" y="189">1</text>
+      <text x="139" y="279">-1</text>
+    </g>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="420" y="132">v . w = 4*2 + 1*(-1) = <tspan fill="#e8590c" font-weight="700">7</tspan></text>
+      <text x="420" y="162">|v| |w| cos(theta)</text>
+      <text x="440" y="184">= 4.1231 * 2.2361 * 0.7593 = <tspan fill="#e8590c" font-weight="700">7</tspan></text>
+      <text x="420" y="214">theta = 40.60 degrees, read off the arrows</text>
+      <text x="420" y="244"><tspan fill="#e8590c" font-weight="700">shadow</tspan> of w on v = |w| cos(theta) = 1.6977</text>
+      <text x="420" y="266">1.6977 * |v| = 1.6977 * 4.1231 = <tspan fill="#e8590c" font-weight="700">7</tspan></text>
+      <text x="420" y="296">v . (-1, 4) = 0;  v . (-3, -2) = -14</text>
+    </g>
+    <text x="420" y="320" font-size="13" fill-opacity="0.75">same direction: positive; perpendicular: zero; opposite: negative</text>
+
+    <line x1="40" y1="348" x2="860" y2="348" stroke="#1f2937" stroke-opacity="0.15" stroke-width="1"/>
+
+    
+    <text x="40" y="384" font-size="16" font-weight="700">2  Attention scores: every query dotted with every key (layer 0, head 0)</text>
+
+    <g transform="translate(0, 22)">
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="60" y="440" width="128" height="60" rx="3"/>
+      <rect x="235" y="406" width="60" height="128" rx="3"/>
+      <rect x="340" y="440" width="60" height="60" rx="3"/>
+    </g>
+    <g fill="#e8590c" stroke="none">
+      <rect x="60" y="482" width="128" height="6"/>
+      <rect x="241" y="406" width="6" height="128"/>
+      <rect x="346" y="482" width="6" height="6"/>
+    </g>
+    <g font-size="30" text-anchor="middle">
+      <text x="211" y="481">&#215;</text>
+      <text x="318" y="481">=</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" text-anchor="middle">
+      <text x="124" y="430" font-weight="700">q0</text>
+      <text x="265" y="398" font-weight="700">k0.T</text>
+      <text x="370" y="430" font-weight="700">scores</text>
+      <text x="124" y="522">[10, <tspan fill="#e8590c" font-weight="700">64</tspan>]</text>
+      <text x="265" y="556">[<tspan fill="#e8590c" font-weight="700">64</tspan>, 10]</text>
+      <text x="370" y="522">[10, 10]</text>
+    </g>
+    <g font-size="12" fill-opacity="0.7">
+      <text x="56" y="489" text-anchor="end">7 ' it'</text>
+      <text x="244" y="574" text-anchor="middle">1 ' cat'</text>
+    </g>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="450" y="436"><tspan fill="#e8590c" font-weight="700">scores[7, 1]</tspan> = q[' it'] . k[' cat']</text>
+      <text x="450" y="460">= sum of 64 products = <tspan fill="#e8590c" font-weight="700">-11.3908</tspan></text>
+      <text x="450" y="490">then / sqrt(64), causal mask, softmax:</text>
+      <text x="450" y="512">att[7, 1] = 0.1458</text>
+    </g>
+    <text x="450" y="542" font-size="13" fill-opacity="0.75">100 dot products in one matmul; a loop over all pairs</text>
+    <text x="450" y="560" font-size="13" fill-opacity="0.75">gives the same matrix (max difference 3.8e-06)</text>
+    </g>
+
+    <g transform="translate(0, 44)">
+    <line x1="40" y1="598" x2="860" y2="598" stroke="#1f2937" stroke-opacity="0.15" stroke-width="1"/>
+
+    
+    <text x="40" y="634" font-size="16" font-weight="700">3  Logits: each hidden state dotted with every token embedding</text>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="60" y="700" width="110" height="40" rx="3"/>
+      <rect x="210" y="665" width="230" height="110" rx="3"/>
+      <rect x="485" y="700" width="230" height="40" rx="3"/>
+    </g>
+    <g fill="#e8590c" stroke="none">
+      <rect x="60" y="716" width="110" height="4"/>
+      <rect x="229" y="665" width="3" height="110"/>
+      <rect x="504" y="716" width="3" height="4"/>
+    </g>
+    <g font-size="30" text-anchor="middle">
+      <text x="190" y="731">&#215;</text>
+      <text x="462" y="731">=</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" text-anchor="middle">
+      <text x="115" y="690" font-weight="700">h</text>
+      <text x="325" y="656" font-weight="700">wte.T  (= lm_head.weight.T)</text>
+      <text x="600" y="690" font-weight="700">logits</text>
+      <text x="115" y="762">[10, <tspan fill="#e8590c" font-weight="700">768</tspan>]</text>
+      <text x="325" y="797">[<tspan fill="#e8590c" font-weight="700">768</tspan>, 50257]</text>
+      <text x="600" y="762">[10, 50257]</text>
+    </g>
+    <g font-size="12" fill-opacity="0.7">
+      <text x="56" y="722" text-anchor="end">4 ' the'</text>
+      <text x="728" y="714">one column per</text>
+      <text x="728" y="730">vocabulary token</text>
+    </g>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="60" y="834"><tspan fill="#e8590c" font-weight="700">logits[4, 4314]</tspan> = h[' the'] . wte[' floor'] = sum of 768 products = <tspan fill="#e8590c" font-weight="700">-80.6629</tspan></text>
+    </g>
+    <text x="60" y="858" font-size="13" fill-opacity="0.75">Largest of the 50257 scores at position 4, so ' floor' is the top prediction after "The cat sat on the" (prob 0.0764).</text>
+    </g>
+
+    <text x="450" y="944" font-size="13" text-anchor="middle" fill-opacity="0.75">L2: real shapes and numbers from run.py (GPT-2 small, "The cat sat on the mat because it was tired"). Drawn by the agent.</text>
+  </g>
+</svg>
