@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1010" width="900" height="1010" role="img" aria-label="Linear combinations in GPT-2 small block 0 for the 10-token sentence &#39;The cat sat on the mat because it was tired&#39;. Top: the vector (3, -2) is 3 times i-hat plus -2 times j-hat, and (-3/7) v + (8/7) w in the basis v = (1, 2), w = (3, -1). Middle: attention head 0, token 9 &#39; tired&#39;, weights over tokens 0 to 9 sum to 1; y[9] is the weighted sum of 10 value vectors of length 64; att [1, 12, 10, 10] times v [1, 12, 10, 64]. Bottom: the MLP&#39;s c_proj output for token 9 is the 3072 columns of c_proj.weight [768, 3072] weighted by the GELU activations g [1, 10, 3072]; the largest coefficients are on columns 1344, 1115, 384. Block output equals h plus attention output plus MLP output.">
+  <rect id="ls-bg" x="0" y="0" width="900" height="1010" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
+    <marker id="arrow-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8590c"/></marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none">
+    <text x="40" y="44" font-size="22" font-weight="700">Linear combinations, from (3, -2) to GPT-2 small block 0</text>
+    <rect x="20" y="70" width="860" height="230" rx="12" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.35"/>
+    <text x="40" y="98" font-size="16" font-weight="700">1. Coordinates are scalars on basis vectors</text>
+    <path d="M66 117 H274 M66 143 H274 M66 169 H274 M66 195 H274 M66 221 H274 M66 247 H274 M66 273 H274 M66 117 V273 M92 117 V273 M118 117 V273 M144 117 V273 M170 117 V273 M196 117 V273 M222 117 V273 M248 117 V273 M274 117 V273" stroke="#1f2937" stroke-width="1" stroke-opacity="0.15" fill="none"/>
+    <path d="M66 195 H274 M170 117 V273" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.5" fill="none"/>
+    <path d="M170 195 H248" stroke="#1f2937" stroke-width="2.5" marker-end="url(#arrow)" fill="none"/>
+    <path d="M248 195 V247" stroke="#1f2937" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#arrow)" fill="none"/>
+    <path d="M170 195 L248 247" stroke="#e8590c" stroke-width="3" marker-end="url(#arrow-acc)" fill="none"/>
+    <text x="209.0" y="187" font-size="13" text-anchor="middle">3 i-hat</text>
+    <text x="256" y="225" font-size="13">-2 j-hat</text>
+    <text x="254" y="265" font-size="13" fill="#e8590c" font-weight="700">(3, -2)</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="330" y="140">(3, -2) = 3 * (1, 0) + (-2) * (0, 1)</text>
+      <text x="402" y="168">= (-3/7) * v + (8/7) * w,  v = (1, 2), w = (3, -1)</text>
+      <text x="330" y="210">det [v w]  = -7 : independent, span = plane</text>
+      <text x="330" y="236">det [v -2v] = 0 : dependent, span = line</text>
+    </g>
+    <text x="330" y="274" font-size="14">Same arrow, two coordinate lists: the numbers depend on the basis you pick.</text>
+    <rect x="20" y="320" width="860" height="320" rx="12" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.35"/>
+    <text x="40" y="348" font-size="16" font-weight="700">2. Attention, block 0 head 0: y[9] = sum over s of att[9, s] * v[s]</text>
+    <path d="M52 530 H500" stroke="#1f2937" stroke-width="1.5"/>
+    <rect x="60" y="398.1" width="34" height="131.9" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="77.0" y="392.1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.22</text>
+    <text x="77.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0</text>
+    <text transform="translate(81.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">The</text>
+    <rect x="104" y="483.0" width="34" height="47.0" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="121.0" y="477.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.08</text>
+    <text x="121.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">1</text>
+    <text transform="translate(125.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">cat</text>
+    <rect x="148" y="429.9" width="34" height="100.1" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="165.0" y="423.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.17</text>
+    <text x="165.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">2</text>
+    <text transform="translate(169.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">sat</text>
+    <rect x="192" y="495.5" width="34" height="34.5" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="209.0" y="489.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.06</text>
+    <text x="209.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">3</text>
+    <text transform="translate(213.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">on</text>
+    <rect x="236" y="486.0" width="34" height="44.0" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="253.0" y="480.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.07</text>
+    <text x="253.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">4</text>
+    <text transform="translate(257.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">the</text>
+    <rect x="280" y="501.5" width="34" height="28.5" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="297.0" y="495.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.05</text>
+    <text x="297.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">5</text>
+    <text transform="translate(301.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">mat</text>
+    <rect x="324" y="485.7" width="34" height="44.3" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="341.0" y="479.7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.07</text>
+    <text x="341.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">6</text>
+    <text transform="translate(345.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">because</text>
+    <rect x="368" y="493.8" width="34" height="36.2" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="385.0" y="487.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.06</text>
+    <text x="385.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">7</text>
+    <text transform="translate(389.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">it</text>
+    <rect x="412" y="491.3" width="34" height="38.7" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="429.0" y="485.3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.06</text>
+    <text x="429.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">8</text>
+    <text transform="translate(433.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">was</text>
+    <rect x="456" y="435.3" width="34" height="94.7" fill="#e8590c" fill-opacity="0.18" stroke="#e8590c" stroke-width="2"/>
+    <text x="473.0" y="429.3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">0.16</text>
+    <text x="473.0" y="548" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle">9</text>
+    <text transform="translate(477.0 560) rotate(45)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">tired</text>
+    <text x="60" y="378" font-size="13">weights of token 9 ' tired' over tokens 0..9 (sum = 1.0000)</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="530" y="400">att  [1, 12, 10, 10]</text>
+      <text x="530" y="424">@ v  [1, 12, 10, 64]</text>
+      <text x="530" y="448" fill="#e8590c" font-weight="700">= y  [1, 12, 10, 64]</text>
+      <text x="530" y="492">by hand vs att @ v:</text>
+      <text x="530" y="514">  max diff 1.490e-08</text>
+      <text x="530" y="540">rank of the 10 v[s]: 10</text>
+    </g>
+    <text x="530" y="582" font-size="14">Weights are &gt;= 0 and sum to 1:</text>
+    <text x="530" y="602" font-size="14">y[9] is a weighted average of 10 value vectors.</text>
+    <rect x="20" y="660" width="860" height="250" rx="12" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.35"/>
+    <text x="40" y="688" font-size="16" font-weight="700">3. MLP c_proj: z[9] = sum over j of g[9, j] * W[:, j] + bias, 3072 columns</text>
+    <rect x="60" y="760" width="420" height="100" rx="4" fill="#1f2937" fill-opacity="0.06" stroke="#1f2937" stroke-width="2.5"/>
+    <text x="270.0" y="730" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" text-anchor="middle" font-weight="700">W = c_proj.weight [768, 3072]</text>
+    <text x="50" y="815.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="end">768</text>
+    <text x="270.0" y="880" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle">3072 columns, each a vector in R^768</text>
+    <rect x="109.5" y="760" width="6" height="100" fill="#e8590c" fill-opacity="0.35" stroke="#e8590c" stroke-width="1.5"/>
+    <text x="112.5" y="752" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#e8590c">384</text>
+    <rect x="209.4" y="760" width="6" height="100" fill="#e8590c" fill-opacity="0.35" stroke="#e8590c" stroke-width="1.5"/>
+    <text x="212.4" y="752" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#e8590c">1115</text>
+    <rect x="240.8" y="760" width="6" height="100" fill="#e8590c" fill-opacity="0.35" stroke="#e8590c" stroke-width="1.5"/>
+    <text x="243.8" y="752" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#e8590c">1344</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+      <text x="530" y="740">g[9]  3072 coefficients</text>
+      <text x="584" y="764">729 of them positive</text>
+      <text x="530" y="788" fill="#e8590c" font-weight="700">z[9]  768 numbers</text>
+      <text x="530" y="832">column sum vs c_proj(g):</text>
+      <text x="530" y="854">  max diff 1.335e-05</text>
+    </g>
+    <text x="530" y="888" font-size="14">Largest coefficients: columns 1344, 1115, 384.</text>
+    <text x="40" y="940" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">block 0 output = h + attn_out + mlp_out   (max diff vs Block.forward 0.000e+00)</text>
+    <text x="450.0" y="988" font-size="14" text-anchor="middle" fill-opacity="0.75">L2: real shapes and numbers from run.py (GPT-2 small, block 0). Drawn by an agent.</text>
+  </g>
+</svg>
