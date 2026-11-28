@@ -1,0 +1,51 @@
+Token embedding in GPT-2 small (nanoGPT GPT, Hugging Face gpt2 weights)
+
+Sentence: 'The cat sat on the mat'
+Tokens (GPT-2 tokenizer), T = 6:
+   0  id   464  'The'
+   1  id  3797  ' cat'
+   2  id  3332  ' sat'
+   3  id   319  ' on'
+   4  id   262  ' the'
+   5  id  2603  ' mat'
+'The' and ' the' are different tokens, so they read different rows of the table.
+
+Lookup: wte(idx) picks row idx[b, t] of wte.weight
+  idx.shape        = [1, 6]           (B, T)
+  wte.weight.shape = [50257, 768]     (vocab_size, n_embd)
+  tok_emb.shape    = [1, 6, 768]      (B, T, n_embd)
+  wte(idx) equals wte.weight[idx] exactly: True
+
+Lookup as matrix multiplication: one_hot(idx) @ wte.weight
+  one_hot.shape    = [1, 6, 50257]    (B, T, vocab_size), one 1.0 per row
+  [1, 6, 50257] @ [50257, 768] -> [1, 6, 768]
+  max abs difference vs wte(idx): 0.0
+  bit-for-bit equal: True
+
+Shapes and parameter counts
+  wte (token embedding)    [50257, 768] =  38,597,376 parameters
+  wpe (position embedding) [1024, 768]  =     786,432 parameters
+  pos_emb.shape = [6, 768] (T, n_embd); x = tok_emb + pos_emb, x.shape = [1, 6, 768]
+  whole model (tied weights counted once): 124,439,808 parameters
+  wte share of the whole model: 31.02%
+  wte size: 154,389,504 bytes in fp32, 77,194,752 bytes in bf16
+
+Weight tying: lm_head reuses the embedding table
+  lm_head.weight.shape = [50257, 768], Linear(768 -> 50257), no bias
+  lm_head.weight is wte.weight: True
+  same storage (data_ptr equal): True
+  Hugging Face GPT2LMHeadModel ties them too: True
+  logits from model(idx).shape = [1, 1, 50257] (B, 1, vocab_size), last position only
+  max abs difference vs ln_f(h)[:, -1] @ wte.weight.T: 0.000e+00
+  most likely next token after 'The cat sat on the mat': id 11 ','
+  without tying the model would have 163,037,184 parameters (38,597,376 more)
+
+First 8 of 768 numbers of each token's embedding (rows of wte.weight):
+  'The'   row   464  -0.0686 -0.0203 +0.0645 -0.0621 -0.1135 -0.0623 -0.2172 -0.0297
+  ' cat'  row  3797  +0.0100 +0.0366 +0.1640 -0.2185 +0.0285 -0.0979 -0.3361 -0.0747
+  ' sat'  row  3332  +0.0207 -0.1156 +0.0208 -0.2426 +0.1572 +0.1592 -0.3045 -0.0156
+  ' on'   row   319  -0.0496 +0.0518 +0.0353 +0.0501 +0.0314 -0.0676 -0.2666 -0.0140
+  ' the'  row   262  -0.0393 +0.0050 +0.0421 +0.0398 -0.0362 -0.0548 -0.2568 -0.0015
+  ' mat'  row  2603  +0.2155 -0.1353 -0.1371 -0.1003 +0.0740 +0.1172 -0.3471 +0.0390
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e

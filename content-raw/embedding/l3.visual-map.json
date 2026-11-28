@@ -1,0 +1,74 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：论文的记号对应到 GPT-2，input embedding U [50257, 768] 查表，模型主体输出 768 维，output embedding V [50257, 768] 做矩阵乘法得到 logits，weight tying 令 U = V = S"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：单个 token 位置训练时 embedding 的梯度，untied 的 input embedding 只有当前输入行有梯度，output embedding 每一行都有，tied 的 S 是两种梯度叠加"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：论文 Table 8 的 EN→FR 翻译模型，参数量从 168M (baseline) 降到 122M (decoder WT) 和 80M (三路共享)，Test BLEU 基本不变"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 的 embedding 权重 38,597,376 个参数，占共享后总参数的 31.02%；不共享 163.04M，共享 124.44M"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：论文的 one-hot 矩阵乘法 Uᵀc，到 nanoGPT 的 nn.Embedding，再到 vLLM 的 VocabParallelEmbedding (经 quant_method.embedding 落到 F.embedding)"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：vocabulary parallelism，选中 TP = 4 时 50304 × 768 的完整矩阵切成 4 片，每张 GPU 存 [12576, 768] 并负责一段 token ID"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：按词表切分时一个 token 的整个向量在同一张卡上，按 hidden size 切分时一个 token 的不同维度分散在不同卡上"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 的逻辑词表 50,257 行补齐成物理词表 50,304 行，多出 47 行 padding"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：checkpoint 里 [50257, 768] 的权重切成 4 片加载到 4 张 GPU，每张 12576 × 768，GPU 3 末尾是 47 行零"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：TP = 2 时 token ID [100, 30000] 的分布式查表，每张 GPU 把不属于自己的 ID 映射成本地 0 并 mask，查表后清零，再 all-reduce 求和得到完整 embedding"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：TP = 2 时每张 GPU 上的 wte.weight 和 lm_head.weight 指向同一个 [25152, 768] 的本地权重分片"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：TP = 4 的 vocab parallel LM head，每张 GPU 用本地分片算出 [1, 12576] 的 logits，gather 成 [1, 50304] 后去掉 47 列 padding，得到 [1, 50257]"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：nanoGPT 在 model.forward 里直接算 LM head 得到 logits，vLLM 的 forward 只输出 hidden states，logits 由 compute_logits 里的 LogitsProcessor 单独计算"
+  },
+  "14": {
+    "file": "l3-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：token embedding [50257, 768] 有 38.60M 个参数 (FP16 约 73.62 MiB)，position embedding [1024, 768] 有 0.79M 个 (约 1.50 MiB)，前者约是后者的 49.1 倍"
+  },
+  "15": {
+    "file": "l3-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：vocab parallel embedding 的普通路径 (mask 和平移下标、本地查表、清零无效行、all-reduce) 和 fused kernel 路径 (前三步合成一个 kernel 再 all-reduce)"
+  },
+  "16": {
+    "file": "l3-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：同一份权重两种通信，输入 embedding 每张卡查表后 all-reduce 求和，LM head 每张卡算一段词表的 logits 后 gather 拼接再去掉 padding"
+  },
+  "17": {
+    "file": "l3-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：embedding 权重显存计算器，词表 128000、hidden size 4096、FP16、TP = 4、开启 weight tying 时每张 GPU 250 MiB"
+  },
+  "18": {
+    "file": "l3-visual-18.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：L3 随堂测试，5 道关于 weight tying、TP = 4 时的分片形状、all-reduce 和 gather 的选择题"
+  }
+}

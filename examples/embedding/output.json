@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " sat",
+        " on",
+        " the",
+        " mat"
+      ]
+    },
+    {
+      "name": "token_ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        3332,
+        319,
+        262,
+        2603
+      ]
+    },
+    {
+      "name": "idx.shape",
+      "type": "shape",
+      "value": [
+        1,
+        6
+      ]
+    },
+    {
+      "name": "wte.weight.shape",
+      "type": "shape",
+      "value": [
+        50257,
+        768
+      ]
+    },
+    {
+      "name": "tok_emb.shape",
+      "type": "shape",
+      "value": [
+        1,
+        6,
+        768
+      ]
+    },
+    {
+      "name": "check.lookup_equals_index",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "one_hot.shape",
+      "type": "shape",
+      "value": [
+        1,
+        6,
+        50257
+      ]
+    },
+    {
+      "name": "check.onehot_max_abs_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "check.onehot_bit_equal",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "wpe.weight.shape",
+      "type": "shape",
+      "value": [
+        1024,
+        768
+      ]
+    },
+    {
+      "name": "pos_emb.shape",
+      "type": "shape",
+      "value": [
+        6,
+        768
+      ]
+    },
+    {
+      "name": "x.shape",
+      "type": "shape",
+      "value": [
+        1,
+        6,
+        768
+      ]
+    },
+    {
+      "name": "params.wte",
+      "type": "int",
+      "value": 38597376
+    },
+    {
+      "name": "params.wpe",
+      "type": "int",
+      "value": 786432
+    },
+    {
+      "name": "params.total",
+      "type": "int",
+      "value": 124439808
+    },
+    {
+      "name": "params.wte_share",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.3102
+    },
+    {
+      "name": "bytes.wte_fp32",
+      "type": "int",
+      "value": 154389504
+    },
+    {
+      "name": "bytes.wte_bf16",
+      "type": "int",
+      "value": 77194752
+    },
+    {
+      "name": "lm_head.weight.shape",
+      "type": "shape",
+      "value": [
+        50257,
+        768
+      ]
+    },
+    {
+      "name": "tying.is_same_tensor",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "tying.same_storage",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "tying.hf_tied",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "logits.shape",
+      "type": "shape",
+      "value": [
+        1,
+        1,
+        50257
+      ]
+    },
+    {
+      "name": "check.logits_max_abs_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "logits.top_id",
+      "type": "int",
+      "value": 11
+    },
+    {
+      "name": "params.untied",
+      "type": "int",
+      "value": 163037184
+    },
+    {
+      "name": "tok_emb_first8",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        [
+          -0.0686,
+          -0.0203,
+          0.0645,
+          -0.0621,
+          -0.1135,
+          -0.0623,
+          -0.2172,
+          -0.0297
+        ],
+        [
+          0.01,
+          0.0366,
+          0.164,
+          -0.2185,
+          0.0285,
+          -0.0979,
+          -0.3361,
+          -0.0747
+        ],
+        [
+          0.0207,
+          -0.1156,
+          0.0208,
+          -0.2426,
+          0.1572,
+          0.1592,
+          -0.3045,
+          -0.0156
+        ],
+        [
+          -0.0496,
+          0.0518,
+          0.0353,
+          0.0501,
+          0.0314,
+          -0.0676,
+          -0.2666,
+          -0.014
+        ],
+        [
+          -0.0393,
+          0.005,
+          0.0421,
+          0.0398,
+          -0.0362,
+          -0.0548,
+          -0.2568,
+          -0.0015
+        ],
+        [
+          0.2155,
+          -0.1353,
+          -0.1371,
+          -0.1003,
+          0.074,
+          0.1172,
+          -0.3471,
+          0.039
+        ]
+      ]
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}
