@@ -501,6 +501,7 @@ class DilTagTest(unittest.TestCase):
     def test_filecite_with_space_after_angle_bracket_is_dropped(self):
         self.assertEqual(conv('one\n< FileCite ref="r" line_range_start={234} line_range_end={247}/>\ntwo'), "one\ntwo")
         self.assertEqual(conv('A claim.< Cite ref="s2"/> More.'), "A claim. More.")
+        self.assertEqual(conv('< Entity value="X"/> y'), "X y")
 
     def test_lint_catches_leftover_citation_tags_with_or_without_space(self):
         self.assertTrue(ic.lint_mdx('text < FileCite ref="r"'))

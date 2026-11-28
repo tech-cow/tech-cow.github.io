@@ -145,7 +145,7 @@ ENTITY_VALUE_RE = re.compile(r"""\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 CAPTION_LINE_RE = re.compile(r"^<(caption|text)(?:\s" + _ATTR + r"*)?>(.*)</\1\s*>[ \t]*$", re.IGNORECASE)
 LINT_RE = re.compile(
     r"(?<![A-Za-z0-9])\\</?[A-Za-z]|\\?\{(?:#each|/each|@body)"
-    r"|\\?<\s*/?\s*(?:FileCite|Cite|MemoryCite|Entity)\b"
+    r"|\\?<\s*(?:/\s*)?(?:FileCite|Cite|MemoryCite|Entity)\b"  # leftover citation/entity tag
 )
 VISUAL_BODY_RE = re.compile(r"^\{@body\b")
 
