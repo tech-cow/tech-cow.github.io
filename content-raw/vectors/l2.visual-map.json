@@ -1,0 +1,78 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：从二维向量 [1, 2] 到 PyTorch 张量、GPT-2 的 768 维 token embedding、Transformer 输入 x = e + p，再到推理内存估算的路线"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：向量 v = (1, 2) 的箭头视角：长度 √5 = 2.2361，方向角 63.4349°"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：列表视角：房子的向量 [2600, 300000] 交换顺序后变成 [300000, 2600]，含义完全不同"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：向量加法首尾相接：p = (1, 2) 加 q = (3, -1) 得到 p + q = (4, 1)，水平分量 1 + 3"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：用滑块或 2、1/3、-1.8、0、1 按钮选择标量 c，显示 c · u 的箭头、数乘后的向量 (6.0000, 2.0000) 和模长 6.3246"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：wte 是 50,257 行 × 768 列的 token embedding 表，' cat' 取第 3797 行；wpe 是 1,024 行 × 768 列的位置 embedding 表，位置 1 取第 1 行"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：idx [1, 10] 里的 10 个 token ID 经过 wte(idx) 查表，变成 tok_emb [1, 10, 768]，共 7,680 个浮点数"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：768 维表示按注意力头划分：768 = 12 × 64"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：视频里的二维加法 [1, 2] + [3, -1] = [4, 1] 推广到 768 维：token 向量加位置向量，逐个分量相加"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：tok_emb [1, 10, 768] 加 pos_emb [10, 768] 得到 x [1, 10, 768]，位置 embedding 沿 batch 维度广播"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 输入流程：idx [1, 10] 经过 wte、pos 经过 wpe，相加得到 tok_emb + pos_emb [1, 10, 768] (hook 捕获并验证)，再经过 Dropout 和 12 个 Transformer Block"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：' cat' 向量数乘后的模长：原始 3.2578，乘 2.0 为 6.5155，乘 -1.0 仍为 3.2578，乘 0.5 为 1.6289，即 ‖ce‖ = |c|‖e‖"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：模长对比：wte[3797] 为 3.2578，wpe[1] 为 5.1922，二者相加后为 6.0581"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：三角不等式的二维示意：e 和 p 首尾相接，e + p 这条边不长于另外两条边的长度之和"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：全部 token embedding 和位置 embedding 的模长最小值、平均值、最大值对比"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：一个 768 维 token 向量的内存：FP32 为 3,072 bytes (3 KiB)，FP16 / BF16 为 1,536 bytes (1.5 KiB)"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Hidden State 内存计算器：选择 hidden size、序列长度、batch size 和数据类型，当前配置 1 × 10 × 768 × 4 bytes = 30,720 bytes (30.00 KiB)"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：从文本 cat 到 token ID 3797、768 维向量 e、Transformer 输入 x = e + p，再到 768 × 4 = 3072 bytes 的 FP32 内存"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：本节核心概念的 5 道选择题测验：Tensor 的轴数、向量相加后的维度、token ID 的含义、FP16 embedding 的字节数、乘以 -1 的效果"
+  }
+}
