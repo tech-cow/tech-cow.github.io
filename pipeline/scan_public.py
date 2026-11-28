@@ -2,7 +2,10 @@
 """Scan files that go public for personal information.
 
 Rules:
-  keyword    personal keywords, case-insensitive substring match.
+  keyword    personal keywords, case-insensitive substring match (sliding window over casefolded text).
+             Exception: a keyword of at most 3 ASCII letters or digits only matches as a whole token
+             (no ASCII letter or digit right before or after it), so a short acronym does not fire inside
+             ordinary identifiers. CJK keywords of any length match anywhere.
              Local source: $LS_KEYWORDS_FILE (default ~/.config/learning-studio/personal-keywords.txt),
              one keyword per line, lines starting with # are comments.
              CI source: $PERSONAL_KEYWORD_HASHES, one "<length>:<sha256 hex>" per line, where the hash is
@@ -44,7 +47,8 @@ PLACEHOLDER_NAMES = {
     "foo", "<you>", "{user}", "{username}",
 }
 
-HOME_PATH_RE = re.compile(r"(?:/Users/|/home/)([^/\s\"'`<>()]+|<[^>/\s]+>)/")
+# Split so this source line does not look like a home path itself.
+HOME_PATH_RE = re.compile(r"(?:/Use" r"rs|/ho" r"me)/([^/\s\"'`<>()|]+|<[^>/\s]+>)/")
 WIN_PATH_RE = re.compile(r"[A-Za-z]:\\{1,2}Users\\{1,2}([^\\\s\"'`<>()]+|<[^>\\\s]+>)\\")
 EMAIL_RE = re.compile(r"(?<![\w.+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 # "logo@2x.png" style asset names are not addresses.
@@ -146,6 +150,33 @@ def load_allowlist(env: dict[str, str]) -> tuple[set[tuple[str, int]], list[str]
     return locations, substrings
 
 
+SHORT_KEYWORD_MAX = 3
+
+
+def _ascii_alnum(ch: str) -> bool:
+    return ch.isascii() and ch.isalnum()
+
+
+def _counts(text: str, start: int, length: int) -> bool:
+    """Whether a keyword-sized match at text[start:start+length] counts as a hit."""
+    window = text[start : start + length]
+    if length > SHORT_KEYWORD_MAX or not all(_ascii_alnum(c) for c in window):
+        return True
+    before = text[start - 1] if start > 0 else ""
+    after = text[start + length] if start + length < len(text) else ""
+    return not (before and _ascii_alnum(before)) and not (after and _ascii_alnum(after))
+
+
+def plain_hit(text: str, word: str) -> bool:
+    """Substring search in already-casefolded text, with the short-keyword token rule."""
+    start = text.find(word)
+    while start != -1:
+        if _counts(text, start, len(word)):
+            return True
+        start = text.find(word, start + 1)
+    return False
+
+
 def hash_hits(text: str, hashes: dict[int, dict[str, int]]) -> list[int]:
     """Indexes of hashed keywords found in already-casefolded text (sliding window per length)."""
     found: set[int] = set()
@@ -153,7 +184,7 @@ def hash_hits(text: str, hashes: dict[int, dict[str, int]]) -> list[int]:
     for length, table in hashes.items():
         for i in range(n - length + 1):
             idx = table.get(hashlib.sha256(text[i : i + length].encode("utf-8")).hexdigest())
-            if idx is not None:
+            if idx is not None and idx not in found and _counts(text, i, length):
                 found.add(idx)
     return sorted(found)
 
@@ -191,7 +222,7 @@ class Scanner:
         rules: list[str] = []
         folded = line.casefold()
         for i, word in enumerate(self.keywords.plain, start=1):
-            if word in folded:
+            if word in folded and plain_hit(folded, word):
                 rules.append(f"keyword:{i}")
         if self.keywords.hashes:
             cached = self._hash_cache.get(folded)

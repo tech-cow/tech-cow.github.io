@@ -70,6 +70,18 @@ class KeywordFileTest(unittest.TestCase):
         self.assertEqual(scanner.scan_line("xzhang weiweix"), ["keyword:h1"])
         self.assertEqual(scanner.scan_line("Zhang Wei"), [])
 
+    def test_short_ascii_keyword_matches_whole_tokens_only(self):
+        words = ["abc", "示例"]
+        hashes = scan_public.parse_hashes("\n".join(reference_hashes(words)))
+        for kw in (scan_public.Keywords(plain=words), scan_public.Keywords(hashes=hashes)):
+            scanner = scan_public.Scanner(kw)
+            hit = scanner.scan_line("the ABC team")
+            self.assertEqual(len(hit), 1, kw)
+            self.assertEqual(len(scanner.scan_line("abc-cli and abc_sdk")), 1)
+            self.assertEqual(scanner.scan_line("xabcx labcoat AbCdef"), [])
+            # CJK keywords still match inside running text
+            self.assertEqual(len(scanner.scan_line("在一家示例单位")), 1)
+
     def test_bad_hash_line_is_rejected(self):
         with self.assertRaises(ValueError):
             scan_public.parse_hashes("12:not-a-hash")
