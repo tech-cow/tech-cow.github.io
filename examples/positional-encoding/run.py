@@ -26,6 +26,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
@@ -174,11 +175,10 @@ def main():
     nanogpt = load_nanogpt()
     model = build_gpt2_small(nanogpt)
     block_size = model.config.block_size
-    for block in model.transformer.h:
-        use_explicit_attention(block.attn, block_size)
     wte = model.transformer.wte
     wpe = model.transformer.wpe
     block0 = model.transformer.h[0]
+    use_explicit_attention(block0.attn, block_size)  # only block 0's attention is used below
     hf_config = AutoConfig.from_pretrained(GPT2_MODEL, revision=GPT2_REVISION)
 
     tokenizer = AutoTokenizer.from_pretrained(GPT2_MODEL, revision=GPT2_REVISION)
@@ -187,8 +187,15 @@ def main():
     tokens_a = [tokenizer.decode([i]) for i in ids_a]
     tokens_b = [tokenizer.decode([i]) for i in ids_b]
     T = len(ids_a)
-    assert sorted(ids_a) == sorted(ids_b), "the two sentences must hold the same tokens"
-    assert ids_a[-1] == ids_b[-1], "the last token must be the same for the causal check"
+    # Explicit checks (not assert) so they still run under python -O.
+    if sorted(ids_a) != sorted(ids_b):
+        raise ValueError("the two sentences must hold the same tokens")
+    if ids_a == ids_b:
+        raise ValueError("the two sentences must differ in token order")
+    if ids_a[-1] != ids_b[-1]:
+        raise ValueError("the last token must be the same for the causal check")
+    if TRACKED_TOKEN not in tokens_a:
+        raise ValueError(f"TRACKED_TOKEN {TRACKED_TOKEN!r} must appear in both sentences")
     # perm[j] = position in sentence A of the token at position j of sentence B.
     perm = []
     used = set()
@@ -196,9 +203,11 @@ def main():
         j = next(i for i, a in enumerate(ids_a) if a == tid and i not in used)
         used.add(j)
         perm.append(j)
-    assert [ids_a[j] for j in perm] == ids_b
+    if [ids_a[j] for j in perm] != ids_b:
+        raise RuntimeError("permutation does not map sentence A onto sentence B")
+    moved = [j for j, p in enumerate(perm) if p != j]
     dog_a = tokens_a.index(TRACKED_TOKEN)
-    dog_b = tokens_b.index(TRACKED_TOKEN)
+    dog_b = perm.index(dog_a)  # the same token (same id) in sentence B, found through perm
 
     with torch.no_grad():
         idx_a = torch.tensor([ids_a], dtype=torch.long, device=device)
@@ -251,8 +260,8 @@ def main():
         with torch.no_grad():
             model(long_idx)
         long_error = "no error"
-    except AssertionError as e:
-        long_error = f"AssertionError: {e}"
+    except (AssertionError, IndexError) as e:  # IndexError from wpe when python -O strips the assert
+        long_error = f"{type(e).__name__}: {e}"
     try:
         with torch.no_grad():
             wpe(torch.tensor([block_size], dtype=torch.long, device=device))
@@ -291,7 +300,10 @@ def main():
     out("3. Same tokens, different order, through block 0 attention")
     out(f"  A = {tokens_a}")
     out(f"  B = {tokens_b}")
-    out(f"  B is A with positions {dog_a} and {dog_b} swapped: B[j] = A[perm[j]], perm = {perm}")
+    if len(moved) == 2:
+        out(f"  B is A with positions {moved[0]} and {moved[1]} swapped: B[j] = A[perm[j]], perm = {perm}")
+    else:
+        out(f"  B is A reordered (positions {moved} moved): B[j] = A[perm[j]], perm = {perm}")
     out(f"  'equal' means max abs difference < {EQUAL_ATOL:.0e} (float32 rounding only).")
     out("")
     out("  Without the causal mask (every token sees every token):")
@@ -365,14 +377,20 @@ def main():
         {"name": "wte_norm_mean", "type": "float", "decimals": DECIMALS, "value": rnd(wte_norm_mean)},
         {"name": "nowpe.full_diff", "type": "float", "decimals": DECIMALS, "value": rnd(results[False]["full_diff"])},
         {"name": "wpe.full_diff", "type": "float", "decimals": DECIMALS, "value": rnd(results[True]["full_diff"])},
+        {"name": "nowpe.full_verdict", "type": "strings", "value": [verdict(results[False]["full_diff"])]},
+        {"name": "wpe.full_verdict", "type": "strings", "value": [verdict(results[True]["full_diff"])]},
+        {"name": "tracked_token", "type": "strings", "value": [TRACKED_TOKEN]},
         {"name": "nowpe.dog_a", "type": "floats", "decimals": DECIMALS, "value": rnd(results[False]["dog_a"])},
         {"name": "nowpe.dog_b", "type": "floats", "decimals": DECIMALS, "value": rnd(results[False]["dog_b"])},
         {"name": "wpe.dog_a", "type": "floats", "decimals": DECIMALS, "value": rnd(results[True]["dog_a"])},
         {"name": "wpe.dog_b", "type": "floats", "decimals": DECIMALS, "value": rnd(results[True]["dog_b"])},
         {"name": "nowpe.last_diff", "type": "float", "decimals": DECIMALS, "value": rnd(results[False]["last_diff"])},
         {"name": "wpe.last_diff", "type": "float", "decimals": DECIMALS, "value": rnd(results[True]["last_diff"])},
+        {"name": "nowpe.last_verdict", "type": "strings", "value": [verdict(results[False]["last_diff"])]},
+        {"name": "wpe.last_verdict", "type": "strings", "value": [verdict(results[True]["last_diff"])]},
         {"name": "check.max_abs_diff", "type": "float", "decimals": DECIMALS, "value": rnd(check_diff)},
         {"name": "sin.dims", "type": "ints", "value": SIN_DIMS},
+        {"name": "sin.periods", "type": "floats", "decimals": 1, "value": [round(w, 1) + 0.0 for w in wavelengths]},
         {"name": "sin.rows", "type": "floats", "decimals": DECIMALS, "value": rnd(sin_rows)},
         {"name": "wpe.rows", "type": "floats", "decimals": DECIMALS, "value": rnd(wpe_rows)},
         {"name": "sin.rel_dots", "type": "floats", "decimals": DECIMALS, "value": rnd(rel_dots)},
@@ -391,9 +409,32 @@ def main():
         },
     }
 
-    (HERE / "output.txt").write_text(text, encoding="ascii")
-    (HERE / "output.json").write_text(json.dumps(payload, indent=2, ensure_ascii=True) + "\n", encoding="ascii")
+    write_outputs({
+        HERE / "output.txt": text,
+        HERE / "output.json": json.dumps(payload, indent=2, ensure_ascii=True) + "\n",
+    })
     print(text, end="")
+
+
+def write_outputs(files):
+    """Write every file to a unique temporary file first, then rename them all.
+
+    A failed run never truncates the committed outputs and never leaves a temporary file behind.
+    """
+    tmps = {}
+    try:
+        for path, text in files.items():
+            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+            tmps[path] = tmp
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            os.chmod(tmp, 0o644)  # mkstemp creates 0600
+        for path, tmp in tmps.items():
+            os.replace(tmp, path)
+    finally:
+        for tmp in tmps.values():
+            if os.path.exists(tmp):
+                os.remove(tmp)
 
 
 if __name__ == "__main__":

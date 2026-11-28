@@ -160,6 +160,27 @@
       "value": 2.2571
     },
     {
+      "name": "nowpe.full_verdict",
+      "type": "strings",
+      "value": [
+        "equal"
+      ]
+    },
+    {
+      "name": "wpe.full_verdict",
+      "type": "strings",
+      "value": [
+        "different"
+      ]
+    },
+    {
+      "name": "tracked_token",
+      "type": "strings",
+      "value": [
+        " dog"
+      ]
+    },
+    {
       "name": "nowpe.dog_a",
       "type": "floats",
       "decimals": 4,
@@ -216,6 +237,20 @@
       "value": 0.3441
     },
     {
+      "name": "nowpe.last_verdict",
+      "type": "strings",
+      "value": [
+        "equal"
+      ]
+    },
+    {
+      "name": "wpe.last_verdict",
+      "type": "strings",
+      "value": [
+        "different"
+      ]
+    },
+    {
       "name": "check.max_abs_diff",
       "type": "float",
       "decimals": 4,
@@ -231,6 +266,19 @@
         3,
         766,
         767
+      ]
+    },
+    {
+      "name": "sin.periods",
+      "type": "floats",
+      "decimals": 1,
+      "value": [
+        6.3,
+        6.3,
+        6.4,
+        6.4,
+        61342.7,
+        61342.7
       ]
     },
     {
