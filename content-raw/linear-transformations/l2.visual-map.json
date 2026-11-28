@@ -1,0 +1,86 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：run.py 的四步：二维线性变换、验证线性性质、GPT-2 c_attn 权重矩阵 (768 到 2304)、bias 是仿射而 LayerNorm 和 GELU 是非线性"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：i-hat 落到 (1, -2)、j-hat 落到 (3, 0)，v = (-1, 2) 随网格一起落到 (5, 2)"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：用滑块调矩阵 M 的四个元素，网格、M i-hat、M j-hat 和 Mv 实时更新，当前是 M = [[1, 3], [-2, 0]]，Mv = (5, 2)"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：逆时针旋转 90 度把 v = (-1, 2) 送到 (-2, -1)，剪切把它送到 (1, 2)"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：先组合再变换 f(ax + by) 与先变换再组合 af(x) + bf(y) 得到同一个结果 (-27, -24)"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：向右平移 (1, 0) 后直线仍然是直线，但原点被移到了 (1, 0)"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：bend 函数把水平直线弯成抛物线 y = x²，原点不动"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：句子的 10 个 token，位置 1 的 cat 和位置 2 的 sat 被选作线性检查的输入"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：token id 经过 wte 得到 token embedding [1, 10, 768]，位置 0 到 9 经过 wpe 得到 position embedding [10, 768]，两者相加得到 residual stream h [1, 10, 768]，再经过 ln_1 得到 c_attn 的输入 u [1, 10, 768]"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：c_attn.weight 的形状 2304 × 768 (1,769,472 个权重)，bias 的形状 2304"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：c_attn 的权重 W 由 W_Q、W_K、W_V 三个 768 × 768 矩阵沿输出维度拼成 2304 × 768，把 768 维的 x 变成 2304 维的 Q、K、V"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：u [1, 10, 768] 经过 c_attn 变成 [1, 10, 2304]，再 split 成 q、k、v 各 [1, 10, 768]"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：基向量 e0 (第 0 位是 1，其余 767 位是 0) 乘 W [2304, 768] 正好取出第 0 列 W[:, 0]"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：c_attn 去掉 bias 后的线性误差，float32 是 1.907 × 10⁻⁶，float64 是 1.776 × 10⁻¹⁵"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：没有 bias 时 f(x) = Wx 原点固定，有 bias 时 g(x) = Wx + c 整体平移、原点移动"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：用简化的四维向量演示 LayerNorm，输入翻倍后输出不变，LN(2x) 和 LN(x) 一样"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：GELU 曲线和 y = x 对比，标出 -2、-1、1、2 处的值 -0.0455、-0.1587、0.8413、1.9545"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：两层矩阵之间没有非线性时可以合并成一个矩阵 W2 W1，中间加入 GELU 后通常无法合并"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：五种映射的线性误差 (对数刻度)：矩阵 float64 1.776e-15、float32 1.907e-06、加入 bias 0.6685、LayerNorm 0.2765、GELU 1.6237"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 一个 block 里哪些步骤是仿射 (c_attn、c_fc、c_proj)，哪些是非线性 (LayerNorm、Attention、GELU)，以及两条残差连接"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：6 道选择题的理解检查，涉及 W 的列数、e_5 的像、c_attn 输出形状、bias、LayerNorm(2x) 和 GELU"
+  }
+}

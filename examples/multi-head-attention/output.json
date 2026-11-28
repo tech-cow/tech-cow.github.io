@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " sat",
+        " on",
+        " the",
+        " mat",
+        " because",
+        " it",
+        " was",
+        " tired"
+      ]
+    },
+    {
+      "name": "token_ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        3332,
+        319,
+        262,
+        2603,
+        780,
+        340,
+        373,
+        10032
+      ]
+    },
+    {
+      "name": "head_size",
+      "type": "int",
+      "value": 64
+    },
+    {
+      "name": "x.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "qkv.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        2304
+      ]
+    },
+    {
+      "name": "q_split.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "q_view.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        12,
+        64
+      ]
+    },
+    {
+      "name": "q.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        10,
+        64
+      ]
+    },
+    {
+      "name": "q_split.stride",
+      "type": "ints",
+      "value": [
+        23040,
+        2304,
+        1
+      ]
+    },
+    {
+      "name": "q_view.stride",
+      "type": "ints",
+      "value": [
+        23040,
+        2304,
+        64,
+        1
+      ]
+    },
+    {
+      "name": "q.stride",
+      "type": "ints",
+      "value": [
+        23040,
+        64,
+        2304,
+        1
+      ]
+    },
+    {
+      "name": "q.is_contiguous",
+      "type": "int",
+      "value": 0
+    },
+    {
+      "name": "check.same_storage",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "check.head_is_column_slice",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "heads.query_index",
+      "type": "int",
+      "value": 9
+    },
+    {
+      "name": "heads.top_key_index",
+      "type": "ints",
+      "value": [
+        0,
+        9,
+        0,
+        9,
+        9,
+        9,
+        0,
+        8,
+        0,
+        0,
+        9,
+        6
+      ]
+    },
+    {
+      "name": "heads.top_key_weight",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.2199,
+        0.9941,
+        0.2663,
+        0.9979,
+        0.9303,
+        0.9983,
+        0.1478,
+        0.3449,
+        0.2567,
+        0.24,
+        0.2602,
+        0.1999
+      ]
+    },
+    {
+      "name": "heads.self_weight",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.1578,
+        0.9941,
+        0.0309,
+        0.9979,
+        0.9303,
+        0.9983,
+        0.128,
+        0.0977,
+        0.0536,
+        0.0449,
+        0.2602,
+        0.093
+      ]
+    },
+    {
+      "name": "head_out.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        64
+      ]
+    },
+    {
+      "name": "cat.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "out.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "check.max_abs_diff_explicit",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "check.max_abs_diff_sdpa",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "check.max_abs_diff_head_sum",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "kv.bytes_per_element",
+      "type": "int",
+      "value": 2
+    },
+    {
+      "name": "kv.bytes_per_token",
+      "type": "int",
+      "value": 36864
+    },
+    {
+      "name": "kv.bytes_per_token_measured",
+      "type": "int",
+      "value": 36864
+    },
+    {
+      "name": "kv.bytes_full_context",
+      "type": "int",
+      "value": 37748736
+    },
+    {
+      "name": "kv.hypothetical_4_kv_heads",
+      "type": "int",
+      "value": 12288
+    },
+    {
+      "name": "kv.hypothetical_1_kv_head",
+      "type": "int",
+      "value": 3072
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}

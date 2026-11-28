@@ -1,0 +1,78 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 整体架构自上而下依次是 Input Text (Hello world)、Tokenizer、Token Embedding + Position Embedding [B, T, 768]、虚线框内的 Transformer Block × 12 (LayerNorm 和 Masked Multi-Head Attention、Residual、LayerNorm 和 MLP、Residual)、Final Layer Normalization、LM Head [B, T, 50257]、Logits，最底部虚线框是 Softmax / Sampling 得到 Next Token"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：Hello 被映射为 Token ID 15496，world 被映射为 995，合起来是 Token IDs [[15496, 995]]"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：从 50257 × 768 的 Embedding Matrix 中取出第 15496 行和第 995 行，分别得到 Hello 和 world 的 768 维 Token 向量，形状从 [1, 2] 变为 [1, 2, 768]"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：2 × 768 的 Token Embedding (Hello、world) 加上 2 × 768 的 Position Embedding (Position 0、Position 1)，逐元素相加得到 2 × 768 的 Input Hidden States"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：一个 Transformer Block 内部，Input X 依次经过 LayerNorm 1 和 Masked Multi-Head Attention 后与跳连的输入做 Residual Add，再经过 LayerNorm 2 和 MLP (768 → 3072 → 768) 后再做一次 Residual Add，得到 Output X′"
+  },
+  "6": {
+    "file": "l1-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：2 × 768 的 Normalized Input 分别乘以三个 768 × 768 的权重矩阵 WQ、WK、WV，得到各为 2 × 768 的 Q、K、V"
+  },
+  "7": {
+    "file": "l1-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：768 维的原始 Q 向量被切成 12 段彩色色块，对应 Head 1 到 Head 12，每个 Head 64 维"
+  },
+  "8": {
+    "file": "l1-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：Hello、world、! 三个 Token 的 3 × 3 因果掩码矩阵，对角线及以下为 0 (允许关注)，对角线以上为 −∞ (禁止关注)"
+  },
+  "9": {
+    "file": "l1-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：world 位置对 Hello 的 V₀ 分配 70% 注意力、对自己的 V₁ 分配 30%，加权得到新的 64 维上下文向量 z₁ = 0.7V₀ + 0.3V₁"
+  },
+  "10": {
+    "file": "l1-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：原始信息 X (2 × 768) 加上上下文信息 O (2 × 768)，得到更新后的 Hidden States Y (2 × 768)"
+  },
+  "11": {
+    "file": "l1-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：MLP 的全连接网络示意，768 个输入节点经 W₁ 扩展到 3072 个经过 GELU 的中间节点，再经 W₂ 映射回 768 个输出节点"
+  },
+  "12": {
+    "file": "l1-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：形状为 [1, 2, 768] 的 Input Embeddings 依次经过 Block 1、Block 2、Block 3 直到 Block 12，每个 Block 包含 Attention + MLP + LayerNorm + Residual 且形状保持 [1, 2, 768]，最后得到 Final Hidden States"
+  },
+  "13": {
+    "file": "l1-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：2 × 768 的 Hidden States 乘以 768 × 50257 的 LM Head 矩阵 W_E 转置，得到 2 × 50257 的 Logits，即每个位置输出 50257 个预测分数"
+  },
+  "14": {
+    "file": "l1-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：Hello 和 world 两个位置各输出 50,257 个 logits，生成时只取高亮的 world 位置 (预测 Hello world 之后的 Token)，即 logits[:, -1, :]，形状 [1, 50257]"
+  },
+  "15": {
+    "file": "l1-visual-15.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Temperature 滑块设在 1.0，按 softmax(L/τ) 计算的五个候选 Token 概率依次是 ! 57.8%、. 28.7%、again 7.1%、today 4.3%、is 2.1%，下方有执行一次 Sampling 按钮和显示 Hello world ... 的生成结果框"
+  },
+  "16": {
+    "file": "l1-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：自回归生成的四轮 Forward Pass，Hello world 依次预测出 !、How、are、you，每轮把新 Token 接到输入末尾，最终得到 Hello world! How are you"
+  },
+  "17": {
+    "file": "l1-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：不使用 KV Cache 时 Pass 1 到 Pass 4 每次都重新计算全部 2 到 5 个 Token，使用 KV Cache 时从 Pass 2 起只有最后一个新 Token 是蓝色新计算，其余灰色格子复用历史 K、V"
+  },
+  "18": {
+    "file": "l1-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：KV Cache 对比图的图例，蓝色圆点表示新计算，灰色圆点表示缓存复用"
+  },
+  "19": {
+    "file": "l1-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：Forward Pass 的五个阶段编号 01 到 05，依次为 Embedding (离散 Token 转为连续向量)、Attention (Token 之间信息交互)、MLP (每个 Token 的非线性特征变换)、LayerNorm + Residual (稳定计算并逐层累积特征)、LM Head (把最终特征映射为词表预测分数)"
+  }
+}

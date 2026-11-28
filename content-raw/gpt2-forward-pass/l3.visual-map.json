@@ -1,0 +1,70 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：Paper、nanoGPT、vLLM 三列并排，每列都是输入、Embedding、Transformer (Attention、MLP)、输出，输入分别是 Token、[B, T]、[N]，输出分别是 Output、LM Head、Selected rows，底部标注模型语义、张量运算、执行优化，vLLM 列额外标出 Cache · Parallelism"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：左边 Transformer 2017 有 Encoder × 6 和 Decoder Block × 6 (Causal Self-Attention、Cross-Attention、MLP / FFN)，右边 GPT-2 是 Decoder Block × 12，其中 Cross-Attention 被红线划掉，底部分别标注序列到序列和 Next-token prediction"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：Post-LN 与 Pre-LN 对比，左边 x 先经过 F(x)，与残差相加后再做 LayerNorm，右边 x 先做 LayerNorm 再经过 F(LN(x))，最后与橙色残差路径相加得到 Output"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：Request A (Prefill，position 0 到 4)、Request B (Decode，position 10)、Request C (Prefill，position 0 到 2) 被拼接成长度为 9 的 Flattened input buffer，下方写着 input_ids: [9]、positions: [9]、hidden_states: [9, 768]"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：hidden_states [N, 768] 经过 QKVParallelLinear 得到 [N, 2304]，拆成 Q、K、V 各 [N, 768]，送入包含 KV Cache Read / Write、Causal Mask Metadata、Attention Kernel 的 Attention Backend，再经过 c_proj 输出 [N, 768]"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：顶部有 Prefill、Decode 1、Decode 2 三个切换标签，当前选中 Prefill，显示本轮输入 10 个 token、KV Cache 长度 10，下方用色块画出 Current input、每层 K Cache 和 V Cache，表格列出 Input IDs [10]、New Q, K, V [10, 768]、Logical K Cache [1, 12, 10, 64]、Attention Scores [1, 12, 10, 10] 等形状"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：10-token Prefill 的 [10, 768] Hidden states 中只取第 9 行送入 LM Head (768 → 50257)，得到 [1, 50257] 的 logits，logits_indices = [9]，完整 logits 元素数 502,570 对比选择后的 50,257"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：QKV Projection 的 Tensor Parallelism，Input [N, 768] 分给 GPU 0 (head 0 到 5) 和 GPU 1 (head 6 到 11)，每张卡 6 heads × 64 = 384、QKV [N, 1152]、Partial c_proj，最后 All-reduce 得到 [N, 768]"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 的 12 层按 Pipeline Parallelism 分成两段，GPU 0 · Pipeline Stage 0 负责 Token + Position Embedding 和 L0 到 L5，通过 IntermediateTensors [N, 768] 传给 GPU 1 · Pipeline Stage 1 的 L6 到 L11 和 Final LayerNorm，最后是 Selected Hidden States → LM Head"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：以 QKV projection 为例，HF Conv1D 的 [in, out] 即 [768, 2304] 权重矩阵经过 .t() 转置，变成 Linear 使用的 [2304, 768]"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：x 从 -4 到 4 的 Exact GELU 与 Tanh GELU 折线图，两条曲线几乎完全重合，负半轴略低于 0，正半轴接近 y = x"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：一个 [50257, 768] 的 Shared Weight W 同时供 Embedding 按 W[token_id] 取行和 LM Head 计算 h × Wᵀ 使用，底部写着同一组模型参数，两种访问方式"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 Small 配置的九宫格：Layers 12、Hidden Size 768、Attention Heads 12、Head Dim 64、MLP Width 3072、Vocabulary 50,257、Context Length 1024、Parameters 124.44M、Architecture Pre-LN"
+  },
+  "14": {
+    "file": "l3-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 Small 完整计算图，Token IDs 和 Position IDs [N] 分别经 wte 和 wpe 得到 [N, 768] 后相加，进入 × 12 Blocks (LayerNorm 1、Fused QKV Projection [N, 2304]、Attention Backend + KV Cache、Output Projection、LayerNorm 2、MLP Expansion + GELU [N, 3072]、MLP Contraction，带两条残差连接)，再经过 Final LayerNorm、Select Hidden-state Rows [M, 768]、Tied LM Head [M, 50257] 和 Sampler 得到 Next Token IDs"
+  },
+  "15": {
+    "file": "l3-visual-15.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：GPT-2 Small 显存估算器，有 FP32、FP16、INT8、INT4 权重精度切换和缓存长度、并发请求数两个滑块，当前 FP16、1024 tokens、1 个请求时总量 273.35 MiB，其中 Weights 237.35 MiB、KV Cache 36.00 MiB"
+  },
+  "16": {
+    "file": "l3-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：单 token 主要线性层 FLOPs 分布条形图，QKV Projection 42.47 M、Attention Output Projection 14.16 M、MLP (两个 Linear) 113.25 M、LM Head 77.19 M，合计 247.06 MFLOPs"
+  },
+  "17": {
+    "file": "l3-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：vLLM 推理循环的心智模型，Scheduler 决定本轮参与计算的请求和 token，Model Runner 准备 input_ids、positions、Attention metadata、logits_indices，GPT-2 Model 内含 Embedding、Transformer Blocks × 12 (Attention Backend、Linear Backend) 和 Final LayerNorm，输出 Hidden States 后经 Select Rows → LM Head、Sampler → Next Token，再返回 Scheduler 进入下一轮"
+  }
+}

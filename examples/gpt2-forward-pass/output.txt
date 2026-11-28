@@ -1,0 +1,110 @@
+GPT-2 small forward pass, token IDs to logits (nanoGPT GPT, Hugging Face weights)
+
+Config: n_layer = 12, n_head = 12, n_embd = C = 768, head_size = 64, vocab_size = V = 50257, block_size = 1024
+Sentence: 'The cat sat on the mat because it was tired'
+Tokens (GPT-2 tokenizer), T = 10:
+   0  id   464  'The'
+   1  id  3797  ' cat'
+   2  id  3332  ' sat'
+   3  id   319  ' on'
+   4  id   262  ' the'
+   5  id  2603  ' mat'
+   6  id   780  ' because'
+   7  id   340  ' it'
+   8  id   373  ' was'
+   9  id 10032  ' tired'
+
+1. Shapes, step by step (B = batch, T = tokens, C = 768, V = 50257):
+  idx (token IDs)                [1, 10]          (B, T)
+  wte.weight (token table)       [50257, 768]     (V, C)
+  tok_emb = wte(idx)             [1, 10, 768]     (B, T, C)
+  wpe.weight (position table)    [1024, 768]      (block_size, C)
+  pos = arange(T)                [10]             (T,)
+  pos_emb = wpe(pos)             [10, 768]        (T, C)
+  x = tok_emb + pos_emb          [1, 10, 768]     (B, T, C), pos_emb broadcast over B
+  Inside block 0 (every block has the same shapes):
+    ln_1(x)                          [1, 10, 768]     (B, T, C)
+    c_attn: Linear 768 to 2304       [1, 10, 2304]    (B, T, 3C), q k v side by side
+    q, k, v after view + transpose   [1, 12, 10, 64]  (B, nh, T, hs)
+    att = softmax(mask(q k^T / 8))   [1, 12, 10, 10]  (B, nh, T, T)
+    att @ v, heads merged, c_proj    [1, 10, 768]     (B, T, C)
+    x = x + attn(ln_1(x))            [1, 10, 768]     (B, T, C)
+    ln_2(x)                          [1, 10, 768]     (B, T, C)
+    c_fc: Linear 768 to 3072         [1, 10, 3072]    (B, T, 4C)
+    gelu                             [1, 10, 3072]    (B, T, 4C)
+    mlp c_proj: Linear 3072 to 768   [1, 10, 768]     (B, T, C)
+    x = x + mlp(ln_2(x))             [1, 10, 768]     (B, T, C)
+  The 12 blocks (input and output read by forward hooks):
+    h[ 0]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 1]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 2]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 3]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 4]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 5]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 6]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 7]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 8]  in [1, 10, 768]  out [1, 10, 768]
+    h[ 9]  in [1, 10, 768]  out [1, 10, 768]
+    h[10]  in [1, 10, 768]  out [1, 10, 768]
+    h[11]  in [1, 10, 768]  out [1, 10, 768]
+  Every block keeps the shape; only the numbers in the residual stream change.
+  ln_f(x)                        [1, 10, 768]     (B, T, C)
+  lm_head.weight                 [50257, 768]     (V, C), the same tensor as wte.weight
+  logits = lm_head(ln_f(x))      [1, 10, 50257]   (B, T, V)
+  GPT.forward(idx) at inference  [1, 1, 50257]    (B, 1, V), last position only
+  Row t of logits scores the token after position t. Highest score after ' tired': id 13 '.'
+  Check, last row of the full logits vs GPT.forward, max abs difference: 1.831e-04
+
+2. Parameters:
+  wte (token embedding)                38,597,376  50257 x 768
+  wpe (position embedding)                786,432  1024 x 768
+  one block                             7,087,872
+    ln_1                                    1,536
+    attn.c_attn                         1,771,776
+    attn.c_proj                           590,592
+    ln_2                                    1,536
+    mlp.c_fc                            2,362,368
+    mlp.c_proj                          2,360,064
+  12 blocks                            85,054,464  12 x 7,087,872
+  ln_f                                      1,536
+  lm_head                                       0  tied: lm_head.weight is wte.weight (True)
+  total                               124,439,808
+  Hugging Face GPT2LMHeadModel counts the same: 124,439,808 (tied: True)
+  Counting lm_head as its own matrix would give 163,037,184 (+38,597,376, 31.0% of the real total)
+  Without wpe (nanoGPT get_num_params default): 123,653,376
+  Weight memory: fp32 497,759,232 bytes (474.7 MiB), bf16 248,879,616 bytes (237.4 MiB)
+
+3. Check against Hugging Face GPT2LMHeadModel (same revision, eager attention):
+  logits shape: nanoGPT [1, 10, 50257], Hugging Face [1, 10, 50257]
+  Hugging Face logits range from -164.65 to -31.86
+  nanoGPT as vendored (exact GELU)       max abs difference 7.488e-02, same top token at every position: True
+  nanoGPT with tanh GELU (as GPT-2)      max abs difference 0.000e+00, same top token at every position: True
+  The first gap comes from the GELU formula, the second is float32 rounding only.
+
+4. Forward FLOPs per token (1 multiply + 1 add = 2 FLOPs):
+  Rule of thumb, 2 x parameters:             248,879,616
+  Weight matmuls only, 2 x 123,532,032:      247,064,064
+    (12 x 4 Linear weights per block, plus lm_head; wte and wpe are lookups, not matmuls)
+  Attention adds 4 x n x C x 12 for a query that sees n tokens: 36,864 per token seen
+    (a T-token forward computes the full T x T scores, masked half included: 4 x T x T x C x 12)
+  This sentence, T = 10, formula:          2,474,327,040
+  Measured by torch FlopCounterMode:       2,474,327,040  (equal: True)
+  Per token on average:                      247,432,704
+  Last token of a full 1024 context:         284,812,800  (attention share 13.3%)
+
+5. Prefill vs one decode step (Hugging Face, KV cache, layer 0 shown):
+                             prefill            decode step
+  input_ids                  [1, 10]            [1, 1]
+  positions                  0 to 9             10
+  attention weights          [1, 12, 10, 10]    [1, 12, 1, 11]
+  K cache after the step     [1, 12, 10, 64]    [1, 12, 11, 64]
+  V cache after the step     [1, 12, 10, 64]    [1, 12, 11, 64]
+  logits                     [1, 10, 50257]     [1, 1, 50257]
+  FLOPs (FlopCounterMode)    2,474,327,040      247,469,568
+  Decode token fed in: id 13 '.' (the highest-scoring token after the prefill)
+  Cache: 12 layers x (K, V), each (B, nh, tokens so far, hs); 73,728 bytes per token in fp32
+  Check, decode step vs full forward on 11 tokens, last row, max abs difference: 4.120e-04
+  Without the cache, the same next-token logits cost 2,722,165,248 FLOPs (11.0 x the decode step)
+  FLOPs per parameter: prefill 19.88 (spread over 10 tokens), decode step 1.99 (one token)
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e
