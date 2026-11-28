@@ -2,29 +2,1583 @@
 title: "Linear Transformations and Matrices"
 description: "矩阵到底在做什么：基向量被送到哪里，整个空间就跟着怎么变。"
 lesson_id: linear-transformations
-status: planned
+status: draft
 author_reviewed_at:
-video_start: 0
+video_start: 43
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释线性代数里线性变换和矩阵的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### 线性变换（Linear Transformation）和矩阵（Matrix）
+
+线性代数中，理解矩阵最重要的方式，不是把它看成一张数字表格，而是把它看成一种**变换向量的工具**。
+
+- **向量（Vector）**：空间中的对象。
+- **线性变换（Linear Transformation）**：空间发生变化的规则。
+- **矩阵（Matrix）**：在选定坐标系下，对这种变化规则的数学描述。
+- **矩阵乘法（Matrix Multiplication）**：执行或者组合这种变化的计算方式。
+
+#### 1. 什么是线性变换？
+
+假设有一个二维坐标空间，我们可以对整个空间进行拉伸、旋转、剪切、反射等操作。
+
+![ChatGPT 生成的示意图：同一个网格和向量在四种情况下的样子：原始空间、缩放、旋转、剪切](/lessons/linear-transformations/l1-visual-1.png)
+
+这些操作都是线性变换的例子。可以把整个空间想象成一张网格，线性变换会同时改变网格以及网格中的所有向量。
+
+在线性变换中：
+
+- 原点始终保持不动。
+- 直线仍然是直线，或者被压缩成一个点。
+- 均匀分布的网格仍然保持均匀分布，或者发生降维。
+- 向量之间的线性组合关系保持不变。
+
+数学上，线性变换必须满足两个条件。
+
+**可加性（Additivity）：**
+
+$$
+T(\mathbf u+\mathbf v)=T(\mathbf u)+T(\mathbf v)
+$$
+
+**齐次性（Homogeneity）：**
+
+$$
+T(c\mathbf v)=cT(\mathbf v)
+$$
+
+也就是说，先组合向量再进行变换，与先变换向量再进行组合，结果完全相同。
+
+#### 2. 什么是矩阵？
+
+假设有一个矩阵：
+
+$$
+A=
+\begin{bmatrix}
+2&1\\
+0&1
+\end{bmatrix}
+$$
+
+以及一个向量：
+
+$$
+\mathbf v=
+\begin{bmatrix}
+1\\
+2
+\end{bmatrix}
+$$
+
+将矩阵与向量相乘：
+
+$$
+A\mathbf v=
+\begin{bmatrix}
+2&1\\
+0&1
+\end{bmatrix}
+\begin{bmatrix}
+1\\
+2
+\end{bmatrix}
+=
+\begin{bmatrix}
+4\\
+2
+\end{bmatrix}
+$$
+
+这个矩阵实际上描述了一个变换规则：
+
+$$
+T(x,y)=(2x+y,\ y)
+$$
+
+![ChatGPT 生成的示意图：原始向量 v = (1, 2) 经过矩阵 A 变换后变成 Av = (4, 2)](/lessons/linear-transformations/l1-visual-2.png)
+
+所以，矩阵与向量相乘的几何本质，就是把一个向量映射到一个新的向量。
+
+#### 3. 矩阵中的数字究竟代表什么？
+
+这是理解矩阵最关键的部分。
+
+二维空间中有两个标准基向量（Basis Vectors）：
+
+$$
+\mathbf e_1=
+\begin{bmatrix}1\\0\end{bmatrix}
+\qquad
+\mathbf e_2=
+\begin{bmatrix}0\\1\end{bmatrix}
+$$
+
+任何二维向量都可以表示成这两个基向量的线性组合：
+
+$$
+\begin{bmatrix}x\\y\end{bmatrix}
+=x\mathbf e_1+y\mathbf e_2
+$$
+
+由于线性变换保持线性组合关系，因此只需要知道两个基向量变换到了哪里，就可以确定整个二维空间如何变换。
+
+对于矩阵：
+
+$$
+A=
+\begin{bmatrix}
+2&1\\
+0&1
+\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：A e1 = (2, 0) 是矩阵的第一列，A e2 = (1, 1) 是矩阵的第二列](/lessons/linear-transformations/l1-visual-3.png)
+
+![ChatGPT 生成的示意图：基向量 (1, 0) 和 (0, 1) 经过 A 落到 (2, 0) 和 (1, 1)，单位正方形随之变成平行四边形](/lessons/linear-transformations/l1-visual-4.png)
+
+**矩阵的每一列，就是对应标准基向量经过线性变换后的坐标。**
+
+因此，矩阵实际上保存了整个空间的变换信息。
+
+#### 4. 交互式理解矩阵与空间变换
+
+尝试修改下面矩阵中的四个数字，观察整个空间如何变化。
+
+![ChatGPT 生成的交互图 (截图)：用滑块调 2×2 矩阵的四个元素或点预设变换，实时显示 Ae1、Ae2、Av 和行列式](/lessons/linear-transformations/l1-visual-5.png)
+
+你会发现，改变矩阵中的数字，本质上就是改变基向量的位置，从而改变整个空间。
+
+#### 5. 矩阵乘以向量的两种理解方式
+
+同一个矩阵乘法，可以从计算和几何两个角度理解。
+
+**计算角度：行向量与输入向量做点积。**
+
+$$
+\begin{bmatrix}
+2&1\\
+0&1
+\end{bmatrix}
+\begin{bmatrix}1\\2\end{bmatrix}
+=
+\begin{bmatrix}
+2\times1+1\times2\\
+0\times1+1\times2
+\end{bmatrix}
+$$
+
+**几何角度：对变换后的基向量进行线性组合。**
+
+$$
+1\begin{bmatrix}2\\0\end{bmatrix}
++2\begin{bmatrix}1\\1\end{bmatrix}
+=
+\begin{bmatrix}4\\2\end{bmatrix}
+$$
+
+| 观察角度 | 矩阵的含义 |
+|---|---|
+| 按行理解 | 每一行决定一个输出分量 |
+| 按列理解 | 每一列代表变换后的基向量 |
+| 整体理解 | 描述完整的线性变换 |
+
+这三种理解方式在数学上完全等价。
+
+#### 6. 矩阵乘以矩阵意味着什么？
+
+如果一个矩阵代表一次线性变换，那么两个矩阵相乘，就代表两次线性变换的组合。
+
+$$
+B(A\mathbf v)=(BA)\mathbf v
+$$
+
+![ChatGPT 生成的示意图：先用 A 拉伸、再用 B 剪切，v 依次变成 Av 和 BAv](/lessons/linear-transformations/l1-visual-6.png)
+
+注意，采用列向量表示时，$BA$ 表示先执行 A，再执行 B。
+
+这也是为什么矩阵乘法通常不满足交换律：
+
+$$
+AB\neq BA
+$$
+
+因为变换的执行顺序不同，最终结果通常也不同。
+
+#### 7. 矩阵还可以改变向量的维度
+
+线性变换并不局限于二维空间内部。
+
+一个 $m\times n$ 的矩阵，可以将一个 n 维向量映射到一个 m 维向量。
+
+$$
+\underbrace{A}_{m\times n}
+\underbrace{\mathbf x}_{n\times1}
+=
+\underbrace{\mathbf y}_{m\times1}
+$$
+
+| 矩阵形状 | 变换作用 |
+|---|---|
+| 2 × 2 | 二维 → 二维 |
+| 3 × 3 | 三维 → 三维 |
+| 2 × 3 | 三维 → 二维 |
+| 3 × 2 | 二维 → 三维 |
+| 512 × 768 | 768 维 → 512 维 |
+
+因此，矩阵不仅能够改变向量的方向、长度和坐标，还能够改变向量所在空间的维度。
+
+#### 8. 在 Transformer 中的应用
+
+Transformer 中大量使用了矩阵进行向量空间的线性变换。
+
+例如 Self-Attention 中：
+
+$$
+\begin{aligned}
+Q&=XW_Q\\
+K&=XW_K\\
+V&=XW_V
+\end{aligned}
+$$
+
+![ChatGPT 生成的示意图：输入 X 分别经过 W_Q、W_K、W_V 三个线性变换得到 Q、K、V](/lessons/linear-transformations/l1-visual-7.png)
+
+其中 $W_Q$、$W_K$、$W_V$ 就是三个可学习的权重矩阵。
+
+它们将同一个输入向量表示映射成三种不同的表示，分别用于查询、匹配和传递信息。
+
+这里采用 Transformer 常见的行向量批量表示，所以权重矩阵乘在右边，与前文的列向量表示约定不同，但线性变换的本质完全一致。
+
+神经网络训练的过程，在很大程度上就是学习这些矩阵中的参数，使模型能够执行有用的空间变换，并通过非线性操作组合出复杂的映射关系。
+
+#### 9. 核心总结
+
+| 概念 | 本质 |
+|---|---|
+| 向量 | 空间中的对象 |
+| 基向量 | 构成空间的基本方向 |
+| 线性变换 | 保持线性组合关系的映射 |
+| 矩阵 | 线性变换的坐标表示 |
+| 矩阵的列 | 变换后的标准基向量 |
+| 矩阵 × 向量 | 执行线性变换 |
+| 矩阵 × 矩阵 | 组合线性变换 |
+| 权重矩阵 | 可以通过训练学习的变换规则 |
+
+最值得建立的直觉是：
+
+**向量描述空间中的对象，矩阵描述如何改变空间，矩阵乘法则是执行这种改变的过程。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+下面的输出由 [`examples/linear-transformations/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/linear-transformations/run.py) 在 CPU 上运行得到：前半部分用视频里的 2x2 例子验证矩阵的列就是 i-hat 和 j-hat 的落点，并检查线性性质 f(a x + b y) = a f(x) + b f(y)，平移和弯曲两个反例不满足它；后半部分用 GPT-2 small 第 0 层的真实权重 (Hugging Face revision `607a30d`，nanoGPT commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)) 做同样的检查：去掉 bias 的 c_attn 是一个 768 到 2304 的线性变换，加上 bias 以后原点被移动，LayerNorm (ln_1) 和 GELU 则完全不满足线性。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/linear-transformations/run.py
+```
+
+<OutputBlock src="examples/linear-transformations/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：2x2 矩阵的列与 GPT-2 small 第 0 层 c_attn 的列，以及五个映射的线性检查](/lessons/linear-transformations/basis-columns.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：v = -1 i-hat + 2 j-hat，变换后落在 -1 倍 i-hat 落点加 2 倍 j-hat 落点](/lessons/linear-transformations/frame-00h04m52s.webp)
+
+*截图来自 3Blue1Brown，[《Linear transformations and matrices | Chapter 3, Essence of linear algebra》](https://www.youtube.com/watch?v=kYB8IZa5AuE&t=292s) 4:52。*
+
+![视频截图：网格线被弯成曲线，不是线性变换](/lessons/linear-transformations/frame-00h02m55s.webp)
+
+*截图来自 3Blue1Brown，[《Linear transformations and matrices | Chapter 3, Essence of linear algebra》](https://www.youtube.com/watch?v=kYB8IZa5AuE&t=175s) 2:55。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 代码和真实运行输出、视频的英文字幕 (只作为输入，不在本站公开) 和上面两张视频截图；要求它讲解代码结构，并和视频里"矩阵的列就是基向量变换后的位置"的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+我会按代码的 a–d 四部分展开，把二维几何直觉、PyTorch 张量运算和 GPT-2 的真实权重连接起来，并逐项解释运行输出。
+
+### Linear transformations and matrices：Implementation
+
+这一节的代码实际上在验证同一个核心思想：
+
+**矩阵不是单纯的一张数字表，而是一个线性变换的完整描述。矩阵的每一列记录一个标准基向量经过变换后的位置，而矩阵与向量相乘，就是按照输入向量的坐标，对这些变换后的向量做线性组合。**
+
+这个思想在二维空间成立，在 GPT-2 的 768 维向量空间里也同样成立。
+
+本节的重点不是理解矩阵乘法的计算规则，而是理解这些计算规则背后的几何含义，以及它们在 LLM 中的具体实现。
+
+---
+
+#### 1. 整体代码结构
+
+`examples/linear-transformations/run.py` 分成四个核心实验。
+
+| 部分 | 实验内容 | 核心目的 |
+|---|---|---|
+| a | 二维矩阵与基向量 | 验证矩阵的列是基向量的落点 |
+| b | 线性性质检验 | 区分线性变换、平移和非线性变换 |
+| c | GPT-2 的 `c_attn` | 验证高维权重矩阵具有相同性质 |
+| d | LayerNorm 和 GELU | 验证 Transformer 中的非线性运算 |
+
+整个学习路径可以概括为：
+
+![ChatGPT 生成的示意图：run.py 的四步：二维线性变换、验证线性性质、GPT-2 c_attn 权重矩阵 (768 到 2304)、bias 是仿射而 LayerNorm 和 GELU 是非线性](/lessons/linear-transformations/l2-visual-1.png)
+
+代码的前置部分主要负责实验环境和模型加载：
+
+- `load_nanogpt()`：加载固定版本的 nanoGPT 源代码。
+- `build_gpt2_small()`：构建 GPT-2 small，并复制 Hugging Face 的预训练权重。
+- `rnd()`、`shape()`、`fmt_*()`：处理输出格式。
+- `linearity_gap()`：测量一个函数是否满足线性性质。
+- `main()`：执行四个实验，并保存 `output.txt` 和 `output.json`。
+
+固定随机种子、CPU、单线程、确定性算法以及模型版本，都是为了提高实验的可复现性，并不改变线性变换本身的数学原理。
+
+---
+
+#### 2. Part A：矩阵的列就是基向量的落点
+
+##### 2.1 定义标准基向量与矩阵
+
+```python
+i_hat = torch.tensor([1, 0], dtype=torch.long)
+j_hat = torch.tensor([0, 1], dtype=torch.long)
+
+M = torch.tensor([
+    [ 1, 3],
+    [-2, 0]
+], dtype=torch.long)
+```
+
+对应数学表达：
+
+$$
+\hat i=\begin{bmatrix}1\\0\end{bmatrix},
+\qquad
+\hat j=\begin{bmatrix}0\\1\end{bmatrix}
+$$
+
+$$
+M=
+\begin{bmatrix}
+1&3\\
+-2&0
+\end{bmatrix}
+$$
+
+张量形状如下：
+
+| 张量 | Shape | 含义 |
+|---|---|---|
+| `i_hat` | `[2]` | 第一个标准基向量 |
+| `j_hat` | `[2]` | 第二个标准基向量 |
+| `M` | `[2, 2]` | 二维到二维的线性变换 |
+
+这个矩阵描述了第一张截图中的空间变换。
+
+##### 2.2 验证矩阵的列
+
+```python
+Mi, Mj = M @ i_hat, M @ j_hat
+
+cols_ok = bool(
+    torch.equal(Mi, M[:, 0])
+    and torch.equal(Mj, M[:, 1])
+)
+
+assert cols_ok
+```
+
+分别计算两个基向量的落点：
+
+$$
+M\hat i=
+\begin{bmatrix}
+1&3\\
+-2&0
+\end{bmatrix}
+\begin{bmatrix}1\\0\end{bmatrix}
+=
+\begin{bmatrix}1\\-2\end{bmatrix}
+$$
+
+$$
+M\hat j=
+\begin{bmatrix}
+1&3\\
+-2&0
+\end{bmatrix}
+\begin{bmatrix}0\\1\end{bmatrix}
+=
+\begin{bmatrix}3\\0\end{bmatrix}
+$$
+
+真实输出：
+
+```text
+M @ i-hat = M @ (1, 0) = (1, -2) = column 0 of M
+M @ j-hat = M @ (0, 1) = (3, 0) = column 1 of M
+columns equal the images of i-hat and j-hat: True
+```
+
+![ChatGPT 生成的示意图：i-hat 落到 (1, -2)、j-hat 落到 (3, 0)，v = (-1, 2) 随网格一起落到 (5, 2)](/lessons/linear-transformations/l2-visual-2.png)
+
+所以，矩阵可以被理解成：
+
+$$
+M=\begin{bmatrix}
+\vert&\vert\\
+M\hat i&M\hat j\\
+\vert&\vert
+\end{bmatrix}
+$$
+
+代码中的 `M[:, 0]` 和 `M[:, 1]` 就是在直接读取这两个基向量的落点。
+
+##### 2.3 任意向量如何跟着变化
+
+```python
+v = torch.tensor([-1, 2], dtype=torch.long)
+
+combo = v[0] * Mi + v[1] * Mj
+Mv = M @ v
+
+assert torch.equal(combo, Mv)
+```
+
+变换前：
+
+$$
+v=-1\hat i+2\hat j
+$$
+
+由于变换保持线性组合关系，变换后：
+
+$$
+Mv=-1(M\hat i)+2(M\hat j)
+$$
+
+代入：
+
+$$
+=-1\begin{bmatrix}1\\-2\end{bmatrix}
++2\begin{bmatrix}3\\0\end{bmatrix}
+$$
+
+$$
+=\begin{bmatrix}-1\\2\end{bmatrix}
++\begin{bmatrix}6\\0\end{bmatrix}
+=\begin{bmatrix}5\\2\end{bmatrix}
+$$
+
+真实输出：
+
+```text
+v = (-1, 2) = -1 * i-hat + 2 * j-hat
+-1 * (1, -2) + 2 * (3, 0) = (5, 2)
+M @ v = (5, 2)
+same linear combination of the landed basis vectors: True
+```
+
+这正是第一张视频截图中黄色向量的落点。
+
+这里有一个非常重要的细节：**保持不变的是线性组合的系数，而不是向量在原坐标系里的坐标。**
+
+原来的系数是 `-1` 和 `2`，变换之后，仍然使用这两个系数去组合变换后的基向量，但最终在标准坐标系中的坐标变成了 `(5, 2)`。
+
+##### 2.4 交互理解矩阵与空间变换
+
+下面可以修改矩阵的四个元素，观察基向量、网格以及固定输入向量 $v=(-1,2)$ 如何变化。
+
+![ChatGPT 生成的交互图 (截图)：用滑块调矩阵 M 的四个元素，网格、M i-hat、M j-hat 和 Mv 实时更新，当前是 M = \[\[1, 3\], \[-2, 0\]\]，Mv = (5, 2)](/lessons/linear-transformations/l2-visual-3.png)
+
+无论怎样调整矩阵，原点始终固定，网格不会弯曲；退化的线性变换还可以把网格压缩到直线或一个点。
+
+##### 2.5 旋转与剪切实验
+
+代码随后验证了视频里的另外两种线性变换。
+
+![ChatGPT 生成的示意图：逆时针旋转 90 度把 v = (-1, 2) 送到 (-2, -1)，剪切把它送到 (1, 2)](/lessons/linear-transformations/l2-visual-4.png)
+
+输出中的两次 `column check True` 说明，不论是旋转、剪切，还是之前的空间变换，都可以统一理解为对矩阵列向量的线性组合。
+
+---
+
+#### 3. Part B：如何判断一个变换是不是线性的
+
+视频从几何角度介绍了线性变换，而代码需要一个可以直接计算的数学判定条件。
+
+对于线性变换 $f$，必须对任意向量 $x,y$ 和任意标量 $a,b$ 满足：
+
+$$
+\boxed{f(ax+by)=af(x)+bf(y)}
+$$
+
+这个公式同时包含两个性质：
+
+| 性质 | 数学表达 | 含义 |
+|---|---|---|
+| 可加性 | $f(x+y)=f(x)+f(y)$ | 保持向量加法 |
+| 齐次性 | $f(ax)=af(x)$ | 保持标量乘法 |
+
+线性变换必然还满足：
+
+$$
+f(0)=0
+$$
+
+即原点必须保持不动。
+
+##### 3.1 检验普通矩阵
+
+```python
+x2 = torch.tensor([3, 1], dtype=torch.long)
+y2 = torch.tensor([-2, 5], dtype=torch.long)
+
+a2, b2 = 2, -3
+
+lhs = M @ (a2 * x2 + b2 * y2)
+rhs = a2 * (M @ x2) + b2 * (M @ y2)
+
+lin_ok = bool(torch.equal(lhs, rhs))
+```
+
+这里通过两条不同的计算路径验证同一个结果。
+
+![ChatGPT 生成的示意图：先组合再变换 f(ax + by) 与先变换再组合 af(x) + bf(y) 得到同一个结果 (-27, -24)](/lessons/linear-transformations/l2-visual-5.png)
+
+路径一，先组合再变换：
+
+$$
+2x-3y=
+\begin{bmatrix}12\\-13\end{bmatrix}
+$$
+
+$$
+M\begin{bmatrix}12\\-13\end{bmatrix}
+=\begin{bmatrix}-27\\-24\end{bmatrix}
+$$
+
+路径二，先变换再组合：
+
+$$
+2\begin{bmatrix}6\\-6\end{bmatrix}
+-3\begin{bmatrix}13\\4\end{bmatrix}
+=\begin{bmatrix}-27\\-24\end{bmatrix}
+$$
+
+真实输出：
+
+```text
+M @ (a x + b y)       = (-27, -24)
+a (M @ x) + b (M @ y) = (-27, -24)
+equal: True
+M @ (0, 0) = (0, 0): True
+```
+
+因为这里使用的是 `torch.long` 整数张量，所以这些小整数运算不存在浮点舍入误差，可以直接使用 `torch.equal()` 判断完全相等。
+
+##### 3.2 反例一：平移
+
+```python
+def translate(p):
+    return p + torch.tensor([1, 0], dtype=torch.long)
+```
+
+数学上：
+
+$$
+f(x,y)=(x+1,y)
+$$
+
+![ChatGPT 生成的示意图：向右平移 (1, 0) 后直线仍然是直线，但原点被移到了 (1, 0)](/lessons/linear-transformations/l2-visual-6.png)
+
+真实输出：
+
+```text
+f(a x + b y) = (13, -13)
+a f(x) + b f(y) = (11, -13)
+equal: False
+```
+
+原因是先组合再平移，只会加一次平移量；先平移再组合，平移量也会参与标量乘法。
+
+平移保持网格的形状，却不保持线性组合关系。
+
+严格来说，平移属于 **Affine Transformation（仿射变换）**，而不是线性变换。
+
+这个反例直接对应后面 GPT-2 的 bias。
+
+##### 3.3 反例二：弯曲空间
+
+```python
+def bend(p):
+    return torch.stack([
+        p[0],
+        p[1] + p[0] * p[0]
+    ])
+```
+
+数学上：
+
+$$
+f(x,y)=(x,y+x^2)
+$$
+
+这里引入了平方项。
+
+例如，原本的 x 轴满足 $y=0$，变换之后成为：
+
+$$
+y'=x^2
+$$
+
+![ChatGPT 生成的示意图：bend 函数把水平直线弯成抛物线 y = x²，原点不动](/lessons/linear-transformations/l2-visual-7.png)
+
+这与第二张视频截图展示的是同一类现象，但代码里的具体弯曲函数更简单。
+
+真实输出：
+
+```text
+f(a x + b y) = (12, 131)
+a f(x) + b f(y) = (12, -7)
+equal: False
+```
+
+两个结果的第二个坐标分别是 `131` 和 `-7`，差异非常明显。
+
+原因在于：
+
+$$
+(ax+by)^2\ne ax^2+by^2
+$$
+
+因此即使原点保持不动，变换也不一定是线性的。
+
+| 变换 | 固定原点 | 保持直线不弯曲 | 满足线性性质 |
+|---|---|---|---|
+| 矩阵变换 | 是 | 是 | 是 |
+| 平移 | 否 | 是 | 否 |
+| `bend()` | 是 | 否 | 否 |
+
+这组实验建立了后续判断 GPT-2 各个运算是否线性的标准。
+
+---
+
+#### 4. Part C：从二维矩阵到 GPT-2 的 c_attn
+
+这是整节课最重要的部分，因为它把视频中的二维几何直觉直接应用到了真实的 LLM 权重上。
+
+##### 4.1 加载真实 GPT-2 small
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+模型配置：
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | 注意力头数量 |
+| `n_embd` | 768 | 隐藏向量维度 |
+| `vocab_size` | 50257 | 词表大小 |
+| `block_size` | 1024 | 最大上下文长度 |
+| `bias` | True | 使用偏置 |
+
+代码不是使用随机初始化的模型来演示，而是从固定版本的 Hugging Face GPT-2 加载预训练权重，并复制到 nanoGPT 的模型结构中。
+
+其中有一段值得注意：
+
+```python
+sd[k].copy_(sd_hf[k].t())
+```
+
+对于指定的四种权重，Hugging Face 与 nanoGPT 的存储方向不同。
+
+| 实现 | 权重存储形状 |
+|---|---|
+| Hugging Face GPT-2 `Conv1D` | `[in, out]` |
+| nanoGPT `nn.Linear` | `[out, in]` |
+
+因此复制时需要转置。这只是为了匹配实现中的矩阵存储约定，并不是改变模型原本学习到的变换。
+
+##### 4.2 构造 c_attn 的真实输入
+
+输入句子：
+
+```python
+SENTENCE = "The cat sat on the mat because it was tired"
+```
+
+Tokenizer 将其转换成 10 个 token：
+
+![ChatGPT 生成的示意图：句子的 10 个 token，位置 1 的 cat 和位置 2 的 sat 被选作线性检查的输入](/lessons/linear-transformations/l2-visual-8.png)
+
+随后执行：
+
+```python
+idx = torch.tensor([ids], dtype=torch.long)
+
+pos = torch.arange(0, T, dtype=torch.long)
+
+h = model.transformer.wte(idx) + \
+    model.transformer.wpe(pos)
+
+u = ln_1(h)
+```
+
+这里走的是 GPT-2 第一个 Transformer Block 中，进入 `c_attn` 之前的真实 forward 路径。
+
+![ChatGPT 生成的示意图：token id 经过 wte 和 wpe 相加得到 residual stream h \[1, 10, 768\]，再经过 ln_1 得到 c_attn 的输入 u \[1, 10, 768\]](/lessons/linear-transformations/l2-visual-9.png)
+
+其中三个维度分别表示：
+
+$$
+[B,T,C]=[1,10,768]
+$$
+
+即 batch size、token 数量、隐藏向量维度。
+
+代码选取其中两个真实的 token 向量：
+
+```python
+p, q = 1, 2
+
+x, y = u[0, p], u[0, q]
+```
+
+| 张量 | Shape | 含义 |
+|---|---|---|
+| `u` | `[1, 10, 768]` | 归一化后的整个序列 |
+| `x` | `[768]` | cat 对应的隐藏向量 |
+| `y` | `[768]` | sat 对应的隐藏向量 |
+
+这两个 768 维向量将替代 Part B 中的两个二维向量。
+
+实验思想没有变化，只是维度变大了。
+
+##### 4.3 c_attn 的矩阵究竟是什么
+
+```python
+W, bias = c_attn.weight, c_attn.bias
+```
+
+真实输出：
+
+![ChatGPT 生成的示意图：c_attn.weight 的形状 2304 × 768 (1,769,472 个权重)，bias 的形状 2304](/lessons/linear-transformations/l2-visual-10.png)
+
+如果暂时忽略 bias，那么这个矩阵定义的就是：
+
+$$
+W:\mathbb R^{768}\longrightarrow\mathbb R^{2304}
+$$
+
+与二维例子不同，这次输入空间和输出空间的维度不同。
+
+为什么输出维度是 2304？
+
+$$
+2304=768+768+768
+$$
+
+因为 `c_attn` 把 Q、K、V 的三个投影矩阵合并成了一个大矩阵。
+
+![ChatGPT 生成的示意图：c_attn 的权重 W 由 W_Q、W_K、W_V 三个 768 × 768 矩阵沿输出维度拼成 2304 × 768，把 768 维的 x 变成 2304 维的 Q、K、V](/lessons/linear-transformations/l2-visual-11.png)
+
+代码：
+
+```python
+qkv = c_attn(u)
+
+q_, k_, v_ = qkv.split(768, dim=2)
+```
+
+整个张量形状变化：
+
+![ChatGPT 生成的示意图：u \[1, 10, 768\] 经过 c_attn 变成 \[1, 10, 2304\]，再 split 成 q、k、v 各 \[1, 10, 768\]](/lessons/linear-transformations/l2-visual-12.png)
+
+注意：这里改变的只是最后一个特征维度，batch 维度和 token 维度没有改变。每个 token 独立地使用同一套权重矩阵进行投影。
+
+不同 token 之间的信息交互发生在后续的 attention 计算中，而不是这里的 `c_attn` 投影本身。
+
+##### 4.4 为什么代码写的是 `t @ W.T`
+
+```python
+def f(t):
+    return t @ W.T
+```
+
+视频使用的是数学中常见的列向量约定：
+
+$$
+y=Wx
+$$
+
+对应形状：
+
+$$
+(2304\times768)(768\times1)
+=(2304\times1)
+$$
+
+但 PyTorch 模型中的特征通常放在张量的最后一个维度，可以按照行向量的形式理解：
+
+$$
+y^\mathsf T=x^\mathsf TW^\mathsf T
+$$
+
+所以代码写成：
+
+```python
+t @ W.T
+```
+
+对于单个 token：
+
+```text
+t.shape     = [768]
+W.shape     = [2304, 768]
+W.T.shape   = [768, 2304]
+
+result.shape = [2304]
+```
+
+对于整个序列：
+
+```text
+u.shape     = [1, 10, 768]
+W.T.shape   = [768, 2304]
+
+result.shape = [1, 10, 2304]
+```
+
+这不是两种不同的线性变换，而是同一个线性变换在不同张量排列约定下的写法。
+
+随后代码手动实现完整的 `c_attn`：
+
+```python
+written = u @ W.T + bias
+
+diff_written = (written - qkv).abs().max().item()
+
+assert diff_written < 1e-4
+```
+
+真实输出：
+
+```text
+max abs difference,
+u @ c_attn.weight.T + c_attn.bias vs c_attn(u):
+3.934e-06
+```
+
+这个误差约为：
+
+$$
+0.000003934
+$$
+
+说明手动矩阵乘法与 `nn.Linear` 的实际计算在浮点精度范围内一致。
+
+也就是说，暂时不需要关心 `nn.Linear` 的底层实现细节，就可以把它理解为：
+
+$$
+\boxed{\operatorname{Linear}(x)=xW^\mathsf T+b}
+$$
+
+##### 4.5 直接验证 GPT-2 权重矩阵的列
+
+这是整段代码与 3Blue1Brown 视频联系最紧密的地方。
+
+```python
+k_basis = 0
+
+e_k = torch.zeros(768)
+e_k[k_basis] = 1.0
+
+f_ek = f(e_k)
+col_k = W[:, k_basis]
+
+diff_col = (f_ek - col_k).abs().max().item()
+
+assert diff_col == 0.0
+```
+
+在二维空间中，有两个标准基向量。
+
+在 GPT-2 的 768 维隐藏向量空间中，则有 768 个标准基向量：
+
+$$
+e_0=(1,0,0,\ldots,0)
+$$
+
+$$
+e_1=(0,1,0,\ldots,0)
+$$
+
+$$
+\vdots
+$$
+
+$$
+e_{767}=(0,0,\ldots,0,1)
+$$
+
+代码构造了第一个标准基向量 $e_0$，并将其送入 `c_attn` 的纯矩阵部分。
+
+![ChatGPT 生成的示意图：基向量 e0 (第 0 位是 1，其余 767 位是 0) 乘 W \[2304, 768\] 正好取出第 0 列 W\[:, 0\]](/lessons/linear-transformations/l2-visual-13.png)
+
+真实输出：
+
+```text
+f(e_0)[:4]           = -0.4738 -0.2614 -0.0978 -0.3499
+c_attn.weight[:4, 0] = -0.4738 -0.2614 -0.0978 -0.3499
+
+max abs difference over all 2304 numbers:
+0.000e+00
+```
+
+这里打印了前四个坐标，但实际比较了全部 2304 个坐标，结果完全相等。
+
+这意味着 GPT-2 权重矩阵的第一列，就是第一个标准基向量经过这个纯线性变换后的落点。
+
+可以直接对照二维实验：
+
+| 二维例子 | GPT-2 c_attn |
+|---|---|
+| 输入维度 2 | 输入维度 768 |
+| 输出维度 2 | 输出维度 2304 |
+| 2 个标准基向量 | 768 个标准基向量 |
+| 矩阵有 2 列 | 矩阵有 768 列 |
+| 每列包含 2 个坐标 | 每列包含 2304 个坐标 |
+| `M @ i_hat` | `f(e_0)` |
+| `M[:, 0]` | `W[:, 0]` |
+
+##### 4.6 任意 token 向量都是这些列的线性组合
+
+假设某个 token 的隐藏向量为：
+
+$$
+x=
+\begin{bmatrix}
+x_0\\
+x_1\\
+\vdots\\
+x_{767}
+\end{bmatrix}
+$$
+
+那么它可以表示为：
+
+$$
+x=\sum_{i=0}^{767}x_ie_i
+$$
+
+经过权重矩阵变换：
+
+$$
+Wx=W\left(\sum_{i=0}^{767}x_ie_i\right)
+$$
+
+根据线性性质：
+
+$$
+Wx=\sum_{i=0}^{767}x_iWe_i
+$$
+
+而 $We_i=W_{:,i}$，所以：
+
+$$
+\boxed{Wx=\sum_{i=0}^{767}x_iW_{:,i}}
+$$
+
+这就是视频中二维公式的高维版本。
+
+**GPT-2 的 `c_attn` 权重矩阵记录了 768 个标准基向量在 2304 维输出空间中的落点。**
+
+任意 token 向量经过该权重矩阵，都是对这 768 个落点进行加权求和。
+
+这些落点不是人工指定的，而是模型在训练过程中学习到的。不过，不能因此认为每个标准基向量都对应一个独立、可解释的语义概念。
+
+---
+
+#### 5. GPT-2 的 c_attn 为什么是线性变换
+
+##### 5.1 测量线性性质的误差
+
+代码定义了通用测试函数：
+
+```python
+def linearity_gap(f, x, y, a, b):
+    lhs = f(a * x + b * y)
+    rhs = a * f(x) + b * f(y)
+
+    return (
+        (lhs - rhs).abs().max().item(),
+        rhs.abs().max().item()
+    )
+```
+
+两个返回值分别是：
+
+- `gap`：两个计算结果之间最大的绝对误差。
+- `scale`：右侧结果中最大的绝对数值，用于判断误差的相对大小。
+
+这里采用：
+
+```python
+a = 2.0
+b = -0.5
+
+gap_lin, scale_lin = linearity_gap(f, x, y, a, b)
+```
+
+真实输出：
+
+![ChatGPT 生成的示意图：c_attn 去掉 bias 后的线性误差，float32 是 1.907 × 10⁻⁶，float64 是 1.776 × 10⁻¹⁵](/lessons/linear-transformations/l2-visual-14.png)
+
+为什么不是完全等于 0？
+
+因为 GPT-2 的权重和隐藏向量使用浮点数，而不是 Part A 中的整数。
+
+两条计算路径虽然在数学上等价，但浮点数的乘加顺序不同，产生的舍入误差也可能不同。
+
+代码进一步使用：
+
+```python
+gap_lin_64, _ = linearity_gap(
+    lambda t: t @ W.double().T,
+    x.double(),
+    y.double(),
+    a,
+    b,
+)
+```
+
+将计算精度从 float32 提升到 float64 后，误差降低了约九个数量级。
+
+这强烈支持了误差来自浮点舍入的判断，而不是矩阵本身破坏了线性性质。这里的 `.double()` 是提高后续运算精度，并不会恢复此前已经丢失的数值精度。
+
+从数学上可以直接证明：
+
+$$
+W(ax+by)=aWx+bWy
+$$
+
+因此任意固定矩阵所定义的纯矩阵映射都是线性的。
+
+实验中的数值测试是对这个数学性质在真实模型实现中的验证，而不是仅凭一组测试数据来证明普遍线性。
+
+---
+
+#### 6. 加上 bias 以后，差在哪里
+
+真实的 `c_attn` 并不只是矩阵乘法。
+
+为了避免与测试系数 $b$ 混淆，下面使用 $c$ 表示 bias 向量：
+
+$$
+g(x)=Wx+c
+$$
+
+代码：
+
+```python
+gap_bias, scale_bias = linearity_gap(
+    c_attn, x, y, a, b
+)
+
+f0 = f(torch.zeros(768)).abs().max().item()
+c0 = c_attn(torch.zeros(768)).abs().max().item()
+```
+
+##### 6.1 首先检查原点
+
+真实输出：
+
+```text
+f(0) max abs = 0.000e+00
+c_attn(0) max abs = 1.3371
+```
+
+没有 bias：
+
+$$
+f(0)=W0=0
+$$
+
+加入 bias：
+
+$$
+g(0)=W0+c=c
+$$
+
+![ChatGPT 生成的示意图：没有 bias 时 f(x) = Wx 原点固定，有 bias 时 g(x) = Wx + c 整体平移、原点移动](/lessons/linear-transformations/l2-visual-15.png)
+
+这里的 `1.3371` 是 2304 维 bias 向量中最大的绝对值，不是 bias 向量的长度，也不是所有元素的平均值。
+
+只要 bias 不为零，严格的线性性质就被破坏了。
+
+##### 6.2 精确推导 bias 导致的误差
+
+代码中还有一个非常有意义的计算：
+
+```python
+expected_bias_gap = (
+    abs(1 - a - b) * bias.abs().max().item()
+)
+```
+
+这个公式不是经验估计，而是可以直接推导出来的。
+
+左侧：
+
+$$
+\begin{aligned}
+g(ax+by)
+&=W(ax+by)+c\\
+&=aWx+bWy+c
+\end{aligned}
+$$
+
+右侧：
+
+$$
+\begin{aligned}
+ag(x)+bg(y)
+&=a(Wx+c)+b(Wy+c)\\
+&=aWx+bWy+(a+b)c
+\end{aligned}
+$$
+
+两边相减：
+
+$$
+\boxed{g(ax+by)-[ag(x)+bg(y)]
+=(1-a-b)c}
+$$
+
+由于本次实验：
+
+$$
+a=2,\qquad b=-0.5
+$$
+
+所以：
+
+$$
+1-a-b=1-2+0.5=-0.5
+$$
+
+最大绝对误差应该是 bias 最大绝对值的一半。
+
+真实输出：
+
+| 指标 | 数值 |
+|---|---:|
+| bias 最大绝对值 | 1.3371 |
+| 理论预测误差 | 0.6685 |
+| 实际测量误差 | 0.6685 |
+
+理论值与实际值在打印精度下完全一致。
+
+这也解释了为什么源代码特意选择 $a+b\ne1$。如果测试系数之和恰好为 1，那么 bias 引起的差值会抵消，一次测试就可能错误地表现为满足线性性质。
+
+##### 6.3 为什么 PyTorch 仍然叫 nn.Linear
+
+工程术语与严格数学术语存在一个区别：
+
+| 名称 | 计算形式 | 严格数学分类 |
+|---|---|---|
+| `nn.Linear(..., bias=False)` | $Wx$ | 线性变换 |
+| `nn.Linear(..., bias=True)` | $Wx+c$ | 仿射变换 |
+
+神经网络领域通常把两者都称为 Linear Layer。
+
+因此，更准确地说：
+
+**GPT-2 的 `c_attn.weight` 定义了一个线性变换，而完整的 `c_attn` 在加入非零 bias 后是仿射变换。**
+
+
+---
+
+#### 7. Part D：LayerNorm 为什么不是线性变换
+
+代码继续使用相同的 `linearity_gap()` 检验 LayerNorm。
+
+```python
+hx, hy = h[0, p], h[0, q]
+
+gap_ln, scale_ln = linearity_gap(
+    ln_1, hx, hy, a, b
+)
+```
+
+这里使用的是 LayerNorm 之前的隐藏向量 `h`，而不是已经归一化过的 `u`。
+
+##### 7.1 LayerNorm 的计算原理
+
+对一个 768 维向量 $x$，LayerNorm 首先计算其自身的均值和方差：
+
+$$
+\mu(x)=\frac{1}{768}\sum_{i=1}^{768}x_i
+$$
+
+$$
+\sigma^2(x)=\frac{1}{768}
+\sum_{i=1}^{768}(x_i-\mu(x))^2
+$$
+
+然后归一化并应用可学习的缩放和偏置：
+
+$$
+\operatorname{LN}(x)=
+\gamma\odot
+\frac{x-\mu(x)}
+{\sqrt{\sigma^2(x)+\epsilon}}+\beta
+$$
+
+关键在于，均值和方差是根据当前输入动态计算的。
+
+对于固定矩阵 $W$，变换规则始终相同。
+
+而对于 LayerNorm，归一化所使用的分母会随着输入变化。
+
+##### 7.2 为什么输入翻倍，输出没有翻倍
+
+代码进行了一个很直观的实验：
+
+```python
+ln_scale_2x = ln_1(2.0 * hx)
+
+ln_scale_gap = (
+    ln_scale_2x - 2.0 * ln_1(hx)
+).abs().max().item()
+
+ln_same_gap = (
+    ln_scale_2x - ln_1(hx)
+).abs().max().item()
+```
+
+假设暂时忽略 $\epsilon$，当输入变为 $2x$ 时：
+
+$$
+\mu(2x)=2\mu(x)
+$$
+
+$$
+\sigma(2x)=2\sigma(x)
+$$
+
+因此：
+
+$$
+\frac{2x-2\mu(x)}{2\sigma(x)}
+=
+\frac{x-\mu(x)}{\sigma(x)}
+$$
+
+分子和分母同时翻倍，最终相互抵消。
+
+所以 LayerNorm 近似满足：
+
+$$
+\operatorname{LN}(2x)\approx\operatorname{LN}(x)
+$$
+
+而不是线性变换所要求的：
+
+$$
+\operatorname{LN}(2x)=2\operatorname{LN}(x)
+$$
+
+![ChatGPT 生成的示意图：用简化的四维向量演示 LayerNorm，输入翻倍后输出不变，LN(2x) 和 LN(x) 一样](/lessons/linear-transformations/l2-visual-16.png)
+
+真实运行结果：
+
+| 检验内容 | 最大绝对误差 |
+|---|---:|
+| `LN(ax+by)` 与 `aLN(x)+bLN(y)` | 0.2765 |
+| `LN(2x)` 与 `2LN(x)` | 0.4294 |
+| `LN(2x)` 与 `LN(x)` | 0.00003681 |
+
+这说明实际 GPT-2 的 LayerNorm 确实近似保持了正比例缩放下的输出不变性。
+
+最后一个误差不为零，主要可由归一化公式中的 $\epsilon$ 和数值计算精度解释。
+
+即使去掉 LayerNorm 的可学习 bias，它依然不是线性变换，因为其归一化系数依赖输入本身。
+
+---
+
+#### 8. GELU 为什么不是线性变换
+
+代码最后检验 MLP 中使用的激活函数 GELU：
+
+```python
+gelu = block0.mlp.gelu
+
+gx, gy = qkv[0, p], qkv[0, q]
+
+gap_gelu, scale_gelu = linearity_gap(
+    gelu, gx, gy, a, b
+)
+
+gelu_pts = torch.tensor([-2.0, -1.0, 1.0, 2.0])
+gelu_vals = gelu(gelu_pts)
+```
+
+注意，这里为了测试方便，复用了 `qkv` 的 2304 维向量作为 GELU 输入，并不是说 GPT-2 实际 forward 中会把 `qkv` 直接送入 MLP 的 GELU。
+
+##### 8.1 GELU 的数学形式
+
+$$
+\operatorname{GELU}(x)=x\Phi(x)
+$$
+
+其中 $\Phi(x)$ 是标准正态分布的累积分布函数。
+
+可以将它理解为：根据输入数值的大小，对每个元素施加一个随输入变化的缩放比例。
+
+- 较大的正数，接近原样通过。
+- 负数通常被明显抑制。
+- 零点附近进行平滑过渡。
+
+![ChatGPT 生成的示意图：GELU 曲线和 y = x 对比，标出 -2、-1、1、2 处的值 -0.0455、-0.1587、0.8413、1.9545](/lessons/linear-transformations/l2-visual-17.png)
+
+##### 8.2 真实输出已经给出了反例
+
+| 输入 | GELU 输出 |
+|---:|---:|
+| -2 | -0.0455 |
+| -1 | -0.1587 |
+| 1 | 0.8413 |
+| 2 | 1.9545 |
+
+如果 GELU 是线性的，那么应该满足：
+
+$$
+f(-x)=-f(x)
+$$
+
+然而实际输出：
+
+$$
+\operatorname{GELU}(-1)=-0.1587
+$$
+
+$$
+-\operatorname{GELU}(1)=-0.8413
+$$
+
+两者显然不同。
+
+此外：
+
+$$
+\operatorname{GELU}(2)=1.9545
+$$
+
+而：
+
+$$
+2\operatorname{GELU}(1)=1.6826
+$$
+
+两者也不同。
+
+因此 GELU 不满足齐次性，自然不是线性变换。
+
+完整向量测试的真实输出：
+
+```text
+max abs difference,
+gelu(a x + b y) vs a gelu(x) + b gelu(y):
+1.6237
+
+largest output magnitude:
+10.9361
+```
+
+这个误差远远超过普通矩阵乘法的浮点舍入误差。
+
+##### 8.3 为什么 Transformer 需要 GELU
+
+考虑连续的两个纯线性层：
+
+$$
+h=W_1x
+$$
+
+$$
+y=W_2h
+$$
+
+将第一个公式代入：
+
+$$
+y=W_2W_1x
+$$
+
+定义：
+
+$$
+W_{\text{combined}}=W_2W_1
+$$
+
+于是：
+
+$$
+y=W_{\text{combined}}x
+$$
+
+也就是说，无论堆叠多少个纯线性层，最终都等价于一个线性变换。如果每层还包含 bias，则最终等价于一个仿射变换。
+
+而加入 GELU 后：
+
+$$
+y=W_2\operatorname{GELU}(W_1x)
+$$
+
+通常就无法将整个过程合并成一个固定的权重矩阵。
+
+![ChatGPT 生成的示意图：两层矩阵之间没有非线性时可以合并成一个矩阵 W2 W1，中间加入 GELU 后通常无法合并](/lessons/linear-transformations/l2-visual-18.png)
+
+这就是 MLP 中非线性激活函数的重要作用：让多个线性层的组合具有更强的函数表达能力。
+
+---
+
+#### 9. 所有线性性质测试的结果对比
+
+使用同一个判定公式：
+
+$$
+\operatorname{gap}=
+\max\left|f(ax+by)-af(x)-bf(y)\right|
+$$
+
+可以直观地比较不同运算的误差数量级。
+
+![ChatGPT 生成的示意图：五种映射的线性误差 (对数刻度)：矩阵 float64 1.776e-15、float32 1.907e-06、加入 bias 0.6685、LayerNorm 0.2765、GELU 1.6237](/lessons/linear-transformations/l2-visual-19.png)
+
+纯矩阵运算的误差处于浮点舍入误差的量级，而另外三个运算的误差明显更大。
+
+需要注意的是，各运算的输入与输出尺度不完全相同，因此这张图用于区分数值舍入误差与实际线性性质偏离，不用于衡量哪个函数在普遍意义下更加非线性。
+
+| 运算 | 数学分类 | 原因 |
+|---|---|---|
+| 纯矩阵乘法 | Linear | 保持所有线性组合 |
+| c_attn 含 bias | Affine | 增加固定平移量 |
+| LayerNorm | Nonlinear | 归一化比例依赖输入 |
+| GELU | Nonlinear | 激活比例依赖输入 |
+
+---
+
+#### 10. 与 GPT-2 整体架构的关系
+
+把本节知识放回 GPT-2 的 Transformer Block：
+
+![ChatGPT 生成的示意图：GPT-2 一个 block 里哪些步骤是仿射 (c_attn、c_fc、c_proj)，哪些是非线性 (LayerNorm、Attention、GELU)，以及两条残差连接](/lessons/linear-transformations/l2-visual-20.png)
+
+从线性代数的角度看，Transformer 中大量的计算是在做两件事：
+
+**第一，使用学习到的权重矩阵变换向量空间。**
+
+例如：
+
+$$
+Q=XW_Q^\mathsf T+b_Q
+$$
+
+$$
+K=XW_K^\mathsf T+b_K
+$$
+
+$$
+V=XW_V^\mathsf T+b_V
+$$
+
+同一个输入向量，经过三个不同的权重矩阵，被映射到三个具有不同计算用途的表示中。
+
+**第二，通过非线性运算突破固定矩阵变换的表达限制。**
+
+例如 LayerNorm、GELU，以及 Attention 中的 softmax 和依赖输入的注意力权重。
+
+本节只实际运行了第一个 Block 的部分计算，没有执行完整的 Transformer forward pass；上图是为了说明这些实验在 GPT-2 整体架构中的位置。
+
+---
+
+#### 11. 本节最需要建立的 Mental Model
+
+以后看到代码：
+
+```python
+self.proj = nn.Linear(768, 2304)
+
+y = self.proj(x)
+```
+
+不要只把它理解成 768 个数字经过计算后变成 2304 个数字。
+
+更重要的是在脑中建立以下对应关系：
+
+| 代码概念 | 几何与数学含义 |
+|---|---|
+| 输入向量 `x` | 标准基向量的线性组合系数 |
+| 权重矩阵 `W` | 整个线性变换的描述 |
+| `W[:, i]` | 第 i 个标准基向量的落点 |
+| `x @ W.T` | 对所有基向量落点做线性组合 |
+| `bias` | 将变换结果整体平移 |
+| LayerNorm | 根据输入自身统计量改变向量 |
+| GELU | 对向量元素进行非线性变换 |
+
+最核心的公式是：
+
+$$
+\boxed{
+Wx=x_0W_{:,0}+x_1W_{:,1}+\cdots+x_{n-1}W_{:,n-1}
+}
+$$
+
+二维矩阵如此，GPT-2 的权重矩阵也是如此。
+
+---
+
+#### 12. Implementation 自测
+
+![ChatGPT 生成的交互图 (截图)：6 道选择题的理解检查，涉及 W 的列数、e_5 的像、c_attn 输出形状、bias、LayerNorm(2x) 和 GELU](/lessons/linear-transformations/l2-visual-21.png)
+
+---
+
+**本节最终结论：** Matrix 是线性变换的参数化表示，Matrix-Vector Multiplication 是执行这个变换的过程，Bias 是输出空间中的平移，而 LayerNorm 与 GELU 是无法普遍由单一固定矩阵表示的非线性运算。
+
+建立这一层认识之后，再学习非方阵、矩阵乘法、QKV Projection 和 MLP 时，就可以从向量空间变换的角度理解它们，而不只是追踪张量形状。
+
+说明：以上真实运行数值均来自你提供的 `output.txt` 内容，没有重新下载模型或独立运行完整脚本；交互图、几何示意图及数学推导用于辅助理解原始实验。
+{/* chatgpt:end l2 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "只看一个 2×2 矩阵的两列，说出这个线性变换把两个基向量送到了哪里。",
-    "在 GPT-2 的 checkpoint 中找到一个权重矩阵 (例如第 0 层的 attn.c_attn.weight)，说出它的 shape 和计算用途。",
-    "读一段包含 reshape、transpose、matmul 的 PyTorch 代码，逐行说出张量的 shape。",
+    "不看资料，解释为什么只要知道 i-hat 和 j-hat 落在哪里，就能算出任何向量的落点；再用视频的例子 (i-hat 落在 (1, -2)，j-hat 落在 (3, 0)) 算出 v = (-1, 2) 落在哪里。",
+    "写出逆时针旋转 90 度的矩阵，说出 (3, 2) 被送到哪里，并解释为什么「向右平移一格」不是线性变换，哪怕它让所有直线保持笔直。",
+    "推导 GPT-2 small 第 0 层 c_attn 的形状 (输入 10 个 token)：c_attn.weight、输出 qkv 和拆开后的 q、k、v 各是什么形状？c_attn.weight 有多少列，每一列代表什么？",
+    "run.py 里带 bias 的 c_attn 在 a = 2、b = -0.5 时线性检查差 0.6685，正好是 max |bias| 的一半。解释这个一半从哪里来，以及为什么 ln_1(2x) 几乎等于 ln_1(x) 而不是 2 倍。",
   ]}
-  transfer="Q、K、V 来自同一个输入向量，为什么需要三个不同的矩阵，而不是一个？"
+  transfer="推理引擎通常把 Q、K、V 三个投影合并成一个像 c_attn 这样的 [2304, 768] 矩阵一次算完。从线性变换的角度解释，为什么这样合并不改变结果；为什么 LayerNorm 和 GELU 不能用同样的办法和相邻的矩阵并成一个矩阵，只能靠 kernel fusion 少读写一次显存？"
 />
+
+**实验**：运行 `uv run python examples/linear-transformations/run.py`，把文件开头的 `A_SCALAR` 和 `B_SCALAR` 改成 a + b = 1 的一组数 (例如 3.0 和 -2.0)，再跑一次。观察带 bias 的 c_attn 那一行的差变成了多少，而 ln_1 和 GELU 那两行有没有变小，并解释原因 (提示：c_attn(t) = f(t) + bias，代入 a x + b y 展开)。

@@ -1,0 +1,30 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：同一个网格和向量在四种情况下的样子：原始空间、缩放、旋转、剪切"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：原始向量 v = (1, 2) 经过矩阵 A 变换后变成 Av = (4, 2)"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：A e1 = (2, 0) 是矩阵的第一列，A e2 = (1, 1) 是矩阵的第二列"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：基向量 (1, 0) 和 (0, 1) 经过 A 落到 (2, 0) 和 (1, 1)，单位正方形随之变成平行四边形"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：用滑块调 2×2 矩阵的四个元素或点预设变换，实时显示 Ae1、Ae2、Av 和行列式"
+  },
+  "6": {
+    "file": "l1-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：先用 A 拉伸、再用 B 剪切，v 依次变成 Av 和 BAv"
+  },
+  "7": {
+    "file": "l1-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：输入 X 分别经过 W_Q、W_K、W_V 三个线性变换得到 Q、K、V"
+  }
+}

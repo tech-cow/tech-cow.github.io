@@ -1,0 +1,57 @@
+Linear transformations and matrices, from a 2x2 example to GPT-2 small (block 0)
+
+a. A matrix records where the basis vectors land: its columns
+  M (video example):
+    [ 1  3]
+    [-2  0]
+  M @ i-hat = M @ (1, 0) = (1, -2) = column 0 of M
+  M @ j-hat = M @ (0, 1) = (3, 0) = column 1 of M
+  columns equal the images of i-hat and j-hat: True
+  v = (-1, 2) = -1 * i-hat + 2 * j-hat
+  -1 * (1, -2) + 2 * (3, 0) = (5, 2)
+  M @ v = (5, 2)
+  same linear combination of the landed basis vectors: True
+  In general (x, y) lands on x * (1, -2) + y * (3, 0) = (1x + 3y, -2x + 0y).
+  rotation 90 degrees counterclockwise: i-hat to (0, 1), j-hat to (-1, 0), v lands on (-2, -1), column check True
+  shear (i-hat fixed, j-hat to (1, 1)): i-hat to (1, 0), j-hat to (1, 1), v lands on (1, 2), column check True
+
+b. Linearity: f(a x + b y) == a f(x) + b f(y) for every x, y, a, b
+  x = (3, 1), y = (-2, 5), a = 2, b = -3, a x + b y = (12, -13)
+  M @ (a x + b y)       = (-27, -24)
+  a (M @ x) + b (M @ y) = (-27, -24)
+  equal: True; M @ (0, 0) = (0, 0): True
+  translate by (1, 0) (moves the origin): f(a x + b y) = (13, -13), a f(x) + b f(y) = (11, -13), equal: False
+  bend (x, y) to (x, y + x*x) (curves lines): f(a x + b y) = (12, 131), a f(x) + b f(y) = (12, -7), equal: False
+
+c. GPT-2 small, block 0 c_attn: a linear map from 768 to 2304 numbers
+  Sentence: 'The cat sat on the mat because it was tired', T = 10 tokens
+  Tokens: 'The' ' cat' ' sat' ' on' ' the' ' mat' ' because' ' it' ' was' ' tired'
+  h = wte(idx) + wpe(pos); u = ln_1(h); qkv = c_attn(u); q, k, v = qkv.split(768, dim=2)
+  u.shape = [1, 10, 768], qkv.shape = [1, 10, 2304], q, k, v shapes = [1, 10, 768] each
+  c_attn.weight.shape = [2304, 768]  nn.Linear stores [out, in]: one column per input dimension
+  c_attn.bias.shape = [2304]
+  max abs difference, u @ c_attn.weight.T + c_attn.bias vs c_attn(u): 3.934e-06
+  f(t) = t @ c_attn.weight.T (bias removed). Basis vector e_0 (a 1 in slot 0, 767 zeros):
+    f(e_0)[:4]           = -0.4738 -0.2614 -0.0978 -0.3499
+    c_attn.weight[:4, 0] = -0.4738 -0.2614 -0.0978 -0.3499
+    max abs difference over all 2304 numbers: 0.000e+00  (column 0 is where e_0 lands)
+  Linearity with x = u[0, 1] (' cat'), y = u[0, 2] (' sat'), a = 2.0, b = -0.5:
+    max abs difference, f(a x + b y) vs a f(x) + b f(y): 1.907e-06 (largest output magnitude 10.6803)
+    same check in float64: 1.776e-15 (the float32 gap is rounding)
+  With the bias back, c_attn(t) = f(t) + bias:
+    f(0) max abs = 0.000e+00, c_attn(0) max abs = 1.3371 (the origin moves)
+    max abs difference, c_attn(a x + b y) vs a c_attn(x) + b c_attn(y): 0.6685
+    expected |1 - a - b| * max |bias| = 0.6685
+  The bias is a translation, like the video's map that moves the origin: c_attn is linear plus a shift.
+
+d. LayerNorm and GELU are not linear: the same check fails
+  ln_1 on the residual stream, x = h[0, 1], y = h[0, 2], a = 2.0, b = -0.5:
+    max abs difference, ln_1(a x + b y) vs a ln_1(x) + b ln_1(y): 0.2765 (largest output magnitude 0.6711)
+    ln_1(2 x) vs 2 ln_1(x): 0.4294;  ln_1(2 x) vs ln_1(x): 3.681e-05
+    LayerNorm divides by the vector's own spread, so doubling the input does not double the output.
+  GELU on x = qkv[0, 1], y = qkv[0, 2] (2304 numbers each), a = 2.0, b = -0.5:
+    max abs difference, gelu(a x + b y) vs a gelu(x) + b gelu(y): 1.6237 (largest output magnitude 10.9361)
+    gelu at -2, -1, 1, 2: -0.0455 -0.1587 0.8413 1.9545  (gelu(-x) is not -gelu(x))
+  Nonlinear steps like GELU keep stacked linear layers from collapsing into one matrix (next lesson).
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e
