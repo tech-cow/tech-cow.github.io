@@ -30,7 +30,7 @@ export function Checklist({ id, items, title, label }: ChecklistProps) {
   const itemsKey = items.join('\n');
   useEffect(() => {
     const saved = readTicks(id);
-    setChecked(items.map((item) => Boolean(saved[item])));
+    setChecked(items.map((item) => Object.hasOwn(saved, item) && saved[item] === true));
     // itemsKey stands in for items, whose array identity changes on every render
   }, [id, itemsKey]);
 

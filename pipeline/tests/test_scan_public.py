@@ -87,6 +87,37 @@ class KeywordFileTest(unittest.TestCase):
         for line in ("<p>Zhang <b>Weiwei</b></p>", "Zhang&#32;Weiwei", "Ｚｈａｎｇ Ｗｅｉｗｅｉ"):
             self.assertEqual(scanner.scan_line(line), ["keyword:1"], line)
 
+    def test_diff_parser_does_not_drop_lines(self):
+        scanner = scan_public.Scanner(scan_public.Keywords(plain=["zhang weiwei"]))
+        head = ["commit " + "c" * 40, "    msg", "    diff --git looks like a header but is message text Zhang Weiwei", ""]
+        cases = {
+            "quoted non-ASCII path": ['diff --git "a/\\347\\254\\224.md" "b/\\347\\254\\224.md"', "--- /dev/null",
+                                      '+++ "b/\\347\\254\\224.md"', "@@ -0,0 +1 @@", "+zhang weiwei"],
+            "content that looks like a header": ["diff --git a/x.md b/x.md", "--- a/x.md", "+++ b/x.md", "@@ -1 +1,3 @@",
+                                                 " keep", "+++ b/other", "+commit " + "d" * 40 + " Zhang Weiwei"],
+            "carriage return inside a line": ["diff --git a/x.md b/x.md", "--- a/x.md", "+++ b/x.md", "@@ -0,0 +1 @@",
+                                              "+progress 10%\rdone Zhang Weiwei"],
+        }
+        for name, body in cases.items():
+            hits = scanner.scan_git_log("\n".join(head + body))
+            rules = [str(h) for h in hits]
+            self.assertIn("cccccccccccc:message:2 rule=keyword:1", rules, name)
+            self.assertTrue(any(":message:" not in r for r in rules), (name, rules))
+
+    def test_diff_parser_checks_binary_and_renamed_file_names(self):
+        scanner = scan_public.Scanner(scan_public.Keywords(plain=["zhang weiwei"]))
+        log = "\n".join(["commit " + "e" * 40, "    msg", "",
+                         "diff --git a/zhang weiwei.png b/zhang weiwei.png", "new file mode 100644",
+                         "Binary files /dev/null and b/zhang weiwei.png differ"])
+        rules = [h.rule for h in scanner.scan_git_log(log)]
+        self.assertIn("path-keyword:1", rules)
+        self.assertNotIn("weiwei", "".join(str(h) for h in scanner.scan_git_log(log)).casefold())
+
+    def test_format_characters_and_url_encoding_are_normalized(self):
+        scanner = scan_public.Scanner(scan_public.Keywords(plain=["zhang weiwei"]))
+        for line in ("Zhang Wei\u00adwei", "Zhang Wei\u200bwei", "Zhang%20Weiwei"):
+            self.assertEqual(scanner.scan_line(line), ["keyword:1"], line)
+
     def test_bad_hash_line_is_rejected(self):
         with self.assertRaises(ValueError):
             scan_public.parse_hashes("12:not-a-hash")
@@ -110,6 +141,8 @@ class PathAndEmailTest(unittest.TestCase):
         for line in (f"cd {bare}", f'"{bare}"', f"{HOME_WIN}".replace("\\", "\\\\")):
             self.assertEqual(self.scanner.scan_line(line), ["home-path"], line)
         self.assertEqual(self.scanner.scan_line("see https://example.com" + "/" + "home/feed"), [])
+        for line in ("file://" + HOME_MAC + "a.md", "PATH=/bin:" + HOME_MAC + "bin"):
+            self.assertEqual(self.scanner.scan_line(line), ["home-path"], line)
 
     def test_placeholder_home_paths_pass(self):
         for name in ("you", "<user>", "USER", "runner", "<name>"):
@@ -240,7 +273,7 @@ class CliTest(unittest.TestCase):
         (self.repo / "dirty.md").write_text("clean now\n", encoding="utf-8")
         log = "\n".join([
             "commit " + "a" * 40,
-            "Remove a name",
+            "    Remove a name",
             "",
             "diff --git a/n.md b/n.md",
             "--- a/n.md",
@@ -249,7 +282,7 @@ class CliTest(unittest.TestCase):
             " keep",
             "-written by Zhang Weiwei",
             "commit " + "b" * 40,
-            "Add notes for Zhang Weiwei",
+            "    Add notes for Zhang Weiwei",
             "",
             "diff --git a/n.md b/n.md",
             "--- /dev/null",

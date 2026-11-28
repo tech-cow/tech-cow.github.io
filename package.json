@@ -13,7 +13,8 @@
     "start": "serve out",
     "types:check": "next typegen && tsc --noEmit",
     "test:pipeline": "python3 -m unittest discover -s pipeline/tests -p 'test_*.py'",
-    "check": "python3 pipeline/scan_public.py --path out/ && python3 pipeline/check_links.py out/"
+    "check": "python3 pipeline/scan_public.py --path out/ && python3 pipeline/check_links.py out/",
+    "test:lib": "node --experimental-strip-types --test lib/*.test.ts"
   },
   "dependencies": {
     "@orama/tokenizers": "^3.1.18",

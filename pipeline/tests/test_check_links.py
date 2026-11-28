@@ -84,6 +84,10 @@ class CheckLinksTest(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("missing@2x.png", problems[0])
 
+    def test_srcset_parsing(self):
+        self.assertEqual(check_links.srcset_urls("/a.png 1x,/b.png\t2x, /c.png"), ["/a.png", "/b.png", "/c.png"])
+        self.assertEqual(check_links.srcset_urls("data:image/png;base64,AAAA 1x, /d.png 2x"), ["/d.png"])
+
     def test_empty_export_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(check_links.main([tmp]), 1)

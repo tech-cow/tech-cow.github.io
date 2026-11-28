@@ -34,6 +34,7 @@ Checks that CI runs on every pull request:
 ```sh
 pnpm build
 python3 -m unittest discover -s pipeline/tests -p 'test_*.py'
+pnpm test:lib
 python3 pipeline/scan_public.py --path out/
 python3 pipeline/check_links.py out/
 ```

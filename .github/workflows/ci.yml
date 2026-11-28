@@ -32,6 +32,9 @@ jobs:
       - name: Pipeline tests
         run: python3 -m unittest discover -s pipeline/tests -p 'test_*.py'
 
+      - name: Curriculum validator tests
+        run: pnpm test:lib
+
       - name: Personal information scan
         env:
           PERSONAL_KEYWORD_HASHES: ${{ secrets.PERSONAL_KEYWORD_HASHES }}

@@ -24,6 +24,28 @@ LINK_ATTRS = {"href", "src"}
 DEFAULT_ORIGIN = "https://tech-cow.github.io"
 
 
+def srcset_urls(value: str) -> list[str]:
+    """URLs in a srcset value, following the HTML candidate parsing rules (data: URIs skipped)."""
+    urls, i, n = [], 0, len(value)
+    while i < n:
+        while i < n and (value[i].isspace() or value[i] == ","):
+            i += 1
+        start = i
+        while i < n and not value[i].isspace():
+            i += 1
+        url = value[start:i]
+        if url.endswith(","):
+            url = url.rstrip(",")
+        else:
+            depth = 0  # skip descriptors up to the next top-level comma
+            while i < n and not (value[i] == "," and depth == 0):
+                depth += {"(": 1, ")": -1}.get(value[i], 0)
+                i += 1
+        if url and not url.startswith("data:"):
+            urls.append(url)
+    return urls
+
+
 class PageParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -39,10 +61,8 @@ class PageParser(HTMLParser):
             elif name in LINK_ATTRS:
                 self.links.append((self.getpos()[0], value))
             elif name in ("srcset", "imagesrcset"):
-                for candidate in value.split(","):
-                    url = candidate.strip().split(" ")[0]
-                    if url:
-                        self.links.append((self.getpos()[0], url))
+                for url in srcset_urls(value):
+                    self.links.append((self.getpos()[0], url))
 
     handle_startendtag = handle_starttag
 
