@@ -39,8 +39,10 @@ format changes:
 * A column-0 line ``<caption>..</caption>`` becomes an italic paragraph
   ``*..*``; a column-0 line ``<text ..>..</text>`` becomes a bold paragraph
   ``**..**``. Markdown inside is converted as usual.
-* ``<FileCite .../>`` citations are removed everywhere outside code. A line
-  left empty by the removal is dropped, and so is a caption left empty.
+* Citation tags ``<FileCite .../>``, ``<Cite .../>`` and ``<MemoryCite .../>``
+  are removed everywhere outside code; ``<Entity value="X" .../>`` becomes the
+  text X (what ChatGPT shows). A line left empty by the removal is dropped,
+  and so is a caption left empty.
 
 After conversion a lint runs (before anything is written, and in --check):
 outside code and math, an escaped tag start (``\\<`` + letter) or a template
@@ -134,7 +136,9 @@ VISUAL_OPEN_RE = re.compile(r"^<([A-Za-z][A-Za-z0-9-]*)(?=[\s>/]|$)")
 NON_VISUAL_TAGS = {"caption", "text", "filecite", "img"}  # <img> keeps the --image-map handling
 # One attribute-ish chunk: anything but < > { } quotes, or a {..} expression, or a quoted string.
 _ATTR = r"(?:[^<>{}\"']|\{[^{}]*\}|\"[^\"]*\"|'[^']*')"
-FILECITE_RE = re.compile(r"<FileCite\b" + _ATTR + r"*/>", re.IGNORECASE)
+FILECITE_RE = re.compile(r"<(?:FileCite|Cite|MemoryCite)\b" + _ATTR + r"*/>", re.IGNORECASE)
+ENTITY_RE = re.compile(r"<Entity\b(" + _ATTR + r"*)/>", re.IGNORECASE)
+ENTITY_VALUE_RE = re.compile(r"""\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 CAPTION_LINE_RE = re.compile(r"^<(caption|text)(?:\s" + _ATTR + r"*)?>(.*)</\1\s*>[ \t]*$", re.IGNORECASE)
 LINT_RE = re.compile(r"(?<![A-Za-z0-9])\\</?[A-Za-z]|\\?\{(?:#each|/each|@body)")
 VISUAL_BODY_RE = re.compile(r"^\{@body\b")
@@ -260,10 +264,17 @@ def _fence_for(lines: list[str]) -> str:
     return "`" * max(3, longest + 1)
 
 
+def _entity_text(m: re.Match) -> str:
+    """<Entity value="X" .../> is shown as X in ChatGPT; keep the words."""
+    v = ENTITY_VALUE_RE.search(m.group(1))
+    return (v.group(1) if v.group(1) is not None else v.group(2)) if v else ""
+
+
 def _remove_filecites(line: str) -> str:
-    """Drop <FileCite .../> outside inline code spans."""
+    """Outside inline code spans: drop citation tags (<FileCite/>, <Cite/>,
+    <MemoryCite/>) and replace <Entity value="X"/> with X."""
     parts = re.split(r"(`+[^`]*?`+)", line)
-    return "".join(p if p.startswith("`") else FILECITE_RE.sub("", p) for p in parts)
+    return "".join(p if p.startswith("`") else ENTITY_RE.sub(_entity_text, FILECITE_RE.sub("", p)) for p in parts)
 
 
 def lint_mdx(body: str) -> list[str]:
@@ -388,7 +399,7 @@ def split_blocks(text: str) -> list[Block]:
             prev_blank = False
             continue
 
-        if "<" in line and FILECITE_RE.search(line):
+        if "<" in line and (FILECITE_RE.search(line) or ENTITY_RE.search(line)):
             line = _remove_filecites(line)
             if not line.strip():
                 i += 1  # the line held only citations: drop it entirely

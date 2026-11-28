@@ -505,6 +505,15 @@ class DilTagTest(unittest.TestCase):
         self.assertEqual(conv('A claim.<FileCite ref="r" line_range_start={5}/> More.'), "A claim. More.")
         self.assertEqual(conv('see `<FileCite ref="r"/>` here'), 'see `<FileCite ref="r"/>` here')
 
+    def test_cite_memorycite_removed_and_entity_kept_as_text(self):
+        self.assertEqual(conv('Claim.<Cite refs={["s0","s1"]}/> More.<Cite ref="s2"/>'), "Claim. More.")
+        self.assertEqual(conv("one\n<MemoryCite />\ntwo"), "one\ntwo")
+        self.assertEqual(
+            conv('See <Entity value="Attention Is All You Need" category="other" disambig="2017 paper"/> for {x}.'),
+            "See Attention Is All You Need for \\{x\\}.",
+        )
+        self.assertEqual(conv('kept `<Entity value="a"/>` in code'), 'kept `<Entity value="a"/>` in code')
+
     def test_text_line_becomes_bold_paragraph(self):
         self.assertEqual(conv('before\n<text weight="medium">Section title</text>\nafter'), "before\n\n**Section title**\n\nafter")
 
