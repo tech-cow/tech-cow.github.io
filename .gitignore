@@ -1,0 +1,17 @@
+# browser profile with ChatGPT login cookies: never commit
+.gstack/
+# build output
+node_modules/
+.next/
+out/
+.source/
+# local caches for lesson materials (transcripts are input only, not published)
+.cache/
+.DS_Store
+# python env for running lesson code
+.venv/
+
+# private planning docs (personal quotes, internal decisions): keep out of the public repo
+WORKFLOW.md
+STATUS.md
+docs/designs/
