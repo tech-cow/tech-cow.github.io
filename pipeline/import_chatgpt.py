@@ -139,11 +139,14 @@ NON_VISUAL_TAGS = {"caption", "text", "filecite", "img"}  # <img> keeps the --im
 # `template ${string}` whose own braces are skipped), or a quoted string. ChatGPT widgets write things
 # like width={`${d[3]/16.47*100}%`} and style={{color: "red"}} inside self-closing tags.
 _ATTR = r"(?:[^<>{}\"']|\{(?:[^{}`]|`[^`]*`|\{(?:[^{}`]|`[^`]*`)*\})*\}|\"[^\"]*\"|'[^']*')"
-FILECITE_RE = re.compile(r"<(?:FileCite|Cite|MemoryCite)\b" + _ATTR + r"*/>", re.IGNORECASE)
-ENTITY_RE = re.compile(r"<Entity\b(" + _ATTR + r"*)/>", re.IGNORECASE)
+FILECITE_RE = re.compile(r"<\s*(?:FileCite|Cite|MemoryCite)\b" + _ATTR + r"*/>", re.IGNORECASE)
+ENTITY_RE = re.compile(r"<\s*Entity\b(" + _ATTR + r"*)/>", re.IGNORECASE)
 ENTITY_VALUE_RE = re.compile(r"""\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 CAPTION_LINE_RE = re.compile(r"^<(caption|text)(?:\s" + _ATTR + r"*)?>(.*)</\1\s*>[ \t]*$", re.IGNORECASE)
-LINT_RE = re.compile(r"(?<![A-Za-z0-9])\\</?[A-Za-z]|\\?\{(?:#each|/each|@body)")
+LINT_RE = re.compile(
+    r"(?<![A-Za-z0-9])\\</?[A-Za-z]|\\?\{(?:#each|/each|@body)"
+    r"|\\?<\s*(?:/\s*)?(?:FileCite|Cite|MemoryCite|Entity)\b"  # leftover citation/entity tag
+)
 VISUAL_BODY_RE = re.compile(r"^\{@body\b")
 
 
