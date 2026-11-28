@@ -1,0 +1,82 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：从 Sennrich et al. 2016 的字符级 BPE，到 GPT-2 2019 的字节级 BPE，再到生产实现 tiktoken (编码) 和 vLLM (增量解码)"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：推理引擎里的 tokenizer 位置：tiktoken 编码 (CPU)、LLM prefill 和 decode (KV Cache)、vLLM 增量 detokenizer (CPU)、流式文本"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：论文 Algorithm 1 的训练语料 (low、lower、newest、widest 和词频) 以及第一轮相邻符号对的频率"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：完整 Unicode 字符空间的基础词表 130,000 以上，对比字节级 BPE 的 256 个基础符号"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：预切分示意：I love dogs! 被正则切成 I、空格 love、空格 dogs、! 四块，每块独立做 BPE"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：tiktoken 的快路径和兜底路径：整个 piece 已经是一个 token 就直接返回 ID，否则执行 BPE 合并"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 词表 ID 空间：0 到 255 是字节 token，第 1 次到第 50000 次合并是 256 到 50255，<|endoftext|> 是 50256"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：tiktoken 的 parts 边界数组：piece abcd 合并 b 和 c 之前的 start offsets [0, 1, 2, 3, 4]，带执行合并按钮"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：合并 b 和 c 之后只有相邻的 pair (a+bc、bc+d) 需要重新计算 rank，d+e 保持不变"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：两种复杂度随初始 piece 长度增长的对比：n² 和 n log n，虚线标出源码里的阈值 100"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：两个 token 拆开一个汉字的 UTF-8 字节：每个 token 独立解码会得到替换字符，保留解码状态则先不输出，带生成按钮"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：每一步重新解码全部历史 token 的工作量：生成 1024 个 token 时累计处理 524,800 次，增量处理只需 1,024 次，带滑块"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：vLLM 的 BaseIncrementalDetokenizer 分成快路径 (tokenizers 库的 DecodeStream) 和慢路径 (Python 局部窗口、文本差分与偏移量)"
+  },
+  "14": {
+    "file": "l3-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：慢路径的偏移量：prefix_offset 到 read_offset 之间是 prefix_text，从 prefix_offset 到末尾是 new_text"
+  },
+  "15": {
+    "file": "l3-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：增量解码状态机：新文本增加且不以 U+FFFD 结尾时输出增量并推进偏移量，否则返回空字符串等待后续 token"
+  },
+  "16": {
+    "file": "l3-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：同一段文本分别切成 1000 和 3000 个 token 时，输入位置、Attention 计算量和 KV Cache 数据量的理论比例：3 倍、9 倍、3 倍"
+  },
+  "17": {
+    "file": "l3-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：KV Cache 大小计算器：调节 token 数、KV head 数和元素精度，显示单序列的 KV Cache 数据量"
+  },
+  "18": {
+    "file": "l3-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：三个请求的 token ID 组成的前缀树：A 和 B 共享 3 个 token 的前缀，A 和 C 只共享 1 个"
+  },
+  "19": {
+    "file": "l3-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：三个可复用的优化模式：快路径和兜底路径、增量计算、数据结构的选择"
+  },
+  "20": {
+    "file": "l3-visual-20.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Frontier 知识检查：6 道单选题 (推理时如何选 pair、为什么 token ID 可以当合并优先级、增量解码和 Prefix Cache)"
+  }
+}

@@ -1,0 +1,391 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "ids.english",
+      "type": "ints",
+      "value": [
+        15496,
+        995,
+        0,
+        29130,
+        11341,
+        1210,
+        2420,
+        656,
+        37014,
+        13
+      ]
+    },
+    {
+      "name": "pieces.english",
+      "type": "strings",
+      "value": [
+        "'Hello'",
+        "' world'",
+        "'!'",
+        "' Token'",
+        "'izers'",
+        "' turn'",
+        "' text'",
+        "' into'",
+        "' integers'",
+        "'.'"
+      ]
+    },
+    {
+      "name": "ids.case and leading space",
+      "type": "ints",
+      "value": [
+        33856,
+        14562,
+        412,
+        11190,
+        314,
+        423,
+        281,
+        5935,
+        13
+      ]
+    },
+    {
+      "name": "pieces.case and leading space",
+      "type": "strings",
+      "value": [
+        "'egg'",
+        "' Egg'",
+        "' E'",
+        "'GG'",
+        "' I'",
+        "' have'",
+        "' an'",
+        "' egg'",
+        "'.'"
+      ]
+    },
+    {
+      "name": "ids.numbers",
+      "type": "ints",
+      "value": [
+        1065,
+        2682,
+        1343,
+        642,
+        30924,
+        796,
+        8644,
+        1065
+      ]
+    },
+    {
+      "name": "pieces.numbers",
+      "type": "strings",
+      "value": [
+        "'12'",
+        "'34'",
+        "' +'",
+        "' 5'",
+        "'678'",
+        "' ='",
+        "' 69'",
+        "'12'"
+      ]
+    },
+    {
+      "name": "ids.code indentation",
+      "type": "ints",
+      "value": [
+        4299,
+        277,
+        7,
+        87,
+        2599,
+        198,
+        220,
+        220,
+        220,
+        220,
+        220,
+        220,
+        220,
+        1441,
+        2124
+      ]
+    },
+    {
+      "name": "pieces.code indentation",
+      "type": "strings",
+      "value": [
+        "'def'",
+        "' f'",
+        "'('",
+        "'x'",
+        "'):'",
+        "'\\n'",
+        "' '",
+        "' '",
+        "' '",
+        "' '",
+        "' '",
+        "' '",
+        "' '",
+        "' return'",
+        "' x'"
+      ]
+    },
+    {
+      "name": "ids.chinese",
+      "type": "ints",
+      "value": [
+        19526,
+        254,
+        25001,
+        121,
+        171,
+        120,
+        234,
+        10310,
+        244,
+        45911,
+        234,
+        171,
+        120,
+        223
+      ]
+    },
+    {
+      "name": "pieces.chinese",
+      "type": "strings",
+      "value": [
+        "<e4 bd>",
+        "<a0>",
+        "<e5 a5>",
+        "<bd>",
+        "<ef>",
+        "<bc>",
+        "<8c>",
+        "<e4 b8>",
+        "<96>",
+        "<e7 95>",
+        "<8c>",
+        "<ef>",
+        "<bc>",
+        "<81>"
+      ]
+    },
+    {
+      "name": "bpe.word",
+      "type": "strings",
+      "value": [
+        " tokenization"
+      ]
+    },
+    {
+      "name": "bpe.ranks",
+      "type": "ints",
+      "value": [
+        0,
+        5,
+        9,
+        12,
+        28,
+        39,
+        85,
+        272,
+        1378,
+        3208,
+        10985
+      ]
+    },
+    {
+      "name": "bpe.final",
+      "type": "strings",
+      "value": [
+        "' token'",
+        "'ization'"
+      ]
+    },
+    {
+      "name": "bpe.ids",
+      "type": "ints",
+      "value": [
+        11241,
+        1634
+      ]
+    },
+    {
+      "name": "bpe.tokenizer_ids",
+      "type": "ints",
+      "value": [
+        11241,
+        1634
+      ]
+    },
+    {
+      "name": "bpe_zh.ranks",
+      "type": "ints",
+      "value": [
+        13527,
+        25209,
+        36109
+      ]
+    },
+    {
+      "name": "bpe_zh.ids",
+      "type": "ints",
+      "value": [
+        25465,
+        36365,
+        242
+      ]
+    },
+    {
+      "name": "bpe_zh.tokenizer_ids",
+      "type": "ints",
+      "value": [
+        25465,
+        36365,
+        242
+      ]
+    },
+    {
+      "name": "check.same",
+      "type": "ints",
+      "value": [
+        9,
+        9
+      ]
+    },
+    {
+      "name": "pair1.en_tokens",
+      "type": "int",
+      "value": 17
+    },
+    {
+      "name": "pair1.zh_tokens",
+      "type": "int",
+      "value": 30
+    },
+    {
+      "name": "pair1.ratio",
+      "type": "float",
+      "decimals": 2,
+      "value": 1.76
+    },
+    {
+      "name": "pair2.en_tokens",
+      "type": "int",
+      "value": 10
+    },
+    {
+      "name": "pair2.zh_tokens",
+      "type": "int",
+      "value": 33
+    },
+    {
+      "name": "pair2.ratio",
+      "type": "float",
+      "decimals": 2,
+      "value": 3.3
+    },
+    {
+      "name": "kv_values_per_token",
+      "type": "int",
+      "value": 18432
+    },
+    {
+      "name": "prefix1.shared",
+      "type": "ints",
+      "value": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "prefix2.shared",
+      "type": "ints",
+      "value": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "prefix3.shared",
+      "type": "ints",
+      "value": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "stream.ids",
+      "type": "ints",
+      "value": [
+        162,
+        101,
+        94,
+        161,
+        252,
+        233
+      ]
+    },
+    {
+      "name": "len_tokenizer",
+      "type": "int",
+      "value": 50257
+    },
+    {
+      "name": "vocab_json_entries",
+      "type": "int",
+      "value": 50257
+    },
+    {
+      "name": "n_merges",
+      "type": "int",
+      "value": 50000
+    },
+    {
+      "name": "eot_id",
+      "type": "int",
+      "value": 50256
+    },
+    {
+      "name": "space_id",
+      "type": "int",
+      "value": 220
+    },
+    {
+      "name": "merge_ids_ok",
+      "type": "strings",
+      "value": [
+        "True"
+      ]
+    },
+    {
+      "name": "byte_ids_ok",
+      "type": "strings",
+      "value": [
+        "True"
+      ]
+    },
+    {
+      "name": "wte.shape",
+      "type": "shape",
+      "value": [
+        50257,
+        768
+      ]
+    },
+    {
+      "name": "nanogpt.default_vocab_size",
+      "type": "int",
+      "value": 50304
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}
