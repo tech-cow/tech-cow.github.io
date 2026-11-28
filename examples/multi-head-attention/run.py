@@ -146,19 +146,23 @@ def fmt_list(s):
 
 
 def main():
+    # Tokenize and check the length before loading the model weights.
+    tokenizer = AutoTokenizer.from_pretrained(GPT2_MODEL, revision=GPT2_REVISION)
+    ids = tokenizer.encode(SENTENCE)
+    T = len(ids)
+    block_size = 1024  # GPT-2 context length (model.py line 224)
+    if not 1 <= T <= block_size:
+        raise SystemExit(f"SENTENCE has {T} tokens; GPT-2 small accepts 1 to {block_size}.")
+    tokens = [tokenizer.decode([i]) for i in ids]
+
     nanogpt = load_nanogpt()
     model = build_gpt2_small(nanogpt)
     cfg = model.config
+    assert cfg.block_size == block_size
     n_head, C = cfg.n_head, cfg.n_embd
     hs = C // n_head
     mask = causal_mask(cfg.block_size)
 
-    tokenizer = AutoTokenizer.from_pretrained(GPT2_MODEL, revision=GPT2_REVISION)
-    ids = tokenizer.encode(SENTENCE)
-    tokens = [tokenizer.decode([i]) for i in ids]
-    T = len(ids)
-    if not 1 <= T <= cfg.block_size:
-        raise SystemExit(f"SENTENCE has {T} tokens; GPT-2 small accepts 1 to {cfg.block_size}.")
     labels = [token_label(i, t) for i, t in zip(ids, tokens)]
     idx = torch.tensor([ids], dtype=torch.long, device=device)
 
@@ -201,6 +205,7 @@ def main():
             for t4, t3 in ((q, q_flat), (k, k_flat), (v, v_flat))
             for h in range(n_head)
         )
+        assert same_storage and slice_ok  # view and transpose must not copy or reorder data
 
         # ---- 3 and 4. twelve separate heads, concatenated, then c_proj ----
         W, b = attn.c_attn.weight, attn.c_attn.bias  # (3C, C), (3C,)
