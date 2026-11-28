@@ -134,7 +134,7 @@ NON_VISUAL_TAGS = {"caption", "text", "filecite", "img"}  # <img> keeps the --im
 _ATTR = r"(?:[^<>{}\"']|\{[^{}]*\}|\"[^\"]*\"|'[^']*')"
 FILECITE_RE = re.compile(r"<FileCite\b" + _ATTR + r"*/>", re.IGNORECASE)
 CAPTION_LINE_RE = re.compile(r"^<(caption|text)(?:\s" + _ATTR + r"*)?>(.*)</\1\s*>[ \t]*$", re.IGNORECASE)
-LINT_RE = re.compile(r"(?<![A-Za-z0-9])\\<[A-Za-z]|\\?\{(?:#each|/each|@body)")
+LINT_RE = re.compile(r"(?<![A-Za-z0-9])\\</?[A-Za-z]|\\?\{(?:#each|/each|@body)")
 VISUAL_BODY_RE = re.compile(r"^\{@body\b")
 
 
@@ -190,29 +190,33 @@ def _opening_tag_end(lines: list[str], start: int) -> tuple[int, int, bool] | No
     return None
 
 
-def _visual_end(lines: list[str], start: int, tag: str) -> int:
-    """Index of the line where the visual block opened at lines[start] ends, or -1.
+def _visual_end(lines: list[str], start: int, tag: str) -> tuple[int, int]:
+    """(line index, column after the closing tag) where the visual block opened at
+    lines[start] ends, or (-1, 0).
 
     It ends at a self-closing opening tag, at a close of the same tag on the
     opening line, or at the line holding the matching ``</tag>`` (nested tags
     of the same name are counted; other tags never end the block)."""
     head = _opening_tag_end(lines, start)
     if head is None:
-        return -1
+        return -1, 0
     j0, col, self_closing = head
     if self_closing:
-        return j0
+        return j0, col
     t = re.escape(tag)
     open_re = re.compile(r"<" + t + r"(?=[\s>/]|$)", re.IGNORECASE)
     self_close_re = re.compile(r"<" + t + r"(?=[\s/])" + _ATTR + r"*/>", re.IGNORECASE)
     close_re = re.compile(r"</" + t + r"\s*>", re.IGNORECASE)
     depth = 1
     for j in range(j0, len(lines)):
-        rest = lines[j][col:] if j == j0 else lines[j]
-        depth += len(open_re.findall(rest)) - len(self_close_re.findall(rest)) - len(close_re.findall(rest))
-        if depth <= 0:
-            return j
-    return -1
+        offset = col if j == j0 else 0
+        rest = lines[j][offset:]
+        depth += len(open_re.findall(rest)) - len(self_close_re.findall(rest))
+        for m in close_re.finditer(rest):
+            depth -= 1
+            if depth <= 0:
+                return j, offset + m.end()
+    return -1, 0
 
 
 def _is_blank(line: str) -> bool:
@@ -347,9 +351,12 @@ def split_blocks(text: str) -> list[Block]:
 
         vm = VISUAL_OPEN_RE.match(line)
         if vm and vm.group(1).lower() not in NON_VISUAL_TAGS:
-            end = _visual_end(lines, i, vm.group(1))
+            end, end_col = _visual_end(lines, i, vm.group(1))
             if end < 0:
                 raise VisualError(f"visual block <{vm.group(1)}> starting at line {i + 1} is never closed")
+            if lines[end][end_col:].strip():
+                # Replacing the block would silently delete these words.
+                raise VisualError(f"text follows the end of visual block <{vm.group(1)}> on line {end + 1}; move it to its own line")
             while buf and VISUAL_BODY_RE.match(buf[-1]):
                 buf.pop()  # leading {@body ...} lines belong to the block
             flush_text()

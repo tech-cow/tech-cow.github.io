@@ -512,6 +512,12 @@ class DilTagTest(unittest.TestCase):
         src = '```jsx\n<grid columns={2}>\n<caption>c</caption>\n<FileCite ref="r"/>\n```'
         self.assertEqual(conv(src), src)
 
+    def test_text_after_visual_end_is_error_not_lost(self):
+        vm = {"1": {"file": "a.png"}}
+        for src in ['<LearningViz id="1" /> Here is the explanation.', "<card>widget</card> and the words after.", "<card>\nx\n</card> Trailing words."]:
+            with self.assertRaises(ic.VisualError, msg=src):
+                ic.convert(src, lesson_id="demo", visual_map=vm)
+
     def test_unclosed_visual_is_error(self):
         with self.assertRaises(ic.VisualError):
             ic.convert("<grid>\nno end", lesson_id="demo", visual_map={"1": {"file": "a.png"}})
@@ -519,10 +525,10 @@ class DilTagTest(unittest.TestCase):
 
 class LintTest(unittest.TestCase):
     def test_lint_finds_leftovers(self):
-        body = "ok line\nmid \\<card gap=3>\n\\{#each rows as r\\}\n{/each}\n\\{@body const x=1\\}\n\\<FileCite ref=1/>"
+        body = "ok line\nmid \\<card gap=3>\n\\{#each rows as r\\}\n{/each}\n\\{@body const x=1\\}\n\\<FileCite ref=1/>\ninner \\</card>"
         self.assertEqual(
             ic.lint_mdx(body),
-            ["line 2: \\<c", "line 3: \\{#each", "line 4: {/each", "line 5: \\{@body", "line 6: \\<F"],
+            ["line 2: \\<c", "line 3: \\{#each", "line 4: {/each", "line 5: \\{@body", "line 6: \\<F", "line 7: \\</c"],
         )
 
     def test_lint_ignores_code_math_and_prose(self):
