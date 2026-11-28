@@ -1,0 +1,62 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：CausalSelfAttention 的计算流程和每一步的张量形状"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：输入 x：10 个 token，每个 token 有 768 维特征"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：c_attn 把 W_Q、W_K、W_V 合并成一个 768 × 2304 的权重矩阵"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：一个 token 的 768 维 Q 向量拆成 12 个 64 维的 head"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：Q 的一行和 Kᵀ 的一列做点积，得到一个注意力原始分数"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：分数的放大倍数如何改变 softmax 权重"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：causal mask 矩阵 (1 表示允许，0 表示禁止) 和被设为负无穷的未来位置分数"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：因果注意力：每个 token 只能从自己和前面的 token 取信息"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：第 0 层 head 0 的注意力热力图"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：sat 的输出是 V(The)、V(cat)、V(sat) 按注意力权重的加权和"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：同一个 it 在第 0 层 head 0 和第 4 层 head 3 的注意力分布"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：12 个 64 维 head 的输出拼接回 768 维"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：视频里单个 head 分别投影 Q、K、V，nanoGPT 用合并的 c_attn 一次算出 12 个 head"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：这段代码和 KV Cache、FlashAttention、Tensor Parallelism 的关系"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：理解检查小测验"
+  }
+}
