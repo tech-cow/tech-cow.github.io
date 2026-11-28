@@ -1,0 +1,90 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：run.py 的整体流程，加载 nanoGPT 和 GPT-2 权重，取出 wte、wpe 和 Block 0，做四个实验并写出 output.txt / output.json"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：wte (50257 × 768) 按 token ID 查表，wpe (1024 × 768) 按位置 ID 查表"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：两张表的参数量，wte 38,597,376 个，wpe 786,432 个"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：6 个 token ID 查 wte 得到 [1, 6, 768]，位置 0 到 5 查 wpe 得到 [6, 768]"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：768 维 token 向量和 768 维位置向量逐元素相加，而不是拼接"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：wpe[0] 到 wpe[5] 的向量长度 (9.8756 到 4.0607) 和 6 个 token 向量的平均长度 3.0309"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：句子 B 只是把句子 A 里位置 1 的 dog 和位置 4 的 cat 互换"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：第 0 层 attention 里从 x [1, 6, 768] 到输出 [1, 6, 768] 的每一步张量形状"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：不加 causal mask 时 6 × 6 的可见矩阵，当前选中最后一个 token and"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：不加 causal mask 时的最大绝对误差，不加 wpe 为 0.0000，加 wpe 为 2.2571"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：没有位置编码时，dog 不管排在哪里，都从同样的 token 按同样的权重聚合信息"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：加 wpe 时，dog 在位置 1 和位置 4 的 attention 输出前 4 维不同"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：带 causal mask 时，两个句子的最后一个 token and 都能看到全部 6 个 token"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：正弦位置编码 768 维里的 sin、cos 交替排列，每两维共用一个频率，共 384 个频率"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：维度 0 和 1 的 sin、cos 曲线，周期约 6.3"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：wpe 只有第 0 到 1023 行，查第 1024 行会越界"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：生成到 1028 个 token 时，只保留最后 1024 个，位置重新编号为 0 到 1023"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：视频此时的 bigram 模型和完整 GPT-2 的结构对比"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：最后一个 token and 从其他 token 聚合信息，图里的空间布局不参与计算"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Decode 时 7 个 token 的 K、V 已缓存，新 token 的位置是 7"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的示意图：Chunked Prefill 的正确位置编号 (每段接着上一段) 和错误编号 (每段从 0 开始)"
+  },
+  "22": {
+    "file": "l2-visual-22.png",
+    "alt": "ChatGPT 生成的示意图：token ID 查 wte、位置 ID 查 wpe，相加后进入 Q / K / V 和 self-attention"
+  }
+}

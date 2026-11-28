@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "wte.weight.shape",
+      "type": "shape",
+      "value": [
+        50257,
+        768
+      ]
+    },
+    {
+      "name": "wpe.weight.shape",
+      "type": "shape",
+      "value": [
+        1024,
+        768
+      ]
+    },
+    {
+      "name": "config.block_size",
+      "type": "int",
+      "value": 1024
+    },
+    {
+      "name": "hf.n_positions",
+      "type": "int",
+      "value": 1024
+    },
+    {
+      "name": "tokens_a",
+      "type": "strings",
+      "value": [
+        "the",
+        " dog",
+        " chased",
+        " the",
+        " cat",
+        " and"
+      ]
+    },
+    {
+      "name": "token_ids_a",
+      "type": "ints",
+      "value": [
+        1169,
+        3290,
+        26172,
+        262,
+        3797,
+        290
+      ]
+    },
+    {
+      "name": "tokens_b",
+      "type": "strings",
+      "value": [
+        "the",
+        " cat",
+        " chased",
+        " the",
+        " dog",
+        " and"
+      ]
+    },
+    {
+      "name": "token_ids_b",
+      "type": "ints",
+      "value": [
+        1169,
+        3797,
+        26172,
+        262,
+        3290,
+        290
+      ]
+    },
+    {
+      "name": "perm",
+      "type": "ints",
+      "value": [
+        0,
+        4,
+        2,
+        3,
+        1,
+        5
+      ]
+    },
+    {
+      "name": "idx.shape",
+      "type": "shape",
+      "value": [
+        1,
+        6
+      ]
+    },
+    {
+      "name": "pos.shape",
+      "type": "shape",
+      "value": [
+        6
+      ]
+    },
+    {
+      "name": "tok_emb.shape",
+      "type": "shape",
+      "value": [
+        1,
+        6,
+        768
+      ]
+    },
+    {
+      "name": "pos_emb.shape",
+      "type": "shape",
+      "value": [
+        6,
+        768
+      ]
+    },
+    {
+      "name": "x.shape",
+      "type": "shape",
+      "value": [
+        1,
+        6,
+        768
+      ]
+    },
+    {
+      "name": "wpe_norms",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        9.8756,
+        5.1922,
+        4.5853,
+        4.3364,
+        4.1811,
+        4.0607
+      ]
+    },
+    {
+      "name": "wte_norm_mean",
+      "type": "float",
+      "decimals": 4,
+      "value": 3.0309
+    },
+    {
+      "name": "nowpe.full_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "wpe.full_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 2.2571
+    },
+    {
+      "name": "nowpe.full_verdict",
+      "type": "strings",
+      "value": [
+        "equal"
+      ]
+    },
+    {
+      "name": "wpe.full_verdict",
+      "type": "strings",
+      "value": [
+        "different"
+      ]
+    },
+    {
+      "name": "tracked_token",
+      "type": "strings",
+      "value": [
+        " dog"
+      ]
+    },
+    {
+      "name": "nowpe.dog_a",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        5.4411,
+        1.5988,
+        -0.5908,
+        0.0717
+      ]
+    },
+    {
+      "name": "nowpe.dog_b",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        5.4411,
+        1.5988,
+        -0.5908,
+        0.0717
+      ]
+    },
+    {
+      "name": "wpe.dog_a",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.614,
+        -0.0881,
+        0.2155,
+        0.0432
+      ]
+    },
+    {
+      "name": "wpe.dog_b",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        1.4371,
+        -0.0541,
+        -0.2653,
+        0.0136
+      ]
+    },
+    {
+      "name": "nowpe.last_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "wpe.last_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.3441
+    },
+    {
+      "name": "nowpe.last_verdict",
+      "type": "strings",
+      "value": [
+        "equal"
+      ]
+    },
+    {
+      "name": "wpe.last_verdict",
+      "type": "strings",
+      "value": [
+        "different"
+      ]
+    },
+    {
+      "name": "check.max_abs_diff",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "sin.dims",
+      "type": "ints",
+      "value": [
+        0,
+        1,
+        2,
+        3,
+        766,
+        767
+      ]
+    },
+    {
+      "name": "sin.periods",
+      "type": "floats",
+      "decimals": 1,
+      "value": [
+        6.3,
+        6.3,
+        6.4,
+        6.4,
+        61342.7,
+        61342.7
+      ]
+    },
+    {
+      "name": "sin.rows",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.8415,
+          0.5403,
+          0.8284,
+          0.5601,
+          0.0001,
+          1.0
+        ],
+        [
+          0.9093,
+          -0.4161,
+          0.928,
+          -0.3726,
+          0.0002,
+          1.0
+        ],
+        [
+          0.1411,
+          -0.99,
+          0.2111,
+          -0.9775,
+          0.0003,
+          1.0
+        ],
+        [
+          -0.7568,
+          -0.6536,
+          -0.6915,
+          -0.7223,
+          0.0004,
+          1.0
+        ],
+        [
+          -0.9589,
+          0.2837,
+          -0.9857,
+          0.1683,
+          0.0005,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "wpe.rows",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        [
+          -0.0188,
+          -0.1974,
+          0.004,
+          0.0113,
+          0.0283,
+          0.0545
+        ],
+        [
+          0.024,
+          -0.0538,
+          -0.0949,
+          -0.0129,
+          0.0102,
+          -0.0002
+        ],
+        [
+          0.0042,
+          -0.0848,
+          0.0545,
+          -0.0047,
+          0.0193,
+          -0.0214
+        ],
+        [
+          -0.0003,
+          -0.0738,
+          0.1055,
+          0.0007,
+          0.0177,
+          -0.0071
+        ],
+        [
+          0.0076,
+          -0.0251,
+          0.127,
+          -0.0063,
+          0.0099,
+          -0.007
+        ],
+        [
+          0.0096,
+          -0.0339,
+          0.1312,
+          -0.0039,
+          0.0071,
+          -0.0075
+        ]
+      ]
+    },
+    {
+      "name": "sin.rel_dots",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        295.4382,
+        295.4382,
+        295.4382,
+        295.4382
+      ]
+    },
+    {
+      "name": "sin.far",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.1585,
+        0.9874,
+        0.6479,
+        0.7617
+      ]
+    },
+    {
+      "name": "error.long_input",
+      "type": "strings",
+      "value": [
+        "AssertionError: Cannot forward sequence of length 1025, block size is only 1024"
+      ]
+    },
+    {
+      "name": "error.wpe_index",
+      "type": "strings",
+      "value": [
+        "IndexError: index out of range in self"
+      ]
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}

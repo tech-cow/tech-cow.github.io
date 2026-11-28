@@ -2,32 +2,2323 @@
 title: "Positional Encoding"
 description: "attention 本身不知道顺序，位置信息怎么加进去 (GPT-2 用可学习的位置 embedding)。"
 lesson_id: positional-encoding
-status: planned
+status: draft
 author_reviewed_at:
 video_start: 3618
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释 Transformer 里 positional encoding 的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### Transformer 中的 Positional Encoding（位置编码）
+
+#### 1. 核心概念
+
+**Positional Encoding 是一种将 Token 的位置信息注入 Transformer 模型的机制，使模型能够理解序列中的先后顺序。**
+
+在 Transformer 中：
+
+- Embedding：告诉模型这个 Token 是什么。
+- Positional Encoding：告诉模型这个 Token 在哪里。
+- Self-Attention：让模型学习 Token 之间的关系。
+
+位置编码解决的是 Transformer 对序列顺序的感知问题。
+
+#### 2. 为什么需要位置编码？
+
+假设有两个句子：
+
+![ChatGPT 生成的示意图：「狗咬人」和「人咬狗」是同样三个 token，只是放在位置 0 到 2 上的顺序不同](/lessons/positional-encoding/l1-visual-1.png)
+
+两个句子包含完全相同的 Token，但是表达的含义完全不同。
+
+与 RNN 不同，Transformer 不依赖逐个处理 Token 来传递顺序信息，而是通过 Attention 并行计算 Token 之间的关系。
+
+原始的、没有位置编码和位置相关掩码的 Self-Attention 本身无法区分 Token 的先后顺序。改变输入顺序，只会相应地改变输出排列。
+
+因此，需要额外引入位置信息。
+
+#### 3. Positional Encoding 是如何工作的？
+
+原始 Transformer 的做法非常直接：**将位置向量与 Token Embedding 向量逐元素相加。**
+
+$$
+X=E+P
+$$
+
+其中：
+
+- $E$：Token Embedding 矩阵。
+- $P$：Positional Encoding 矩阵。
+- $X$：包含语义和位置信息的输入矩阵。
+
+![ChatGPT 生成的示意图：每个 token 的 embedding 加上对应位置的位置向量，相加后送进 Transformer Block](/lessons/positional-encoding/l1-visual-2.png)
+
+##### 数值示例
+
+假设 Embedding 的维度为 4，Token「狗」的 Embedding 为：
+
+$$
+E_{\text{狗}}=[0.2,\ 0.5,\ 0.3,\ 0.8]
+$$
+
+当它位于 Position 0 时：
+
+$$
+P_0=[0,\ 1,\ 0,\ 1]
+$$
+
+逐元素相加：
+
+$$
+X_0=[0.2,\ 1.5,\ 0.3,\ 1.8]
+$$
+
+当同一个 Token 位于 Position 2 时：
+
+$$
+P_2\approx[0.909,-0.416,0.020,1.000]
+$$
+
+逐元素相加：
+
+$$
+X_2\approx[1.109,0.084,0.320,1.800]
+$$
+
+虽然 Token 的原始 Embedding 相同，但因为位置不同，最终输入 Transformer 的向量也不同。
+
+#### 4. 位置向量是如何生成的？
+
+原始 Transformer 论文 *Attention Is All You Need* 使用的是 **Sinusoidal Positional Encoding（正弦位置编码）**。
+
+其数学公式为：
+
+$$
+PE_{(pos,2i)}=
+\sin\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)
+$$
+
+$$
+PE_{(pos,2i+1)}=
+\cos\left(\frac{pos}{10000^{2i/d_{\text{model}}}}\right)
+$$
+
+| 参数 | 含义 |
+|---|---|
+| $pos$ | Token 在序列中的位置 |
+| $i$ | 正弦与余弦维度对的索引 |
+| $d_{\text{model}}$ | 模型的 Embedding 维度 |
+| $2i$ | 偶数维度，使用 sin |
+| $2i+1$ | 奇数维度，使用 cos |
+| $10000$ | 控制不同维度的变化频率 |
+
+##### 可视化理解
+
+![ChatGPT 生成的交互图 (截图)：正弦位置编码的维度 0、2、4、6 随 token 位置变化的曲线 (d = 32)，以及位置 12 的前 8 个编码值](/lessons/positional-encoding/l1-visual-3.png)
+
+可以将不同维度的 sin 和 cos 函数理解为不同频率的时钟：
+
+- 高频函数：变化快，用于表达细粒度的位置差异。
+- 低频函数：变化慢，用于表达更大尺度的位置差异。
+
+多个不同频率的函数组合起来，形成具有区分度的位置向量。
+
+#### 5. 为什么使用 sin 和 cos？
+
+直接使用 0、1、2、3 作为位置编号，虽然可以表达顺序，但正弦位置编码具有更适合模型学习的数学性质。
+
+主要有以下优势：
+
+- **数值稳定：** 所有编码值都在 -1 到 1 之间。
+- **多尺度表达：** 不同频率可以同时表达短距离和长距离的位置变化。
+- **无需训练：** 位置向量通过数学公式直接生成，不需要额外的可训练参数。
+- **支持相对位置学习：** 通过三角函数的性质，固定的位置偏移可以表示为位置向量的线性变换。
+- **可生成更长序列的编码：** 不受固定位置查找表的限制，但不保证模型在超出训练长度后仍然表现良好。
+
+#### 6. 位置编码如何影响 Self-Attention？
+
+加入位置编码之后：
+
+$$
+X=E+P
+$$
+
+再通过线性变换生成 Q、K、V：
+
+$$
+Q=(E+P)W_Q
+$$
+
+$$
+K=(E+P)W_K
+$$
+
+$$
+V=(E+P)W_V
+$$
+
+最后计算 Attention：
+
+$$
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+$$
+
+这意味着 Attention Score 不再仅仅受 Token 语义信息影响，还受到位置信息影响。
+
+模型因此能够学习哪些 Token 位于前面、后面，以及它们之间的位置关系。
+
+#### 7. 矩阵维度变化
+
+假设：
+
+| 参数 | 数值 |
+|---|---:|
+| Batch Size | 2 |
+| Sequence Length | 6 |
+| Embedding Dimension | 512 |
+
+![ChatGPT 生成的示意图：E (2 × 6 × 512) 加 P (1 × 6 × 512)，通过广播得到 X (2 × 6 × 512)](/lessons/positional-encoding/l1-visual-4.png)
+
+$$
+(2,6,512)+(1,6,512)
+\rightarrow(2,6,512)
+$$
+
+位置编码不会增加 Embedding 的维度，也不会改变输入序列的长度。
+
+#### 8. 常见的位置编码方式
+
+原始 Transformer 使用正弦位置编码，后续模型发展出了不同的位置编码机制。
+
+| 方法 | 实现原理 | 代表模型 |
+|---|---|---|
+| Sinusoidal PE | 使用 sin、cos 生成固定位置向量 | 原始 Transformer |
+| Learned PE | 将位置向量作为可训练参数 | BERT、GPT-2 |
+| Relative PE | 在 Attention 中引入相对位置关系 | T5 |
+| RoPE | 根据位置旋转 Q 和 K 向量 | LLaMA、Qwen 系列 |
+| ALiBi | 在 Attention Score 中加入距离相关偏置 | BLOOM |
+
+其中，**RoPE（Rotary Position Embedding，旋转位置编码）** 是许多现代大语言模型采用的方案。
+
+它不再直接将位置向量与 Embedding 相加，而是通过旋转 Q 和 K 向量，使 Attention 的计算能够体现相对位置关系。
+
+#### 9. 在 Transformer 架构中的位置
+
+以原始的绝对位置编码方案为例：
+
+![ChatGPT 生成的示意图：位置编码在 Token Embedding 之后、Transformer Block 之前加入](/lessons/positional-encoding/l1-visual-5.png)
+
+#### 10. 总结
+
+| Transformer 组件 | 核心作用 |
+|---|---|
+| Embedding | 表达 Token 的语义 |
+| Positional Encoding | 表达 Token 的位置 |
+| Self-Attention | 建立 Token 之间的关系 |
+| Multi-Head Attention | 从多个角度学习关系 |
+| MLP | 非线性特征转换 |
+| Residual Connection | 保留原始信息，改善梯度传播 |
+| Layer Normalization | 稳定特征分布 |
+
+**从本质上理解，Positional Encoding 就是将序列的空间结构信息注入向量表示，使 Transformer 不仅能够理解有哪些 Token，还能够理解这些 Token 是如何排列的。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+代码是 [`examples/positional-encoding/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/positional-encoding/run.py)。它用 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`) 构建 nanoGPT 的 GPT (commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L124-L131)，原样引用，未修改)，然后做四件事：打印 `x = wte(idx) + wpe(pos)` 的真实形状 (对应 nanoGPT [model.py 第 170 到 179 行](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L170-L179))；把同一组 token 换个顺序送进第 0 层 attention，比较加不加 `wpe` 时输出是否只是重新排列；按论文公式算出正弦位置编码，和学到的 `wpe` 对照；验证 `wpe` 只有 1024 行，输入 1025 个 token 会报错。全部在 CPU 上运行，固定随机种子、确定性算法和单线程，可以自己重跑并比对：
+
+```bash
+uv run python examples/positional-encoding/run.py
+```
+
+<OutputBlock src="examples/positional-encoding/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：GPT-2 small 里 x = wte(idx) + wpe(pos) 的真实形状 (T = 6)，以及交换 dog 和 cat 后第 0 层 attention 输出的比较](/lessons/positional-encoding/wte-plus-wpe.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：v2.py 里的 position_embedding_table、pos_emb 和 x = tok_emb + pos_emb，每行带形状注释](/lessons/positional-encoding/frame-01h01m55s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=3715s) 1:01:55。*
+
+![视频截图：单个 head 的 self-attention 代码，下方笔记写着 attention 没有空间概念，所以要给 token 加位置编码](/lessons/positional-encoding/frame-01h12m55s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=4375s) 1:12:55。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 全文和它引用的 nanoGPT 代码 (model.py 第 124 到 131、170 到 179、306 到 316 行)、上面的真实运行输出、视频里讲位置编码和上下文长度的 7 段字幕 (0:14:50 到 1:24:40 之间，只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构、形状变化和输出数字，并和视频的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+我会沿着代码的执行顺序讲解，重点拆开位置向量的查表过程、attention 对照实验，以及它们与 KV Cache 和 Chunked Prefill 的关系。
+
+### Positional Encoding：从 GPT-2 的真实代码理解位置编码
+
+这一节最核心的代码其实只有三行：
+
+```python
+tok_emb = wte(idx)
+pos_emb = wpe(pos)
+x = tok_emb + pos_emb
+```
+
+它解决了 Transformer 的一个基础问题：
+
+**Token Embedding 告诉模型当前 token 是什么，Positional Embedding 告诉模型当前 token 在哪里，而 Attention 利用这两种信息进行 token 之间的信息交换。**
+
+GPT-2 使用的是 Learned Absolute Positional Embedding（可学习的绝对位置嵌入），不是原始 Transformer 论文中的正弦位置编码。
+
+下面按照你提供的 `run.py` 和真实运行输出展开。
+
+---
+
+### 1. 整段代码的结构
+
+`run.py` 并不是从零训练一个 Transformer，而是加载真实 GPT-2 small 的预训练权重，在已有模型上进行控制变量实验。
+
+![ChatGPT 生成的示意图：run.py 的整体流程，加载 nanoGPT 和 GPT-2 权重，取出 wte、wpe 和 Block 0，做四个实验并写出 output.txt / output.json](/lessons/positional-encoding/l2-visual-1.png)
+
+主要函数的职责如下：
+
+| 函数 | 作用 |
+|---|---|
+| `load_nanogpt()` | 导入原始 nanoGPT 实现 |
+| `build_gpt2_small()` | 创建模型并复制预训练权重 |
+| `use_explicit_attention()` | 关闭 Flash Attention 路径，使用显式注意力计算 |
+| `attend()` | 控制是否使用 causal mask |
+| `sinusoidal()` | 计算原始 Transformer 的正弦位置编码 |
+| `rnd()`、`shape()` 等 | 格式化实验输出 |
+| `main()` | 执行实验并保存结果 |
+
+#### 1.1 加载真实 GPT-2 small
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | 每层 Attention Head 数量 |
+| `n_embd` | 768 | 每个 token 的向量维度 |
+| `vocab_size` | 50257 | 词表大小 |
+| `block_size` | 1024 | 最大上下文长度 |
+| `head_size` | 64 | 每个 Attention Head 的维度 |
+
+随后将 Hugging Face 的 GPT-2 权重复制到 nanoGPT 模型中。
+
+部分权重需要转置，是因为 Hugging Face 的 GPT-2 `Conv1D` 与 PyTorch `nn.Linear` 使用不同的权重存储方向，并不是改变模型的数学运算。
+
+代码还固定了随机种子、CPU、线程数，并使用 `model.eval()` 和 `torch.no_grad()`，以控制实验条件、关闭训练时的 Dropout，并避免构建反向传播计算图。
+
+---
+
+### 2. GPT-2 的两张 Embedding 表
+
+nanoGPT `model.py` 第 127–128 行：
+
+```python
+wte = nn.Embedding(config.vocab_size, config.n_embd)
+wpe = nn.Embedding(config.block_size, config.n_embd)
+```
+
+对应真实输出：
+
+```text
+wte.weight.shape = [50257, 768]
+wpe.weight.shape = [1024, 768]
+```
+
+![ChatGPT 生成的示意图：wte (50257 × 768) 按 token ID 查表，wpe (1024 × 768) 按位置 ID 查表](/lessons/positional-encoding/l2-visual-2.png)
+
+*矩阵结构示意图，颜色不代表真实权重数值。*
+
+这两张表在实现上都是 `nn.Embedding`，本质上都是可训练的参数矩阵，只是索引含义不同。
+
+- `wte`：每个 token ID 对应一个 768 维向量。
+- `wpe`：每个位置编号对应一个 768 维向量。
+
+![ChatGPT 生成的示意图：两张表的参数量，wte 38,597,376 个，wpe 786,432 个](/lessons/positional-encoding/l2-visual-3.png)
+
+位置向量的 768 个数值并不是人工设计的，而是在 GPT-2 训练期间通过反向传播学习出来的。本节直接使用已经训练好的数值。
+
+---
+
+### 3. 位置信息是如何加到 token 上的
+
+#### 3.1 Tokenizer 产生 token ID
+
+实验使用的第一个句子：
+
+```text
+the dog chased the cat and
+```
+
+真实 Tokenizer 输出：
+
+| Position ID | Token | Token ID |
+|---:|---|---:|
+| 0 | `the` | 1169 |
+| 1 | ` dog` | 3290 |
+| 2 | ` chased` | 26172 |
+| 3 | ` the` | 262 |
+| 4 | ` cat` | 3797 |
+| 5 | ` and` | 290 |
+
+注意，第一个 `the` 和第二个 ` the` 的 token ID 不同，因为 GPT-2 Tokenizer 会区分前导空格。
+
+```python
+idx = torch.tensor([
+    [1169, 3290, 26172, 262, 3797, 290]
+])
+```
+
+张量形状：
+
+```text
+idx.shape = [1, 6]
+```
+
+本节使用三个维度符号：
+
+| 符号 | 含义 | 当前值 |
+|---|---|---:|
+| B | Batch Size | 1 |
+| T | Sequence Length | 6 |
+| C | Embedding Dimension | 768 |
+
+#### 3.2 生成位置编号
+
+```python
+pos = torch.arange(0, T, dtype=torch.long, device=device)
+```
+
+结果：
+
+```python
+tensor([0, 1, 2, 3, 4, 5])
+```
+
+```text
+pos.shape = [6]
+```
+
+这一步只是生成整数索引，并没有生成位置向量。
+
+#### 3.3 分别查询两张表
+
+```python
+tok_emb = wte(idx)
+pos_emb = wpe(pos)
+```
+
+![ChatGPT 生成的示意图：6 个 token ID 查 wte 得到 \[1, 6, 768\]，位置 0 到 5 查 wpe 得到 \[6, 768\]](/lessons/positional-encoding/l2-visual-4.png)
+
+#### 3.4 将两个向量相加
+
+```python
+x_embed = tok_emb + pos_emb
+```
+
+数学表达式：
+
+$$
+x_{b,t}=E[\text{idx}_{b,t}]+P[t]
+$$
+
+其中 $E$ 是 `wte`，$P$ 是 `wpe`。
+
+以 `" dog"` 为例：
+
+$$
+x_{0,1}=E[3290]+P[1]
+$$
+
+这两个向量都是 768 维，因此可以逐元素相加。
+
+![ChatGPT 生成的示意图：768 维 token 向量和 768 维位置向量逐元素相加，而不是拼接](/lessons/positional-encoding/l2-visual-5.png)
+
+因此，最终向量仍然是 768 维，而不是 1536 维。
+
+#### 3.5 Broadcasting 是怎么发生的
+
+真实输出：
+
+```text
+tok_emb.shape = [1, 6, 768]
+pos_emb.shape = [6, 768]
+x.shape       = [1, 6, 768]
+```
+
+PyTorch 会从右向左对齐维度：
+
+```text
+tok_emb:    [ B, T, C ]
+pos_emb:       [ T, C ]
+
+等价于：
+
+tok_emb:    [ B, T, C ]
+pos_emb:    [ 1, T, C ]
+                ↓
+result:     [ B, T, C ]
+```
+
+即使 Batch Size 增加到 4：
+
+```text
+[4, 6, 768] + [6, 768] → [4, 6, 768]
+```
+
+四条序列仍然共享同一张位置表，每条序列的位置 0 都加上 `wpe[0]`。
+
+这是合理的，因为绝对位置编号描述的是 token 在各自序列中的位置，与它属于哪个 batch 无关。
+
+#### 3.6 位置向量的数值有多大
+
+实验还计算了向量的 L2 Norm（欧几里得长度）：
+
+$$
+\|v\|_2=\sqrt{\sum_{i=0}^{767}v_i^2}
+$$
+
+![ChatGPT 生成的示意图：wpe\[0\] 到 wpe\[5\] 的向量长度 (9.8756 到 4.0607) 和 6 个 token 向量的平均长度 3.0309](/lessons/positional-encoding/l2-visual-6.png)
+
+这些数字说明位置向量并不是一个可以忽略不计的微小修正。在这组实际数据中，位置向量与 token 向量的量级相当，甚至更大。
+
+但不能仅凭 Norm 就判断位置信息比语义信息更重要，因为后面还有 LayerNorm 和学习得到的 Attention 投影矩阵。
+
+---
+
+### 4. Attention 实验：为什么没有位置编码就难以区分顺序
+
+这是整段代码最重要的实验。
+
+它要回答的不是位置向量能不能查出来，而是：**加入位置向量之后，Attention 的计算是否真的发生了变化？**
+
+#### 4.1 构造两个 token 相同但顺序不同的句子
+
+```python
+SENTENCE_A = "the dog chased the cat and"
+SENTENCE_B = "the cat chased the dog and"
+```
+
+![ChatGPT 生成的示意图：句子 B 只是把句子 A 里位置 1 的 dog 和位置 4 的 cat 互换](/lessons/positional-encoding/l2-visual-7.png)
+
+两个句子包含完全相同的 token，只是顺序不同，而语义已经改变：
+
+- A：狗追猫。
+- B：猫追狗。
+
+代码生成了一个排列映射：
+
+```python
+perm = [0, 4, 2, 3, 1, 5]
+```
+
+它满足：
+
+```python
+B[j] == A[perm[j]]
+```
+
+例如，B 中位置 4 的 `dog` 对应 A 中位置 1 的 `dog`。
+
+这个映射很关键：后面比较 Attention 输出时，必须让同一个 token 与自己比较，而不是直接比较同一个位置上的两个不同 token。
+
+#### 4.2 控制是否添加位置向量
+
+```python
+def block0_inputs(idx, with_wpe):
+    e = wte(idx)
+
+    if with_wpe:
+        e = e + wpe(pos)
+
+    return block0.ln_1(e)
+```
+
+这个函数提供两种 Attention 输入。
+
+不使用位置编码：
+
+$$
+x_t=E[\text{token}_t]
+$$
+
+使用位置编码：
+
+$$
+x_t=E[\text{token}_t]+P[t]
+$$
+
+两种情况都经过相同的 `ln_1`，即 GPT-2 第一个 Block 在 Attention 前使用的 LayerNorm。
+
+实验没有重新训练模型，也没有改变 Attention 权重，只改变输入中是否包含位置向量，以及是否使用 causal mask。
+
+---
+
+### 5. `attend()` 函数在做什么
+
+由于 Self-Attention 是下一节的主题，这里只需要理解与位置编码有关的计算过程。
+
+```python
+def attend(attn, x, causal):
+    B, T, C = x.size()
+
+    q, k, v = attn.c_attn(x).split(
+        attn.n_embd, dim=2
+    )
+
+    k = k.view(B, T, attn.n_head, C // attn.n_head).transpose(1, 2)
+    q = q.view(B, T, attn.n_head, C // attn.n_head).transpose(1, 2)
+    v = v.view(B, T, attn.n_head, C // attn.n_head).transpose(1, 2)
+
+    att = (q @ k.transpose(-2, -1)) * (
+        1.0 / math.sqrt(k.size(-1))
+    )
+
+    if causal:
+        att = att.masked_fill(
+            attn.bias[:, :, :T, :T] == 0,
+            float("-inf")
+        )
+
+    att = F.softmax(att, dim=-1)
+
+    y = (att @ v).transpose(1, 2).contiguous().view(B, T, C)
+
+    return attn.c_proj(y)
+```
+
+#### 5.1 计算 Query、Key、Value
+
+可以暂时这样理解：
+
+| 向量 | 作用 |
+|---|---|
+| Query（Q） | 当前 token 想寻找什么信息 |
+| Key（K） | 当前 token 提供什么匹配特征 |
+| Value（V） | 当前 token 实际传递什么信息 |
+
+三者都由输入向量 `x` 经过线性变换得到。
+
+因此，如果 `x` 已经包含位置信息，那么 Q、K、V 就能够利用位置信息。
+
+这正是位置编码必须在 Attention 之前加入的原因。
+
+#### 5.2 完整张量形状变化
+
+![ChatGPT 生成的示意图：第 0 层 attention 里从 x \[1, 6, 768\] 到输出 \[1, 6, 768\] 的每一步张量形状](/lessons/positional-encoding/l2-visual-8.png)
+
+输入是每个 token 的 768 维向量，输出也是每个 token 的 768 维向量，但输出已经聚合了其他可见 token 的信息。
+
+这段代码只执行 Block 0 的 Attention 子层，不是完整的 Transformer Block，也没有计算最终 logits。
+
+#### 5.3 `causal` 参数为什么重要
+
+```python
+if causal:
+    att = att.masked_fill(..., float("-inf"))
+```
+
+它决定每个 token 能看到哪些其他 token。
+
+![ChatGPT 生成的交互图 (截图)：不加 causal mask 时 6 × 6 的可见矩阵，当前选中最后一个 token and](/lessons/positional-encoding/l2-visual-9.png)
+
+无 mask 时，每个 token 都可以看到所有 token。
+
+有 causal mask 时，每个 token 只能看到自己和之前的 token，不能看到未来的 token。这才是 GPT-2 正常使用的方式。
+
+实验分别测试这两种情况，是为了将位置编码的作用与 mask 的作用区分开来。
+
+---
+
+### 6. 如何理解 Attention 实验的真实输出
+
+#### 6.1 实验 A：关闭 Causal Mask
+
+首先考虑完全没有顺序约束的 Attention。
+
+代码计算：
+
+```python
+full_diff = (
+    full_b - full_a[perm]
+).abs().max().item()
+```
+
+计算过程是：
+
+1. 将句子 A 的输出重新排列，使其与句子 B 的 token 一一对应。
+2. 两个输出矩阵逐元素相减。
+3. 取绝对值。
+4. 从全部 6 × 768 个数值中找到最大差值。
+
+真实结果：
+
+![ChatGPT 生成的示意图：不加 causal mask 时的最大绝对误差，不加 wpe 为 0.0000，加 wpe 为 2.2571](/lessons/positional-encoding/l2-visual-10.png)
+
+##### 为什么不使用 wpe 时输出相同？
+
+考虑最简单的情形：有三个 token，`dog` 需要从这三个 token 中聚合信息。
+
+不带位置编码时，`dog` 的 Query、Key、Value 都不会因为它移动到另一个位置而改变。
+
+假设计算出的加权求和为：
+
+$$
+y_{\text{dog}}
+=a v_{\text{dog}}+b v_{\text{chased}}+c v_{\text{cat}}
+$$
+
+交换 token 顺序之后：
+
+$$
+y_{\text{dog}}
+=c v_{\text{cat}}+b v_{\text{chased}}+a v_{\text{dog}}
+$$
+
+加法的顺序发生了改变，但求和结果不变。
+
+这里的 Attention 权重也会随着对应 token 一起重新排列。
+
+![ChatGPT 生成的示意图：没有位置编码时，dog 不管排在哪里，都从同样的 token 按同样的权重聚合信息](/lessons/positional-encoding/l2-visual-11.png)
+
+这种性质叫做 **Permutation Equivariance（置换等变性）**。
+
+如果将输入重新排列，输出也会按照相同方式重新排列，而每个 token 对应的输出本身不变。
+
+$$
+\operatorname{Attention}(PX)
+=P\operatorname{Attention}(X)
+$$
+
+这里 $P$ 代表排列操作。
+
+注意它不是 Permutation Invariance（置换不变性）。整个输出序列的顺序确实变了，只是对应 token 的向量没有变化。
+
+这个性质适用于本实验中没有位置编码、没有 causal mask 的 Attention。
+
+##### 为什么使用 wpe 后输出发生变化？
+
+以 `dog` 为例：
+
+句子 A：
+
+$$
+x_{\text{dog}}^A=E[3290]+P[1]
+$$
+
+句子 B：
+
+$$
+x_{\text{dog}}^B=E[3290]+P[4]
+$$
+
+虽然 token ID 相同，但是位置向量不同，因此送入 Attention 的输入已经发生改变。
+
+相应的 Query、Key、Value 也可能变化，Attention 的匹配关系和加权求和结果就会变化。
+
+这就是最大差值从 `0.0000` 变成 `2.2571` 的原因。
+
+#### 6.2 单独观察 dog 的输出向量
+
+代码提取了 `dog` 对应输出的前四个维度：
+
+```python
+dog_a = full_a[dog_a, :4]
+dog_b = full_b[dog_b, :4]
+```
+
+真实数据：
+
+| 条件 | Dim 0 | Dim 1 | Dim 2 | Dim 3 |
+|---|---:|---:|---:|---:|
+| 无 wpe，A | 5.4411 | 1.5988 | -0.5908 | 0.0717 |
+| 无 wpe，B | 5.4411 | 1.5988 | -0.5908 | 0.0717 |
+| 有 wpe，A | 0.6140 | -0.0881 | 0.2155 | 0.0432 |
+| 有 wpe，B | 1.4371 | -0.0541 | -0.2653 | 0.0136 |
+
+![ChatGPT 生成的交互图 (截图)：加 wpe 时，dog 在位置 1 和位置 4 的 attention 输出前 4 维不同](/lessons/positional-encoding/l2-visual-12.png)
+
+这些数值没有必要逐个解释其语义。不能说 `Dim 0` 代表主体，或者 `Dim 2` 代表宾语。它们是模型内部学习得到的特征。
+
+需要理解的是两个输出向量是否相同，而不是每个维度单独代表什么。
+
+#### 6.3 实验 B：开启 Causal Mask
+
+GPT-2 实际运行时是使用 causal mask 的，所以代码进一步验证了真实 Attention 情况。
+
+但为什么只比较最后一个 token `and`？
+
+![ChatGPT 生成的示意图：带 causal mask 时，两个句子的最后一个 token and 都能看到全部 6 个 token](/lessons/positional-encoding/l2-visual-13.png)
+
+对于较早位置的 token，由于 causal mask 的存在，它们可见的前缀可能不同。
+
+例如位置 2 的 `chased`：
+
+```text
+A 可以看到：the dog chased
+B 可以看到：the cat chased
+```
+
+即使没有位置编码，Attention 输入集合也已经不同，输出自然可能不同。
+
+但是最后位置的 `and` 可以看到所有六个 token，其自身位置和 token 内容也没有变化，适合单独隔离位置编码的影响。
+
+真实结果：
+
+| 条件 | 最后一个 token 输出的最大绝对差值 |
+|---|---:|
+| 无 wpe | 0.0000 |
+| 有 wpe | 0.3441 |
+
+因此，即使使用真实 GPT-2 的 causal mask，位置编码也确实会影响 Attention 的信息聚合结果。
+
+##### 一个重要的理解边界
+
+不能将这个实验扩大解释成“任何没有位置编码的 Transformer 都完全无法感知顺序”。
+
+因为 causal mask 本身就提供了顺序约束。在多层 causal Transformer 中，较早层产生的不同前缀表示也可能被后续层利用。
+
+本实验严格验证的是：**第一层 Attention 在没有位置编码时，最后一个 token 无法仅凭相同的 token 向量集合区分这两种排列。**
+
+#### 6.4 如何确认实验没有写错 Attention
+
+代码进行了一个验证：
+
+```python
+check_diff = (
+    attend(block0.attn, x_check, causal=True)
+    - block0.attn(x_check)
+).abs().max().item()
+
+assert check_diff < 1e-5
+```
+
+输出：
+
+```text
+Check: attend(causal=True) vs nanoGPT
+CausalSelfAttention.forward,
+max abs diff = 0.0000
+```
+
+这说明在当前测试输入下，自定义 `attend()` 的 causal 路径与 nanoGPT 原始 Attention 实现的结果在浮点容差内一致。
+
+因此实验不是基于一个随意编写的模拟 Attention，而是使用真实模型权重和经过对照验证的计算路径。
+
+---
+
+### 7. 正弦位置编码（Sinusoidal Positional Encoding）
+
+GPT-2 使用可学习的位置向量，但最初的 Transformer 论文《Attention Is All You Need》采用的是通过数学公式生成的位置向量。
+
+#### 7.1 数学公式
+
+$$
+PE(p,2i)=\sin\left(\frac{p}{10000^{2i/d_{\text{model}}}}\right)
+$$
+
+$$
+PE(p,2i+1)=\cos\left(\frac{p}{10000^{2i/d_{\text{model}}}}\right)
+$$
+
+其中：
+
+| 符号 | 含义 |
+|---|---|
+| $p$ | token 的位置编号 |
+| $i$ | sin/cos 维度对的编号 |
+| $d_{\text{model}}$ | 向量总维度，本实验为 768 |
+| $2i$ | 偶数维度，使用 sin |
+| $2i+1$ | 奇数维度，使用 cos |
+
+768 个维度被分成 384 对，每一对使用相同频率的 sin 和 cos 函数。
+
+#### 7.2 真实代码实现
+
+```python
+def sinusoidal(positions, d_model):
+    pos = torch.tensor(
+        positions, dtype=torch.float64
+    )[:, None]
+
+    two_i = torch.arange(
+        0, d_model, 2, dtype=torch.float64
+    )
+
+    angle = pos / torch.pow(
+        torch.tensor(10000.0, dtype=torch.float64),
+        two_i / d_model
+    )
+
+    pe = torch.zeros(
+        len(positions), d_model, dtype=torch.float64
+    )
+
+    pe[:, 0::2] = torch.sin(angle)
+    pe[:, 1::2] = torch.cos(angle)
+
+    return pe
+```
+
+逐步拆解：
+
+```python
+positions = [0, 1, 2, 3, 4, 5]
+d_model = 768
+```
+
+第一步，生成位置列向量：
+
+```python
+pos = torch.tensor(positions)[:, None]
+```
+
+```text
+[[0],
+ [1],
+ [2],
+ [3],
+ [4],
+ [5]]
+
+shape = [6, 1]
+```
+
+第二步，生成偶数维度编号：
+
+```python
+two_i = torch.arange(0, 768, 2)
+```
+
+```text
+[0, 2, 4, 6, ..., 766]
+
+shape = [384]
+```
+
+第三步，通过 Broadcasting 计算所有角度：
+
+```python
+angle = pos / 10000 ** (two_i / d_model)
+```
+
+```text
+[6, 1] / [384] → [6, 384]
+```
+
+第四步，将 sin 和 cos 的值交替放进 768 维向量：
+
+```python
+pe[:, 0::2] = torch.sin(angle)
+pe[:, 1::2] = torch.cos(angle)
+```
+
+![ChatGPT 生成的示意图：正弦位置编码 768 维里的 sin、cos 交替排列，每两维共用一个频率，共 384 个频率](/lessons/positional-encoding/l2-visual-14.png)
+
+最终输出：
+
+```text
+pe.shape = [6, 768]
+```
+
+与 GPT-2 的 `wpe(pos)` 形状完全一致，但生成方式不同。
+
+#### 7.3 为什么需要不同的频率
+
+观察真实输出：
+
+| 位置 | Dim 0 | Dim 1 | Dim 766 | Dim 767 |
+|---:|---:|---:|---:|---:|
+| 0 | 0.0000 | 1.0000 | 0.0000 | 1.0000 |
+| 1 | 0.8415 | 0.5403 | 0.0001 | 1.0000 |
+| 2 | 0.9093 | -0.4161 | 0.0002 | 1.0000 |
+| 3 | 0.1411 | -0.9900 | 0.0003 | 1.0000 |
+| 4 | -0.7568 | -0.6536 | 0.0004 | 1.0000 |
+| 5 | -0.9589 | 0.2837 | 0.0005 | 1.0000 |
+
+前面的维度变化非常快，后面的维度变化非常慢。
+
+真实输出中的周期：
+
+```text
+dim 0,   dim 1:       6.3
+dim 2,   dim 3:       6.4
+dim 766, dim 767: 61342.7
+```
+
+周期的计算公式为：
+
+$$
+\lambda_i=2\pi\cdot10000^{2i/768}
+$$
+
+可以将它们理解为不同转速的时钟指针。
+
+![ChatGPT 生成的交互图 (截图)：维度 0 和 1 的 sin、cos 曲线，周期约 6.3](/lessons/positional-encoding/l2-visual-15.png)
+
+高频维度能够在短距离内产生明显变化，低频维度能够在长距离范围内产生缓慢变化。多种频率组合起来，共同构成位置的表示。
+
+类似时钟中的秒针、分针和时针：单独观察秒针无法确定完整时间，但多个不同转速的指针可以提供更丰富的信息。
+
+#### 7.4 为什么正弦编码能够表达相对距离
+
+代码还进行了一个点积实验：
+
+```python
+SIN_OFFSET = 4
+SIN_START_POSITIONS = [0, 7, 100, 1000]
+```
+
+分别计算：
+
+$$
+PE(p)\cdot PE(p+4)
+$$
+
+真实输出：
+
+| 起始位置 | 结束位置 | 两向量点积 |
+|---:|---:|---:|
+| 0 | 4 | 295.4382 |
+| 7 | 11 | 295.4382 |
+| 100 | 104 | 295.4382 |
+| 1000 | 1004 | 295.4382 |
+
+为什么起始位置不同，点积却完全相同？
+
+因为三角函数具有以下性质：
+
+$$
+\sin A\sin B+\cos A\cos B
+=\cos(A-B)
+$$
+
+将这个性质应用到每一对 sin/cos 维度：
+
+$$
+PE(p)\cdot PE(p+k)
+=\sum_{i=0}^{383}
+\cos\left(\frac{k}{10000^{2i/768}}\right)
+$$
+
+可以看到，公式中的起始位置 $p$ 消失了，只剩下相对距离 $k$。
+
+因此，只要两个位置的距离相同，正弦位置向量之间的点积就相同。
+
+这说明正弦位置编码具有明确的相对距离数学结构。不过，这并不意味着加入 token embedding 并经过 Q、K 投影后的实际 Attention 分数也只取决于距离。
+
+#### 7.5 正弦编码与 GPT-2 的 wpe 对比
+
+真实输出中，位置 0 的部分维度：
+
+| 维度 | Sinusoidal PE | GPT-2 wpe |
+|---:|---:|---:|
+| 0 | 0.0000 | -0.0188 |
+| 1 | 1.0000 | -0.1974 |
+| 2 | 0.0000 | 0.0040 |
+| 3 | 1.0000 | 0.0113 |
+| 766 | 0.0000 | 0.0283 |
+| 767 | 1.0000 | 0.0545 |
+
+两种方法生成的位置向量完全不同。
+
+| 属性 | Sinusoidal PE | GPT-2 Learned PE |
+|---|---|---|
+| 向量来源 | 数学公式 | 模型训练 |
+| 实现方式 | sin、cos 计算 | `nn.Embedding` 查表 |
+| 可训练参数 | 无 | 有 |
+| 相对距离结构 | 具有明确数学性质 | 由训练学习，无此固定保证 |
+| 超出原有位置范围 | 数学上可以继续计算 | 查表越界 |
+| 使用者 | 原始 Transformer | GPT-2 |
+
+实验甚至计算了正弦编码在位置 1024 的数值：
+
+```text
+[-0.1585, 0.9874, 0.6479, 0.7617, ...]
+```
+
+正弦编码可以继续计算这个位置，而 GPT-2 的 wpe 不可以。
+
+不过，位置编码公式能够计算更远的位置，并不等于使用该公式的模型一定能够有效处理任意长的上下文。模型训练长度及其他架构限制仍然存在。
+
+---
+
+### 8. 为什么 GPT-2 最大上下文长度是 1024
+
+代码：
+
+```python
+wpe = nn.Embedding(
+    config.block_size,
+    config.n_embd
+)
+```
+
+其中：
+
+```python
+block_size = 1024
+```
+
+因此位置表中只有以下位置：
+
+![ChatGPT 生成的示意图：wpe 只有第 0 到 1023 行，查第 1024 行会越界](/lessons/positional-encoding/l2-visual-16.png)
+
+#### 8.1 第一种错误：序列太长
+
+```python
+long_idx = torch.zeros(
+    (1, block_size + 1),
+    dtype=torch.long
+)
+
+model(long_idx)
+```
+
+输入形状：
+
+```text
+[1, 1025]
+```
+
+真实输出：
+
+```text
+AssertionError: Cannot forward sequence of
+length 1025, block size is only 1024
+```
+
+原因是 nanoGPT 的 `forward()` 中存在：
+
+```python
+assert t <= self.config.block_size
+```
+
+模型在进入正常计算之前就会拒绝过长的输入。
+
+#### 8.2 第二种错误：直接查询不存在的位置
+
+```python
+wpe(torch.tensor([1024]))
+```
+
+真实输出：
+
+```text
+IndexError: index out of range in self
+```
+
+这次绕过了 `forward()` 的检查，直接查询位置表，依然失败。
+
+因为：
+
+```text
+wpe[0]       ✓
+wpe[1023]    ✓
+wpe[1024]    ✗
+```
+
+即使移除前面的 `assert`，也不会因此获得更长的上下文，因为位置表仍然不存在对应的行。
+
+#### 8.3 nanoGPT 如何处理持续增长的生成序列
+
+`generate()` 中的真实代码：
+
+```python
+idx_cond = (
+    idx
+    if idx.size(1) <= self.config.block_size
+    else idx[:, -self.config.block_size:]
+)
+
+logits, _ = self(idx_cond)
+```
+
+它的解决方法不是扩充位置表，而是保留最近的 1024 个 token。
+
+![ChatGPT 生成的交互图 (截图)：生成到 1028 个 token 时，只保留最后 1024 个，位置重新编号为 0 到 1023](/lessons/positional-encoding/l2-visual-17.png)
+
+需要区分两个概念：
+
+- 累计生成的序列长度可以超过 1024。
+- 每次 Forward 实际处理的上下文不能超过 1024。
+
+而且，每次裁剪后，这个 nanoGPT 实现都会重新执行 Forward，并从位置 0 开始编号。它并不是通过 KV Cache 保留无限长的历史信息。
+
+---
+
+### 9. 与 Karpathy 视频代码的对应关系
+
+#### 9.1 第一张截图：1:01:55
+
+你提供的第一张截图中，模型初始化部分是：
+
+```python
+self.token_embedding_table = nn.Embedding(
+    vocab_size, n_embd
+)
+
+self.position_embedding_table = nn.Embedding(
+    block_size, n_embd
+)
+
+self.lm_head = nn.Linear(n_embd, vocab_size)
+```
+
+Forward 部分：
+
+```python
+B, T = idx.shape
+
+tok_emb = self.token_embedding_table(idx)
+pos_emb = self.position_embedding_table(
+    torch.arange(T, device=device)
+)
+
+x = tok_emb + pos_emb
+
+logits = self.lm_head(x)
+```
+
+与真实 GPT-2 的对应关系：
+
+| 视频中的教学模型 | nanoGPT / GPT-2 |
+|---|---|
+| `token_embedding_table` | `transformer.wte` |
+| `position_embedding_table` | `transformer.wpe` |
+| `torch.arange(T)` | `pos = torch.arange(0, t)` |
+| `tok_emb + pos_emb` | `tok_emb + pos_emb` |
+| `lm_head` | `lm_head` |
+
+位置编码的核心实现完全相同。
+
+但此时视频中的模型还没有接入 Attention。
+
+![ChatGPT 生成的示意图：视频此时的 bigram 模型和完整 GPT-2 的结构对比](/lessons/positional-encoding/l2-visual-18.png)
+
+这也是为什么视频中提到，在当前简单 Bigram 模型阶段，加入位置信息还没有发挥出主要作用：不同 token 之间尚未建立信息交换机制。
+
+真实 GPT-2 则会将包含位置的向量送入 Transformer Blocks。
+
+#### 9.2 第二张截图：1:12:55
+
+视频中的单头 Self-Attention 代码：
+
+```python
+key = nn.Linear(C, head_size, bias=False)
+query = nn.Linear(C, head_size, bias=False)
+value = nn.Linear(C, head_size, bias=False)
+
+k = key(x)
+q = query(x)
+
+wei = q @ k.transpose(-2, -1)
+
+wei = wei.masked_fill(
+    tril == 0, float("-inf")
+)
+
+wei = F.softmax(wei, dim=-1)
+
+v = value(x)
+out = wei @ v
+```
+
+与本节真实 GPT-2 Attention 的核心计算一一对应。
+
+| 视频单头 Attention | GPT-2 多头 Attention |
+|---|---|
+| `query(x)` | `c_attn(x)` 中的 Q |
+| `key(x)` | `c_attn(x)` 中的 K |
+| `value(x)` | `c_attn(x)` 中的 V |
+| `q @ k.transpose(...)` | QKᵀ，并进行缩放 |
+| `masked_fill()` | Causal Mask |
+| `softmax()` | Attention 权重 |
+| `wei @ v` | 加权聚合 |
+
+截图中的教学示例使用 `B=4, T=8, C=32, head_size=16`，所以输出形状为 `[4, 8, 16]`。真实 GPT-2 则有 12 个 head，还需要合并各个 head 的输出并经过 `c_proj`。
+
+视频右边的有向图强调了一个非常重要的观点：**Attention 是一种通信机制（Communication Mechanism）。**
+
+![ChatGPT 生成的示意图：最后一个 token and 从其他 token 聚合信息，图里的空间布局不参与计算](/lessons/positional-encoding/l2-visual-19.png)
+
+Attention 知道如何比较向量，但没有自带一个表示距离或绝对位置的坐标系统。
+
+通过位置编码，我们将位置信息写入这些节点的向量中，使得 Q 和 K 不仅可以根据 token 内容进行匹配，还可以根据位置特征进行匹配。
+
+这正是视频中“Attention 没有空间概念”的代码层含义。
+
+---
+
+### 10. 与后续 LLM Inference 的关系
+
+这一节是理解 KV Cache 和 Chunked Prefill 的直接基础。
+
+以下是基于本节位置编码原理的推理扩展，并不是当前 `run.py` 已经实现的功能。
+
+#### 10.1 Prefill
+
+假设输入 prompt 包含 6 个 token：
+
+```python
+idx.shape = [1, 6]
+
+pos = torch.arange(0, 6)
+```
+
+Prefill 阶段一次性处理整个 prompt，每个 token 都获得对应的位置向量。
+
+#### 10.2 Decode 与 KV Cache
+
+Prefill 完成之后，已有六个位置的 K、V 可以被缓存。
+
+如果模型采样出一个新的 token，下一次增量 Forward 只需要处理这个新 token，但它的位置应该是 6，而不是 0。
+
+![ChatGPT 生成的交互图 (截图)：Decode 时 7 个 token 的 K、V 已缓存，新 token 的位置是 7](/lessons/positional-encoding/l2-visual-20.png)
+
+因此，支持 KV Cache 的位置编号逻辑通常需要类似这样的处理（假设未裁剪缓存，且位置连续）：
+
+```python
+pos = torch.arange(
+    past_len,
+    past_len + T,
+    device=device
+)
+
+tok_emb = wte(idx)
+pos_emb = wpe(pos)
+
+x = tok_emb + pos_emb
+```
+
+核心区别：
+
+```python
+# 普通完整 Forward
+pos = torch.arange(0, T)
+
+# 支持 KV Cache 的增量 Forward
+pos = torch.arange(past_len, past_len + T)
+```
+
+**新 token 的位置编号必须延续其在整个序列中的位置，而不是每次 Decode 都重新从 0 开始。**
+
+还需要注意：位置 1023 的输入可以产生预测下一个 token 的 logits，但是如果再将新采样的 token 作为绝对位置 1024 的输入送入 GPT-2，就会超过其原始位置表范围。
+
+#### 10.3 Chunked Prefill
+
+假设一个 Prompt 有 12 个 token，分成三个 Chunk，每个 Chunk 有 4 个 token。
+
+![ChatGPT 生成的示意图：Chunked Prefill 的正确位置编号 (每段接着上一段) 和错误编号 (每段从 0 开始)](/lessons/positional-encoding/l2-visual-21.png)
+
+正确实现：
+
+```python
+pos = torch.arange(
+    chunk_start,
+    chunk_start + chunk_length
+)
+```
+
+Chunked Prefill 改变的是计算任务的划分方式，不应该改变 token 在原始序列中的位置。
+
+除了保持位置编号，还必须正确保留前面 Chunk 的 K、V，以及处理跨 Chunk 的 causal mask，才能保持与完整 Prefill 一致的数学语义。
+
+---
+
+### 11. 本节需要建立的 Mental Model
+
+![ChatGPT 生成的示意图：token ID 查 wte、位置 ID 查 wpe，相加后进入 Q / K / V 和 self-attention](/lessons/positional-encoding/l2-visual-22.png)
+
+本节最值得记住的真实实验数据：
+
+| 实验 | 无 wpe | 有 wpe |
+|---|---:|---:|
+| 无 Mask，重排后 Attention 输出差值 | 0.0000 | 2.2571 |
+| 有 Mask，最后一个 token 输出差值 | 0.0000 | 0.3441 |
+
+以及三个关键形状：
+
+```text
+wte.weight:  [50257, 768]
+wpe.weight:  [1024, 768]
+
+x = wte(idx) + wpe(pos)
+x.shape:     [B, T, 768]
+```
+
+如果用一句话概括这一节：
+
+**Attention 负责 token 之间的信息交换，Positional Encoding 负责让这种信息交换能够利用 token 的位置，而正确管理位置编号是实现增量推理的重要前提。**
+
+以上数值均来自你提供的真实运行输出，未重新加载 GPT-2 权重执行实验；KV Cache 和 Chunked Prefill 部分是基于本节原理进行的实现层扩展。
+{/* chatgpt:end l2 */}
 
 ## L3 Frontier · 前沿研究与生产实现 [#l3]
 
-本节课还在制作中。
+- **原始论文**：Vaswani et al., 2017，*Attention Is All You Need*，§3.5 Positional Encoding (正弦位置编码公式)，以及 Table 3 第 (E) 行 (可学习位置 embedding 和正弦编码的对比)。[arXiv:1706.03762](https://arxiv.org/abs/1706.03762)
+- **旋转位置编码**：Su, Lu, Pan, Murtadha, Wen, Liu, 2021，*RoFormer: Enhanced Transformer with Rotary Position Embedding*，§3.1 Formulation (公式 11)、§3.2 Rotary position embedding (公式 12 到 16)、§3.4.2 旋转矩阵乘法的高效实现 (公式 34)。[arXiv:2104.09864](https://arxiv.org/abs/2104.09864)
+- **生产实现**：vLLM，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
+  - 模型里的调用点，q、k 投影之后、attention 之前调用 `rotary_emb(positions, q, k)`：[`models/llama.py` L224-L234](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L224-L234)
+  - 每个 attention 层通过 `get_rope` 取得 rotary 模块 (`is_neox_style=True`，最大位置取模型 config 的 `max_position_embeddings`；参数相同时 `get_rope` 返回缓存里的同一个实例)：[`models/llama.py` L236-L248](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L236-L248)
+  - `get_rope` 从 `rope_parameters` 读 `rope_theta` (默认 10000)，并由 `rope_dim` 或 `partial_rotary_factor` 得出要旋转的维数 `rotary_dim`：[`layers/rotary_embedding/__init__.py` L50-L59](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/rotary_embedding/__init__.py#L50-L59)；`rope_type` 为 `default` 且不是 mrope 或 FoPE 时，创建普通的 `RotaryEmbedding`：[L118-L126](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/rotary_embedding/__init__.py#L118-L126)
+  - 计算频率 `inv_freq`，并为位置 0 到 `max_position_embeddings - 1` 预先算好 cos/sin 表：[`layers/rotary_embedding/base.py` L81-L104](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/rotary_embedding/base.py#L81-L104)
+  - 按每个 token 的位置查 cos/sin 表，旋转每个 head 里 q 和 k 的前 `rotary_dim` 维，其余维原样保留：[`base.py` L164-L208](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/rotary_embedding/base.py#L164-L208)
+  - 旋转本身 (NeoX 风格前后两半配对，GPT-J 风格相邻两维配对)：[`layers/rotary_embedding/common.py` L133-L173](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/rotary_embedding/common.py#L133-L173)
+  - 每个请求里新 token 的位置 = 已经算过的 token 数 + 本步内的偏移：[`v1/worker/gpu/input_batch.py` L376-L390](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/input_batch.py#L376-L390)；每一步准备输入 (`prepare_inputs`) 时在这里调用，然后才执行 forward：[`v1/worker/gpu/model_runner.py` L1604-L1611](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/model_runner.py#L1604-L1611)
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：Attention Is All You Need §3.5 和 RoFormer §2.1、§3.1、§3.2、§3.3 第一段和 §3.4.2 的原文，以及上面这些 vLLM 源码摘录；要求它讲清楚生产引擎相对论文公式和 GPT-2 的可学习位置表做了哪些设计取舍，并标出论文小节、公式编号和源码行号。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l3 */}
+我会按论文的数学设计、vLLM 的执行路径，以及 KV Cache 和 Chunked Prefill 的位置管理三个层面展开，区分模型架构选择与推理引擎优化。
+
+### Positional Encoding · 第三层 Frontier
+##### 从原始论文到 vLLM 生产推理引擎
+
+这一节的核心，是理解位置编码如何从一个数学公式，演变为生产推理引擎中需要管理的计算、显存和请求状态。
+
+GPT-2、原始 Transformer 和采用 RoPE 的 Llama，解决的是同一个问题，但选择了不同的实现路径。vLLM 则在模型架构已经确定的前提下，进一步优化其执行方式。
+
+#### 1. 三种位置编码的整体对比
+
+![ChatGPT 生成的示意图：GPT-2 的 wpe 和原始 Transformer 的正弦编码都在输入处相加，RoPE 在每一层 attention 里旋转 Q 和 K](/lessons/positional-encoding/l3-visual-1.png)
+
+| 对比维度 | GPT-2 | 原始 Transformer | Llama / vLLM RoPE |
+|---|---|---|---|
+| 位置表示 | 可学习向量 | 固定正弦向量 | 旋转角度 |
+| 注入方式 | 加法 | 加法 | 旋转变换 |
+| 注入位置 | Block 之前 | Stack 之前 | 每层 Attention 内 |
+| 作用对象 | Token Embedding | Token Embedding | Q、K |
+| 额外可训练位置参数 | 有 | 无 | 无 |
+| 相对位置关系 | 通过训练学习 | 提供数学结构 | 直接体现在 QK 点积中 |
+| 扩展位置范围 | 受学习表限制 | 可以计算新位置 | 可以计算新位置 |
+
+需要首先区分：**RoPE 是模型架构层面的设计，预计算、查表、GPU Kernel 和位置编号管理才是推理引擎层面的工程设计。** vLLM 不能直接把一个训练好的 GPT-2 的位置编码替换成 RoPE，并期望模型行为保持不变。
+
+#### 2. 原始 Transformer：为什么选择正弦位置编码？
+
+##### 2.1 论文设计
+
+来源：《Attention Is All You Need》，§3.5 Positional Encoding。
+
+论文使用：
+
+$$
+PE_{(p,2i)}=\sin\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+$$
+PE_{(p,2i+1)}=\cos\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+然后将位置向量与 token embedding 相加：
+
+$$
+h_p^{(0)}=E(w_p)+PE(p)
+$$
+
+不同维度使用不同频率，构成从高频到低频的位置表示。
+
+![ChatGPT 生成的示意图：正弦位置编码里高频分量变化快，低频分量变化慢](/lessons/positional-encoding/l3-visual-2.png)
+
+论文选择这种函数的关键原因是：对于任意固定偏移 $k$，都可以用一个只依赖于 $k$ 的线性变换，将 $PE(p)$ 转换为 $PE(p+k)$。
+
+这为模型学习相对位置关系提供了数学结构。
+
+##### 2.2 为什么 GPT-2 仍然选择可学习位置表？
+
+原始 Transformer 论文实际上也对比过这两种方案。
+
+来源：§3.5、Table 3，base 与 (E) 行。
+
+![ChatGPT 生成的示意图：论文 Table 3 里正弦编码 BLEU 25.8、可学习位置编码 BLEU 25.7，perplexity 都是 4.92](/lessons/positional-encoding/l3-visual-3.png)
+
+在该实验中，两种方案的效果几乎一样。论文最终选择正弦位置编码，是因为它可能具有更好的序列长度外推能力，而不是因为它在实验中显著优于可学习位置编码。
+
+GPT-2 使用的方案相当于：
+
+```python
+self.wpe = nn.Embedding(1024, 768)
+
+pos = torch.arange(T)
+x = self.wte(idx) + self.wpe(pos)
+```
+
+这是一个实现简单、训练灵活的设计，但代价是位置范围受到学习表的限制。
+
+GPT-2 Small 的 `wpe` 有 786,432 个可训练参数。位置 1024 没有对应的已训练向量。
+
+不过，这组论文实验并不能直接证明 GPT-2 作者选择可学习位置表的具体动机；这里讨论的是两种设计本身的取舍。
+
+##### 2.3 加法位置编码的局限性
+
+即使正弦位置编码自身具有良好的相对位置性质，也不意味着最终的 Attention Score 天然只依赖相对位置。
+
+省略缩放系数，令：
+
+$$
+q_m=W_q(x_m+p_m)
+$$
+
+$$
+k_n=W_k(x_n+p_n)
+$$
+
+令 $A=W_q^\top W_k$，则点积展开为：
+
+$$
+\begin{aligned}
+q_m^\top k_n
+={}&x_m^\top A x_n\\
+&+x_m^\top A p_n\\
+&+p_m^\top A x_n\\
+&+p_m^\top A p_n
+\end{aligned}
+$$
+
+其中混合了内容、绝对位置，以及内容与位置之间的交互。
+
+模型需要通过训练，从这些混合项中学会相对位置关系。
+
+**RoPE 的设计目标，就是让相对位置直接进入 Attention Score 的数学结构。**
+
+#### 3. RoPE：为什么从加法变成旋转？
+
+##### 3.1 论文的设计目标
+
+来源：《RoFormer》，§3.1，Equation (11)。
+
+RoFormer 提出一个明确的数学目标：
+
+$$
+\langle f_q(x_m,m),f_k(x_n,n)\rangle
+=g(x_m,x_n,m-n)
+$$
+
+也就是说，希望 Q 和 K 的点积在位置这一维度上只依赖于相对距离 $m-n$，而不是两个绝对位置。
+
+例如，固定 Q、K 的内容向量：
+
+| Query 位置 | Key 位置 | 相对距离 |
+|---:|---:|---:|
+| 5 | 2 | 3 |
+| 105 | 102 | 3 |
+| 1005 | 1002 | 3 |
+
+这三组位置应当产生相同的相对位置作用。
+
+##### 3.2 RoPE 的二维旋转
+
+来源：《RoFormer》，§3.2.1，Equation (12)、(13)。
+
+论文先考虑二维向量，通过旋转矩阵注入位置信息：
+
+$$
+R_m=
+\begin{pmatrix}
+\cos(m\theta)&-\sin(m\theta)\\
+\sin(m\theta)&\cos(m\theta)
+\end{pmatrix}
+$$
+
+令投影之后、旋转之前的 Q 和 K 为：
+
+$$
+\bar q_m=W_qx_m,\qquad
+\bar k_n=W_kx_n
+$$
+
+应用 RoPE：
+
+$$
+q_m=R_m\bar q_m
+$$
+
+$$
+k_n=R_n\bar k_n
+$$
+
+RoPE 不向向量中加一个位置向量，而是根据 token 的位置，改变向量的方向。
+
+![ChatGPT 生成的交互图 (截图)：RoPE 的二维旋转，Q 在位置 3、K 在位置 1 时相对夹角 30°，共同偏移不改变点积](/lessons/positional-encoding/l3-visual-4.png)
+
+##### 3.3 为什么旋转可以直接表达相对位置？
+
+来源：《RoFormer》，§3.2.2，Equation (14)–(16)。
+
+旋转矩阵具有两个重要性质：
+
+$$
+R_m^\top=R_{-m}
+$$
+
+$$
+R_aR_b=R_{a+b}
+$$
+
+因此：
+
+$$
+\begin{aligned}
+q_m^\top k_n
+&=(R_m\bar q_m)^\top(R_n\bar k_n)\\
+&=\bar q_m^\top R_m^\top R_n\bar k_n\\
+&=\bar q_m^\top R_{n-m}\bar k_n
+\end{aligned}
+$$
+
+最终得到：
+
+$$
+\boxed{
+q_m^\top k_n
+=x_m^\top W_q^\top R_{n-m}W_kx_n
+}
+$$
+
+绝对位置 $m$ 和 $n$ 被合并成了相对位置 $n-m$。
+
+这正是 Equation (11) 希望实现的目标。
+
+这里采用的是从 Equation (16) 前半部分直接展开得到的表达式；你提供的论文摘录中，该公式最后一项存在下标和转置的记号遗漏。
+
+注意，这个数学性质成立的前提是固定参与旋转的内容向量，并不意味着整个 Transformer 的输出完全不受绝对位置、上下文内容或 causal mask 的影响。
+
+##### 3.4 如何从二维推广到一个 Attention Head？
+
+来源：《RoFormer》，§3.2.2，Equation (15)。
+
+假设一个 Head 有 128 个维度，完整 RoPE 可以把它分成 64 个二维平面，每个平面独立旋转。
+
+![ChatGPT 生成的示意图：论文中相邻两维配成一对，每一对按各自的频率旋转 mθ](/lessons/positional-encoding/l3-visual-5.png)
+
+每组二维平面的频率为：
+
+$$
+\theta_i=10000^{-2i/d}
+$$
+
+其中 $d$ 是旋转维度，采用从 0 开始的索引。
+
+可以发现，这与原始 Transformer 正弦位置编码使用的频率公式本质相同。
+
+区别在于：
+
+- Sinusoidal Encoding：使用 sin、cos 构造一个向量，然后进行加法。
+- RoPE：使用 sin、cos 构造旋转变换，然后作用于 Q、K。
+
+旋转矩阵还是正交矩阵，因此在精确数学运算下：
+
+$$
+\|R_mx\|_2=\|x\|_2
+$$
+
+它改变向量的方向，但不改变向量的长度。
+
+论文 §3.3 还提出多频率旋转具有 Long-term Decay（远距离衰减）性质，但这不意味着任意两个 token 的 Attention Score 都会随着距离增加而单调下降。
+
+---
+
+#### 4. vLLM 的六项生产级实现取舍
+
+以下分析基于你提供的 vLLM 固定 commit：
+
+`aee626948eb7ed4f6accc61b4dc73d7ca2ca583e`
+
+##### 4.1 取舍一：在 QKV Projection 之后应用 RoPE
+
+源码：`vllm/model_executor/models/llama.py`，L224–234。
+
+```python
+qkv, _ = self.qkv_proj(hidden_states)
+
+q, k, v = qkv.split(
+    [self.q_size, self.kv_size, self.kv_size],
+    dim=-1
+)
+
+q, k = self.rotary_emb(positions, q, k)
+
+attn_output = self.attn(q, k, v)
+output, _ = self.o_proj(attn_output)
+```
+
+实际执行路径：
+
+![ChatGPT 生成的示意图：RoPE 在 QKV projection 之后作用于 Q 和 K，V 不旋转](/lessons/positional-encoding/l3-visual-6.png)
+
+**为什么这样设计？**
+
+对应论文 Equation (14)：
+
+$$
+f_q(x_m,m)=R_mW_qx_m
+$$
+
+必须先进行 $W_q$ 投影，再进行旋转 $R_m$。
+
+顺序不能随意颠倒，因为一般情况下：
+
+$$
+R_mW_q\ne W_qR_m
+$$
+
+同时，RoPE 只需要改变 QK 点积，就可以让 Attention 权重感知相对位置。
+
+Value 负责提供被聚合的信息，不需要再直接进行 RoPE 旋转。
+
+因此：
+
+- Q：旋转。
+- K：旋转。
+- V：不进行 RoPE 旋转。
+
+这里的 V 仍然可能通过前面网络层的 hidden states 间接携带位置信息，并不是完全没有位置信息。
+
+##### 4.2 取舍二：不在每次 Forward 中计算 sin、cos，而是预计算查表
+
+论文描述的是一个数学函数：
+
+$$
+\cos(p\theta_i),\qquad \sin(p\theta_i)
+$$
+
+如果每生成一个 token，每一层 Attention 都重新计算这些三角函数，会产生重复计算。
+
+vLLM 选择预计算。
+
+源码：
+
+`vllm/model_executor/layers/rotary_embedding/base.py`，L81–104。
+
+```python
+def _compute_inv_freq(self, base):
+    inv_freq = 1.0 / (
+        base ** (
+            torch.arange(0, self.rotary_dim, 2)
+            / self.rotary_dim
+        )
+    )
+    return inv_freq
+
+def _compute_cos_sin_cache(self):
+    inv_freq = self._compute_inv_freq(self.base)
+    t = torch.arange(self.max_position_embeddings)
+
+    freqs = torch.einsum("i,j -> ij", t, inv_freq)
+    cos = freqs.cos()
+    sin = freqs.sin()
+
+    cache = torch.cat((cos, sin), dim=-1)
+    return cache
+```
+
+以上为省略 dtype 等细节的源码摘录。
+
+假设：
+
+```python
+max_position_embeddings = 8192
+rotary_dim = 128
+```
+
+Tensor Shape 变化为：
+
+![ChatGPT 生成的示意图：8192 个位置乘 64 个频率得到 freqs，拼成 \[8192, 128\] 的 cos_sin_cache](/lessons/positional-encoding/l3-visual-7.png)
+
+运行时只需要根据位置取出对应行。
+
+源码：`vllm/model_executor/layers/rotary_embedding/base.py`，L178–181。
+
+```python
+positions = positions.flatten()
+num_tokens = positions.shape[0]
+
+cos_sin = cos_sin_cache.index_select(0, positions)
+cos, sin = cos_sin.chunk(2, dim=-1)
+```
+
+例如当前 token 的 position 为 500：
+
+```python
+cos_sin = cos_sin_cache[500]
+```
+
+不需要重新计算 64 组 sin、cos。
+
+**这是典型的 Space-Time Trade-off（空间换时间）。**
+
+| 方案 | 优点 | 代价 |
+|---|---|---|
+| 每次计算公式 | 不需要完整位置表 | 重复计算三角函数 |
+| 预计算并查表 | 减少 Forward 中的计算 | 占用额外显存和查表带宽 |
+
+预计算还意味着初始化阶段需要额外工作。源码 L83–86 提到，在 GPU 上计算 cache 可以加快初始化，但与 Hugging Face 的 CPU 计算路径可能存在微小数值差异。
+
+这也是生产系统中初始化速度与数值一致性之间的取舍。
+
+##### 4.3 取舍三：不构造完整旋转矩阵，而是逐元素计算
+
+来源：《RoFormer》，§3.4.2，Equation (34)。
+
+论文已经指出，直接构造并乘以完整的旋转矩阵是不高效的。
+
+一个 128 维 Head 的完整旋转矩阵形状为：
+
+$$
+R\in\mathbb R^{128\times128}
+$$
+
+但是这个矩阵非常稀疏。每一对维度之间只需要完成：
+
+$$
+\begin{aligned}
+o_1&=x_1\cos\theta-x_2\sin\theta\\
+o_2&=x_2\cos\theta+x_1\sin\theta
+\end{aligned}
+$$
+
+![ChatGPT 生成的示意图：完整的分块对角旋转矩阵 O(d²) 对比逐对二维旋转 O(d)](/lessons/positional-encoding/l3-visual-8.png)
+
+vLLM 直接采用论文的高效实现。
+
+源码：`vllm/model_executor/layers/rotary_embedding/common.py`，L163–164。
+
+```python
+o1 = x1 * cos - x2 * sin
+o2 = x2 * cos + x1 * sin
+```
+
+这两行代码就是二维旋转公式。
+
+没有构造旋转矩阵，没有执行通用的矩阵乘法，而是使用可以并行执行的逐元素运算。
+
+进一步地，`base.py` L236–290 的 CUDA 路径会分派给相应的 Kernel Provider，进行原地（in-place）Q、K 旋转。
+
+这样做有助于减少中间 Tensor 的分配和显存读写开销。
+
+这里需要区分：`forward_static` 是 PyTorch 参考实现，并不意味着生产 GPU 路径会逐条执行相同的 PyTorch 操作。
+
+##### 4.4 取舍四：支持两种维度配对方式
+
+论文的 Equation (34) 使用相邻维度进行配对。
+
+但 vLLM 必须兼容不同模型训练时使用的维度排列方式。
+
+源码：
+
+`vllm/model_executor/layers/rotary_embedding/common.py`，L157–169。
+
+```python
+if is_neox_style:
+    x1, x2 = torch.chunk(x, 2, dim=-1)
+else:
+    x1 = x[..., ::2]
+    x2 = x[..., 1::2]
+
+o1 = x1 * cos - x2 * sin
+o2 = x2 * cos + x1 * sin
+
+if is_neox_style:
+    output = torch.cat((o1, o2), dim=-1)
+else:
+    output = torch.stack((o1, o2), dim=-1).flatten(-2)
+```
+
+假设旋转维度为 8：
+
+![ChatGPT 生成的示意图：GPT-J 风格相邻两维配对，NeoX 风格前一半和后一半配对](/lessons/positional-encoding/l3-visual-9.png)
+
+两种方式在数学上都可以实现 RoPE，通过一致的维度重排列可以相互对应。
+
+但是对于已经训练好的模型，不能只修改 `is_neox_style` 就进行切换，因为 Q、K 投影权重中的维度排列已经与训练时的旋转方式匹配。
+
+源码：`vllm/model_executor/models/llama.py`，L236–248。
+
+```python
+is_neox_style = True
+
+self.rotary_emb = get_rope(
+    self.head_dim,
+    max_position=self.max_position_embeddings,
+    rope_parameters=getattr(config, "rope_parameters", None),
+    is_neox_style=is_neox_style,
+)
+```
+
+**设计取舍：** 生产推理引擎优先保证 checkpoint 兼容性，而不是强制所有模型采用论文中的原始维度排列。
+
+##### 4.5 取舍五：允许 Partial Rotary，而不是旋转全部维度
+
+论文 §3.2.2 将整个偶数维空间划分为多个二维子空间。
+
+vLLM 则允许模型只旋转每个 Head 的一部分维度。
+
+源码：
+
+`vllm/model_executor/layers/rotary_embedding/__init__.py`，L50–59。
+
+```python
+if rotary_dim := rope_parameters.get("rope_dim", None):
+    pass
+else:
+    partial_rotary_factor = rope_parameters.get(
+        "partial_rotary_factor", 1.0
+    )
+
+    # 省略参数合法性检查
+    rotary_dim = int(head_size * partial_rotary_factor)
+```
+
+假设：
+
+```python
+head_size = 128
+partial_rotary_factor = 0.5
+rotary_dim = 64
+```
+
+![ChatGPT 生成的示意图：partial rotary，128 维的 head 只旋转前 64 维，其余维度原样保留](/lessons/positional-encoding/l3-visual-10.png)
+
+源码：
+
+`vllm/model_executor/layers/rotary_embedding/base.py`，L183–193。
+
+```python
+query = query.view(num_tokens, -1, head_size)
+
+query_rot = query[..., :rotary_dim]
+query_pass = query[..., rotary_dim:]
+
+query_rot = ApplyRotaryEmb.forward_static(
+    query_rot,
+    cos,
+    sin,
+    is_neox_style,
+)
+
+query = torch.cat(
+    (query_rot, query_pass), dim=-1
+).reshape(query_shape)
+```
+
+数学上，这相当于使用：
+
+$$
+R_{\text{partial}}=
+\begin{pmatrix}
+R_m&0\\
+0&I
+\end{pmatrix}
+$$
+
+其中 $I$ 为单位矩阵。
+
+这样可以保留一部分不直接受旋转影响的特征通道，同时减少需要旋转的维度和计算量。
+
+不过，Partial Rotary 本身仍然属于模型架构选择。vLLM 的工程设计是支持这种配置，而不是为了提升速度擅自减少一个已训练模型的旋转维度。
+
+##### 4.6 取舍六：将位置范围、频率和 Scaling 参数化
+
+原始论文给出的频率是：
+
+$$
+\theta_i=10000^{-2i/d}
+$$
+
+vLLM 将其中的参数抽象出来。
+
+源码：
+
+`vllm/model_executor/layers/rotary_embedding/__init__.py`，L50–59、L118–126。
+
+```python
+rope_parameters = rope_parameters or {}
+
+base = rope_parameters.get("rope_theta", 10000)
+scaling_type = rope_parameters.get("rope_type", "default")
+```
+
+默认情况下：
+
+```python
+rotary_emb = RotaryEmbedding(
+    head_size,
+    rotary_dim,
+    max_position,
+    base,
+    is_neox_style,
+    dtype,
+)
+```
+
+这里的 `rope_theta` 就是论文公式中的 10000，即用于生成整组旋转频率的底数：
+
+$$
+\theta_i=\text{base}^{-2i/d}
+$$
+
+vLLM 还支持 Linear Scaling、NTK、YaRN、Llama 3 Scaling 等变体。材料指出，这些变体改变频率或位置到旋转角度的映射方式，而不是 RoPE 在 Attention 中的应用位置。
+
+###### 为什么 RoPE 有位置表，却不像 GPT-2 一样受到学习表的限制？
+
+![ChatGPT 生成的示意图：GPT-2 的 wpe 是 1024 行的可学习参数，RoPE 的 cos/sin 表可以用公式生成新行](/lessons/positional-encoding/l3-visual-11.png)
+
+| 属性 | GPT-2 `wpe` | RoPE `cos_sin_cache` |
+|---|---|---|
+| 数据来源 | 训练学习 | 数学公式 |
+| 是否为模型权重 | 是 | 否 |
+| 是否需要梯度 | 训练时需要 | 不需要 |
+| 是否从 checkpoint 加载 | 是 | 否 |
+| 超出当前表范围 | 缺少已训练向量 | 可以重新生成更大的表 |
+
+材料中 `base.py` L59–64 将 RoPE Cache 注册为 non-persistent buffer，而不是可训练参数。
+
+但是必须区分三种长度限制：
+
+1. **数学限制**：RoPE 公式可以计算任意整数位置。
+2. **实现限制**：当前预计算的 Cache 只有有限行，越界位置无法直接查表。
+3. **模型能力限制**：即使能够计算更远位置，模型也不一定能有效理解超过训练长度的上下文。
+
+因此，RoPE 具有更灵活的长度扩展能力，但并不等于无限上下文。
+
+---
+
+#### 5. 最重要的推理引擎问题：positions 从哪里来？
+
+前面的内容解决了如何根据 position 进行旋转。
+
+接下来才是生产推理引擎与普通 nanoGPT 实现的重要区别：**引擎如何知道当前正在处理的 token 位于原始序列的什么位置？**
+
+##### 5.1 nanoGPT 中的位置编号
+
+普通完整 Forward 可以直接使用：
+
+```python
+B, T = idx.shape
+pos = torch.arange(0, T)
+```
+
+因为每次输入的都是从位置 0 开始的完整序列。
+
+但是在使用 KV Cache 的推理过程中，本次 Forward 输入的 token 不一定是完整序列。
+
+例如 Decode 时：
+
+```python
+idx.shape = [1, 1]
+```
+
+如果仍然使用：
+
+```python
+pos = torch.arange(0, 1)
+```
+
+那么每次新生成的 token 都会被错误地当作位置 0。
+
+##### 5.2 vLLM 的统一位置编号公式
+
+源码：
+
+`vllm/v1/worker/gpu/input_batch.py`，L376–390。
+
+```python
+req_state_idx = tl.load(idx_mapping_ptr + req_id)
+
+num_computed_tokens = tl.load(
+    num_computed_tokens_ptr + req_state_idx
+)
+
+start = tl.load(query_start_loc_ptr + req_id)
+end = tl.load(query_start_loc_ptr + req_id + 1)
+
+query_len = end - start
+seq_len = num_computed_tokens + query_len
+
+# 省略循环及 mask 细节
+pos = num_computed_tokens + block
+```
+
+其中最重要的是 L389：
+
+$$
+\boxed{
+\text{position}
+=
+\text{num\_computed\_tokens}
++
+\text{offset}
+}
+$$
+
+含义：
+
+| 变量 | 含义 |
+|---|---|
+| `num_computed_tokens` | 当前请求之前已经计算的 token 数量 |
+| `query_len` | 本次需要处理的 token 数量 |
+| `block` | 本次处理的 token 在当前 chunk 中的偏移 |
+| `pos` | token 在请求逻辑序列中的位置 |
+| `seq_len` | 包含本次 token 后的序列长度 |
+
+这套公式可以同时覆盖 Full Prefill、Chunked Prefill 和 Decode。
+
+##### 5.3 Full Prefill、Chunked Prefill 和 Decode
+
+![ChatGPT 生成的交互图 (截图)：已计算 4 个 token、本次处理 4 个时，positions 为 \[4, 5, 6, 7\]](/lessons/positional-encoding/l3-visual-12.png)
+
+假设 Prompt 长度为 12，并且每次 Prefill 处理 4 个 token。
+
+| Forward Step | 已计算数量 | 本次 Token 数 | Positions |
+|---|---:|---:|---|
+| Prefill Chunk 1 | 0 | 4 | 0, 1, 2, 3 |
+| Prefill Chunk 2 | 4 | 4 | 4, 5, 6, 7 |
+| Prefill Chunk 3 | 8 | 4 | 8, 9, 10, 11 |
+| Decode Step 1 | 12 | 1 | 12 |
+| Decode Step 2 | 13 | 1 | 13 |
+| Decode Step 3 | 14 | 1 | 14 |
+
+注意：最后一个 Prefill Chunk 的 logits 可以采样出第一个生成 token。表中的 Decode Step 1 指该生成 token 被送入下一次 Forward、计算其 K 和 V 的过程。
+
+vLLM 不需要为这些场景分别设计不同的位置公式，只需要正确维护每个请求的 `num_computed_tokens`。
+
+源码：
+
+`vllm/v1/worker/gpu/model_runner.py`，L1604–1611。
+
+```python
+prepare_pos_seq_lens(
+    idx_mapping,
+    query_start_loc,
+    self.req_states.num_computed_tokens.gpu,
+    self.input_buffers.positions,
+    self.input_buffers.seq_lens,
+)
+```
+
+位置编号在本轮模型 Forward 之前统一准备好，再传递给各层 Attention。
+
+这是从普通模型实现走向推理引擎的一个关键抽象：
+
+**模型负责使用位置，推理引擎负责管理位置。** 
+
+---
+
+#### 6. RoPE 与 KV Cache 的关系
+
+这是本节与后续 KV Cache 学习联系最紧密的地方。
+
+##### 6.1 KV Cache 保存旋转前还是旋转后的 K？
+
+回到 Llama Attention 的源码。
+
+`vllm/model_executor/models/llama.py`，L229–232。
+
+```python
+qkv, _ = self.qkv_proj(hidden_states)
+q, k, v = qkv.split(...)
+
+q, k = self.rotary_emb(positions, q, k)
+
+attn_output = self.attn(q, k, v)
+```
+
+在这条执行路径中，传递给 Attention 的 K 已经经过 RoPE。
+
+因此材料描述的标准缓存语义为：
+
+$$
+K_{\text{cache}}[n]=R_nW_kx_n
+$$
+
+$$
+V_{\text{cache}}[n]=W_vx_n
+$$
+
+也就是保存已经旋转的 K，以及未经直接 RoPE 旋转的 V。
+
+![ChatGPT 生成的示意图：KV Cache 里存的是已旋转的 K，新 query 直接和它们计算 attention score](/lessons/positional-encoding/l3-visual-13.png)
+
+当新 token 的位置为 $m$ 时，只需要计算：
+
+$$
+q_m=R_mW_qx_m
+$$
+
+然后直接与历史缓存中的 K 进行点积：
+
+$$
+\begin{aligned}
+q_m^\top K_{\text{cache}}[n]
+&=(R_mW_qx_m)^\top(R_nW_kx_n)\\
+&=x_m^\top W_q^\top R_{n-m}W_kx_n
+\end{aligned}
+$$
+
+论文 Equation (16) 的相对位置性质仍然成立。
+
+这意味着每次 Decode 不需要为了处理新的相对距离而重新计算所有历史 K 的 RoPE。
+
+需要说明的是，材料展示了 K 在进入 Attention 前被旋转的调用路径，也明确描述了旋转后 K 的缓存语义，但没有提供 Attention Backend 实际写入 KV Cache 的 Kernel 源码。因此这里解释的是缓存的逻辑语义，不是对物理写入流程的逐行审计。
+
+##### 6.2 如果 Chunked Prefill 的位置编号错误，会发生什么？
+
+假设第一个 Chunk 的位置正确，但第二个 Chunk 错误地从 0 开始：
+
+![ChatGPT 生成的示意图：Chunked Prefill 位置编号连续时相对距离正确，每段从 0 开始时相对距离出错](/lessons/positional-encoding/l3-visual-14.png)
+
+错误的位置编号会导致错误的旋转角度，进而改变跨 Chunk 的 Attention Score 和模型输出。
+
+因此 Chunked Prefill 必须满足一个正确性要求：
+
+在其他计算条件保持一致时，将 Prompt 分段执行和一次性执行，应当具有数学上等价的位置编码语义，实际浮点结果允许存在微小数值差异。
+
+##### 6.3 Position ID 不等于 KV Cache 的物理地址
+
+这是未来学习 PagedAttention 时需要建立的概念。
+
+| 概念 | 作用 |
+|---|---|
+| Position ID | token 在逻辑序列中的位置，用于 RoPE |
+| Batch Index | token 在当前计算批次中的位置 |
+| KV Cache Slot | K、V 在缓存中的存储位置 |
+| Physical Block | KV Cache 的物理存储块 |
+
+例如一个 token 的 Position ID 可以是 500，但它的 KV Cache 物理存储位置并不一定是 500。
+
+Continuous Batching 也可能把不同请求的 token 合并到同一次 Forward：
+
+```python
+Request A: positions = [100]
+Request B: positions = [20, 21, 22]
+
+# 合并后的 positions
+positions = [100, 20, 21, 22]
+```
+
+不能简单使用：
+
+```python
+positions = torch.arange(4)
+```
+
+这解释了为什么 `input_batch.py` 要根据 `req_state_idx` 读取每个请求各自的 `num_computed_tokens`。
+
+---
+
+#### 7. 生产推理中的实际 Tensor Shape
+
+将前面所有源码串联起来，假设一次 Forward 有以下配置。这里使用 GQA 作为示例，并非材料指定的具体模型。
+
+| 参数 | 数值 |
+|---|---:|
+| `num_tokens` | 3 |
+| `num_query_heads` | 32 |
+| `num_kv_heads` | 8 |
+| `head_size` | 128 |
+| `rotary_dim` | 128 |
+| `max_position_embeddings` | 8192 |
+
+执行过程为：
+
+![ChatGPT 生成的示意图：vLLM 里 3 个 token 从 positions 到 QKV projection、查 cos/sin 表、旋转再到 attention 的形状变化](/lessons/positional-encoding/l3-visual-15.png)
+
+对应源码：
+
+| 步骤 | 文件 | 行号 |
+|---|---|---|
+| Positions 生成 | `gpu/input_batch.py` | L376–390 |
+| Positions 准备 | `gpu/model_runner.py` | L1604–1611 |
+| QKV Projection | `models/llama.py` | L229–230 |
+| Cache Lookup | `rotary_embedding/base.py` | L178–181 |
+| Head Reshape | `rotary_embedding/base.py` | L183–186 |
+| Broadcasting | `rotary_embedding/common.py` | L154–155 |
+| Rotary 运算 | `rotary_embedding/common.py` | L157–169 |
+| 恢复 Shape | `rotary_embedding/base.py` | L193、207 |
+| Attention 调用 | `models/llama.py` | L231–232 |
+
+路径前缀分别为 `vllm/v1/worker/`、`vllm/model_executor/` 和 `vllm/model_executor/layers/`。
+
+---
+
+#### 8. 总结：论文与生产实现的设计取舍
+
+| 设计问题 | 论文或 GPT-2 | vLLM 中的 RoPE 实现 | 原因 |
+|---|---|---|---|
+| 如何注入位置 | 输入加法 | Q、K 旋转 | 直接表达相对位置 |
+| 如何计算角度 | 数学公式 | 预计算 Cache | 减少重复计算 |
+| 如何执行旋转 | 旋转矩阵及其稀疏形式 | 逐元素运算、专用 Kernel | 减少计算和中间数据 |
+| 如何配对维度 | 相邻维度 | GPT-J / NeoX Style | 兼容不同 checkpoint |
+| 旋转多少维度 | 完整偶数维空间 | Full / Partial Rotary | 兼容不同模型架构 |
+| 如何支持长上下文 | 固定频率或学习表 | 可配置频率与 Scaling | 支持不同上下文配置 |
+| 如何获取位置 | 输入序列索引 | 每个请求独立维护计算进度 | 支持批处理和分段计算 |
+| 如何与缓存结合 | 论文主要描述数学过程 | 缓存已旋转的 K | 避免历史 K 重复旋转 |
+
+#### 9. 本节需要建立的 Mental Model
+
+![ChatGPT 生成的示意图：RoPE 公式、cos/sin 表加旋转 kernel、位置管理三层对应关系](/lessons/positional-encoding/l3-visual-16.png)
+
+##### 原始资料与源码入口
+
+- [Attention Is All You Need](https://arxiv.org/abs/1706.03762)：§3.5、Table 3。
+- [RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864)：§3.1、§3.2、§3.3、§3.4.2。
+- [vLLM — Llama Attention](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/llama.py#L224-L248)
+- [vLLM — RotaryEmbedding](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/rotary_embedding/base.py#L81-L208)
+- [vLLM — ApplyRotaryEmb](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/layers/rotary_embedding/common.py#L133-L173)
+- [vLLM — Position Management](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/input_batch.py#L376-L390)
+
+以上源码分析依据你提供的固定 commit 摘录，没有额外验证远程仓库或执行 GPU Kernel；复杂度与性能收益属于根据算法结构作出的分析，并非实测性能数据。
+
+---
+
+**本节最重要的三个知识点：**
+
+- RoPE 通过旋转 Q、K，将相对位置直接编码到 Attention Score 中。
+- vLLM 通过预计算 sin/cos、查表和专用 Kernel，使 RoPE 适合高效推理。
+- KV Cache 保存已经编码位置的历史 K，因此每次 Forward 只需要为新 token 计算正确的位置编号和旋转。
+
+进入后续 KV Cache、PagedAttention 和 Chunked Prefill 的学习时，尤其需要记住：
+
+$$
+\boxed{
+\text{position}
+=
+\text{num\_computed\_tokens}
++
+\text{local\_offset}
+}
+$$
+
+这行代码连接了位置编码的数学原理和推理引擎的请求状态管理。
+{/* chatgpt:end l3 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "解释为什么 attention 本身不知道 token 的顺序。",
-    "GPT-2 的位置 embedding (wpe) 是什么 shape？它是怎样和 token embedding 结合的？",
+    "不看资料，解释为什么不带 causal mask 的 attention 本身不知道 token 的顺序：什么叫置换等变？run.py 里不加 causal mask、也不加 wpe 时 max |out_B - out_A[perm]| = 0.0000 说明了什么，加上 wpe 之后为什么变成 2.2571？",
+    "推导 GPT-2 small 输入 6 个 token 时 idx、tok_emb、pos_emb、x 的形状，说明 [1, 6, 768] 加 [6, 768] 是怎么广播的，以及 wpe 的形状为什么是 [1024, 768]。",
+    "比较 GPT-2 的可学习位置表和论文里的正弦位置编码：各自怎么得到？给 GPT-2 输入 1025 个 token 为什么会报错，而正弦编码为什么能直接算出第 1024 号位置的值？",
+    "带 causal mask 时，run.py 为什么只比较最后一个 token 的输出？不加 wpe 时，第 0 层 attention 里最后一个 token 的输出为什么在两句里完全相同，而前面位置的输出却可能不同？",
   ]}
-  transfer="直接把 2048 个 token 输入 GPT-2，会在哪一步出问题？为什么？"
+  transfer="推理引擎用 KV Cache 逐个生成 token：第 n 个新 token 的位置编号从哪里来？如果模型用 RoPE，缓存里存的 K 是旋转之前还是旋转之后的，这样做为什么让新 token 不必重算旧 token？用 Chunked Prefill 把 3000 个 token 的 prompt 分成三段、每段 1000 个，第二段第一个 token 的位置是多少？GPT-2 能直接处理这个 prompt 吗，为什么？"
 />
+
+**实验**：打开 `examples/positional-encoding/run.py`，把 `SENTENCE_A` 和 `SENTENCE_B` 换成另一对 "token 相同、顺序不同、最后一个 token 相同" 的句子 (例如 `"the man bit the dog and"` 和 `"the dog bit the man and"`)，`TRACKED_TOKEN` 必须是两句里都出现的 token (默认的 `" dog"` 正好可以)，然后运行 `uv run python examples/positional-encoding/run.py`。观察第 3 部分：不加 wpe 时差值是否仍然是 0.0000，加 wpe 时差值是多少 (第 3 部分末尾说明文字里的 'dog chased cat' 是写死的，不会跟着句子变)。再试着让两句的 token 仍然相同、但最后一个 token 不同 (例如把第二句改成 `"the dog and the man bit"`；注意 GPT-2 的 token 带前导空格，`"and"` 放到句首会变成另一个 token)，看脚本报出哪一条错误，并解释为什么带 causal mask 的比较需要最后一个 token 相同。run.py 会覆盖同目录的 output.txt 和 output.json：做完实验后把 run.py 里的句子改回原样，再运行 `git restore examples/positional-encoding/output.txt examples/positional-encoding/output.json`，恢复页面引用的输出。

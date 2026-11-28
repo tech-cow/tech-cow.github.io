@@ -1,0 +1,79 @@
+Positional encoding in GPT-2 small (nanoGPT GPT, learned wpe table)
+
+1. The two embedding tables
+  wte.weight.shape = [50257, 768]  (vocab_size, n_embd): one row per token id
+  wpe.weight.shape = [1024, 768]   (block_size, n_embd): one row per position
+  config.block_size = 1024, Hugging Face config n_positions = 1024
+
+2. x = wte(idx) + wpe(pos) for 'the dog chased the cat and', T = 6
+  pos 0  id  1169  'the'
+  pos 1  id  3290  ' dog'
+  pos 2  id 26172  ' chased'
+  pos 3  id   262  ' the'
+  pos 4  id  3797  ' cat'
+  pos 5  id   290  ' and'
+  idx                    [1, 6]       (B, T)
+  pos = arange(T)        [6]          (T)
+  tok_emb = wte(idx)     [1, 6, 768]  (B, T, C)
+  pos_emb = wpe(pos)     [6, 768]     (T, C)
+  x = tok_emb + pos_emb  [1, 6, 768]  (B, T, C), pos_emb broadcast over B
+  norm of wpe rows 0 to 5: 9.8756 5.1922 4.5853 4.3364 4.1811 4.0607
+  mean norm of the 6 wte rows above: 3.0309
+
+3. Same tokens, different order, through block 0 attention
+  A = ['the', ' dog', ' chased', ' the', ' cat', ' and']
+  B = ['the', ' cat', ' chased', ' the', ' dog', ' and']
+  B is A with positions 1 and 4 swapped: B[j] = A[perm[j]], perm = [0, 4, 2, 3, 1, 5]
+  'equal' means max abs difference < 1e-05 (float32 rounding only).
+
+  Without the causal mask (every token sees every token):
+    without wpe  max |out_B - out_A[perm]| = 0.0000  -> equal
+    with wpe     max |out_B - out_A[perm]| = 2.2571  -> different
+    Without wpe the output is the same set of vectors, only reordered: attention is
+    permutation equivariant. With wpe the outputs change, so the order is visible.
+
+  Output of ' dog' (first 4 of 768 dims), A position 1 vs B position 4:
+    without wpe  A:   5.4411   1.5988  -0.5908   0.0717
+                 B:   5.4411   1.5988  -0.5908   0.0717
+    with wpe     A:   0.6140  -0.0881   0.2155   0.0432
+                 B:   1.4371  -0.0541  -0.2653   0.0136
+
+  With the causal mask (GPT-2's real attention), last token ' and':
+    without wpe  max |out_B[-1] - out_A[-1]| = 0.0000  -> equal
+    with wpe     max |out_B[-1] - out_A[-1]| = 0.3441  -> different
+    The last token attends to all T tokens, so without wpe it only sees a set and cannot
+    tell 'dog chased cat' from 'cat chased dog'. Earlier tokens see different prefixes,
+    so the mask alone already breaks the symmetry for them; the last token isolates the effect.
+  Check: attend(causal=True) vs nanoGPT CausalSelfAttention.forward, max abs diff = 0.0000
+
+4. Sinusoidal encoding from the paper (Section 3.5), d_model = 768
+  PE(pos, 2i) = sin(pos / 10000^(2i/d_model)),  PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))
+              dim 0    dim 1    dim 2    dim 3  dim 766  dim 767
+  period        6.3      6.3      6.4      6.4  61342.7  61342.7
+  pos 0      0.0000   1.0000   0.0000   1.0000   0.0000   1.0000
+  pos 1      0.8415   0.5403   0.8284   0.5601   0.0001   1.0000
+  pos 2      0.9093  -0.4161   0.9280  -0.3726   0.0002   1.0000
+  pos 3      0.1411  -0.9900   0.2111  -0.9775   0.0003   1.0000
+  pos 4     -0.7568  -0.6536  -0.6915  -0.7223   0.0004   1.0000
+  pos 5     -0.9589   0.2837  -0.9857   0.1683   0.0005   1.0000
+  GPT-2 learned wpe at the same positions and dims (trained, no formula):
+  pos 0     -0.0188  -0.1974   0.0040   0.0113   0.0283   0.0545
+  pos 1      0.0240  -0.0538  -0.0949  -0.0129   0.0102  -0.0002
+  pos 2      0.0042  -0.0848   0.0545  -0.0047   0.0193  -0.0214
+  pos 3     -0.0003  -0.0738   0.1055   0.0007   0.0177  -0.0071
+  pos 4      0.0076  -0.0251   0.1270  -0.0063   0.0099  -0.0070
+  pos 5      0.0096  -0.0339   0.1312  -0.0039   0.0071  -0.0075
+  Sinusoidal PE(p) . PE(p + 4) depends only on the offset 4, not on p:
+    p = 0     295.4382
+    p = 7     295.4382
+    p = 100   295.4382
+    p = 1000  295.4382
+  Sinusoidal PE has a value for any position, e.g. pos 1024, dims 0 to 3: -0.1585 0.9874 0.6479 0.7617
+
+5. 1024 is the maximum context length of GPT-2
+  wpe has 1024 rows: positions 0 to 1023.
+  model(idx) with T = 1025: AssertionError: Cannot forward sequence of length 1025, block size is only 1024
+  wpe(tensor([1024])): IndexError: index out of range in self
+  nanoGPT's generate crops the context to the last block_size tokens (model.py line 314).
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e

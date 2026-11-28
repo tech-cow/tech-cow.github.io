@@ -1,0 +1,66 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 的 wpe 和原始 Transformer 的正弦编码都在输入处相加，RoPE 在每一层 attention 里旋转 Q 和 K"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：正弦位置编码里高频分量变化快，低频分量变化慢"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：论文 Table 3 里正弦编码 BLEU 25.8、可学习位置编码 BLEU 25.7，perplexity 都是 4.92"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：RoPE 的二维旋转，Q 在位置 3、K 在位置 1 时相对夹角 30°，共同偏移不改变点积"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：论文中相邻两维配成一对，每一对按各自的频率旋转 mθ"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：RoPE 在 QKV projection 之后作用于 Q 和 K，V 不旋转"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：8192 个位置乘 64 个频率得到 freqs，拼成 [8192, 128] 的 cos_sin_cache"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：完整的分块对角旋转矩阵 O(d²) 对比逐对二维旋转 O(d)"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：GPT-J 风格相邻两维配对，NeoX 风格前一半和后一半配对"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：partial rotary，128 维的 head 只旋转前 64 维，其余维度原样保留"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 的 wpe 是 1024 行的可学习参数，RoPE 的 cos/sin 表可以用公式生成新行"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：已计算 4 个 token、本次处理 4 个时，positions 为 [4, 5, 6, 7]"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：KV Cache 里存的是已旋转的 K，新 query 直接和它们计算 attention score"
+  },
+  "14": {
+    "file": "l3-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：Chunked Prefill 位置编号连续时相对距离正确，每段从 0 开始时相对距离出错"
+  },
+  "15": {
+    "file": "l3-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：vLLM 里 3 个 token 从 positions 到 QKV projection、查 cos/sin 表、旋转再到 attention 的形状变化"
+  },
+  "16": {
+    "file": "l3-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：RoPE 公式、cos/sin 表加旋转 kernel、位置管理三层对应关系"
+  }
+}
