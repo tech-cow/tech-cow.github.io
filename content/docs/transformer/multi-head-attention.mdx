@@ -244,7 +244,7 @@ uv run python examples/multi-head-attention/run.py
 
 *截图来自 Andrej Karpathy，[《Let's build GPT: from scratch, in code, spelled out.》](https://www.youtube.com/watch?v=kCc8FmEb1nY&t=6445s) 1:47:25。画面里是 nanoGPT model.py 较早的版本，行号和上面固定的 commit 不同，view 和 transpose 这几行相同。*
 
-> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 和它检查的 nanoGPT 代码、上面的真实运行输出、视频 1:21:59 到 1:24:25 以及 1:27:11、1:30:51、1:39:57、1:46:21 起的几小段字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构，并和视频里先写 Head 列表再拼接、后来在 nanoGPT 里改成 view 和 transpose 批量计算的讲法对应起来。下面除格式转换外没有任何改动。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：当时版本的 run.py (之后只改了输入长度检查、非 ASCII 句子的处理、两处断言和 output.json 的记录格式，output.txt 逐字节不变) 和它检查的 nanoGPT 代码、上面的真实运行输出、视频 1:21:59 到 1:24:25 以及 1:27:11、1:30:51、1:39:57、1:46:21 起的几小段字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构，并和视频里先写 Head 列表再拼接、后来在 nanoGPT 里改成 view 和 transpose 批量计算的讲法对应起来。下面除格式转换外没有任何改动。
 
 {/* chatgpt:begin l2 */}
 ### Multi-head Attention：从独立 Head 到批量矩阵运算
