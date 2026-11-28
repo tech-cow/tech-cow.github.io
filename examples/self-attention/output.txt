@@ -1,0 +1,64 @@
+Self-attention in GPT-2 small, layer 0 (nanoGPT CausalSelfAttention, explicit path)
+
+Sentence: 'The cat sat on the mat because it was tired'
+Tokens (GPT-2 tokenizer), T = 10:
+   0  id   464  'The'
+   1  id  3797  ' cat'
+   2  id  3332  ' sat'
+   3  id   319  ' on'
+   4  id   262  ' the'
+   5  id  2603  ' mat'
+   6  id   780  ' because'
+   7  id   340  ' it'
+   8  id   373  ' was'
+   9  id 10032  ' tired'
+
+Shapes (B = batch, nh = n_head, T = tokens, hs = head_size):
+  x = ln_1(wte(idx) + wpe(pos))       x.shape    = [1, 10, 768]     (B, T, C)
+  c_attn(x)                           qkv.shape  = [1, 10, 2304]    (B, T, 3C)
+  q after view + transpose            q.shape    = [1, 12, 10, 64]  (B, nh, T, hs)
+  k after view + transpose            k.shape    = [1, 12, 10, 64]  (B, nh, T, hs)
+  v after view + transpose            v.shape    = [1, 12, 10, 64]  (B, nh, T, hs)
+  softmax(mask(q @ k^T / sqrt(hs)))   att.shape  = [1, 12, 10, 10]  (B, nh, T, T)
+  att @ v, heads separate             y.shape    = [1, 12, 10, 64]  (B, nh, T, hs)
+  y after merging heads               y.shape    = [1, 10, 768]     (B, T, C)
+  c_proj(y)                           out.shape  = [1, 10, 768]     (B, T, C)
+
+Attention matrix, layer 0, head 0 (rows = query token, columns = key token):
+                   0      1      2      3      4      5      6      7      8      9
+ 0 'The'      1.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000
+ 1 ' cat'     0.7043 0.2957 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000
+ 2 ' sat'     0.6043 0.1052 0.2905 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000
+ 3 ' on'      0.4500 0.1842 0.3262 0.0396 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000
+ 4 ' the'     0.4606 0.1779 0.2832 0.0345 0.0438 0.0000 0.0000 0.0000 0.0000 0.0000
+ 5 ' mat'     0.3217 0.0971 0.0437 0.1039 0.1303 0.3032 0.0000 0.0000 0.0000 0.0000
+ 6 ' because' 0.2725 0.1048 0.1451 0.0386 0.0866 0.1491 0.2034 0.0000 0.0000 0.0000
+ 7 ' it'      0.2481 0.1458 0.1549 0.0264 0.0310 0.2833 0.0656 0.0449 0.0000 0.0000
+ 8 ' was'     0.1987 0.0407 0.2672 0.0159 0.0180 0.0578 0.0684 0.0537 0.2796 0.0000
+ 9 ' tired'   0.2199 0.0784 0.1669 0.0575 0.0733 0.0475 0.0738 0.0603 0.0645 0.1578
+Zeros above the diagonal are the causal mask: a token cannot look at later tokens.
+Each row sums to 1 (softmax); largest deviation from 1 before rounding: 1.2e-07.
+Largest value above the diagonal: 0.0.
+
+Check: step-by-step recomputation vs the module's own forward
+  max abs difference, output after c_proj: 0.000e+00
+  max abs difference, attention matrix:    0.000e+00
+
+Head found by search (not chosen in advance):
+  Searched all 12 layers x 12 heads for the largest weight
+  from query ' it' (position 7) to key ' cat' (position 1).
+  layer 4, head 3: weight on ' cat' = 0.8369
+  Full attention row of ' it' in that head:
+     0 'The'          0.0558
+     1 ' cat'         0.8369
+     2 ' sat'         0.0213
+     3 ' on'          0.0134
+     4 ' the'         0.0063
+     5 ' mat'         0.0359
+     6 ' because'     0.0127
+     7 ' it'          0.0177
+     8 ' was'         0.0000
+     9 ' tired'       0.0000
+  One head out of 144 picked by this criterion; it is a probe, not proof of coreference.
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e

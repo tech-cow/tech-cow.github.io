@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1530" width="920" height="1530" role="img" aria-label="Tensor shapes through one GPT-2 small self-attention block for T = 10 tokens: x [1, 10, 768], c_attn to [1, 10, 2304], split into q, k, v each [1, 12, 10, 64], q times k transposed over square root of 64 gives att [1, 12, 10, 10], causal mask and softmax, att times v gives y [1, 12, 10, 64], merge heads to [1, 10, 768], c_proj to [1, 10, 768].">
+  <rect id="ls-bg" x="0" y="0" width="920" height="1530" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e8590c"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none" text-anchor="middle">
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="260" y="20" width="400" height="90" rx="12"/>
+      <rect x="260" y="190" width="400" height="90" rx="12"/>
+      <rect x="20" y="400" width="280" height="90" rx="12"/>
+      <rect x="320" y="400" width="280" height="90" rx="12"/>
+      <rect x="620" y="400" width="280" height="90" rx="12"/>
+      <rect x="20" y="970" width="580" height="90" rx="12"/>
+      <rect x="20" y="1140" width="580" height="90" rx="12"/>
+      <rect x="20" y="1310" width="580" height="90" rx="12"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="3" fill="#e8590c" fill-opacity="0.12">
+      <rect x="20" y="600" width="580" height="90" rx="12"/>
+      <rect x="20" y="770" width="580" height="90" rx="12"/>
+    </g>
+
+    <g font-size="28" font-weight="700">
+      <text x="460" y="56">x = ln_1(wte + wpe)</text>
+      <text x="460" y="226">c_attn(x)</text>
+      <text x="160" y="436">q</text>
+      <text x="460" y="436">k</text>
+      <text x="760" y="436">v</text>
+      <text x="310" y="636">att scores</text>
+      <text x="310" y="806">att (each row sums to 1)</text>
+      <text x="310" y="1006">y, one output per head</text>
+      <text x="310" y="1176">y, heads merged</text>
+      <text x="310" y="1346">out</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28">
+      <text x="460" y="94">[1, 10, 768]</text>
+      <text x="460" y="264">[1, 10, 2304]</text>
+      <text x="160" y="473" font-size="25">[1, 12, 10, 64]</text>
+      <text x="460" y="473" font-size="25">[1, 12, 10, 64]</text>
+      <text x="760" y="473" font-size="25">[1, 12, 10, 64]</text>
+      <text x="310" y="674">[1, 12, 10, 10]</text>
+      <text x="310" y="844">[1, 12, 10, 10]</text>
+      <text x="310" y="1044">[1, 12, 10, 64]</text>
+      <text x="310" y="1214">[1, 10, 768]</text>
+      <text x="310" y="1384">[1, 10, 768]</text>
+    </g>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M460 110V186" marker-end="url(#arrow)"/>
+      <path d="M460 280V340M160 340H760"/>
+      <path d="M160 340V396" marker-end="url(#arrow)"/>
+      <path d="M460 340V396" marker-end="url(#arrow)"/>
+      <path d="M760 340V396" marker-end="url(#arrow)"/>
+      <path d="M160 490V530H460V490M310 530V596" marker-end="url(#arrow)"/>
+      <path d="M310 860V900M760 490V900H310M310 900V966" marker-end="url(#arrow)"/>
+      <path d="M310 1060V1136" marker-end="url(#arrow)"/>
+      <path d="M310 1230V1306" marker-end="url(#arrow)"/>
+    </g>
+    <path d="M310 690V766" stroke="#e8590c" stroke-width="3" fill="none" marker-end="url(#arrow-accent)"/>
+
+    <g font-size="26" text-anchor="start">
+      <text x="478" y="157">c_attn: Linear 768 to 2304</text>
+      <text x="478" y="320">split, view, transpose</text>
+      <text x="328" y="572">q @ k<tspan font-size="18" dy="-11">T</tspan><tspan dy="11" dx="8">/ &#8730;64</tspan></text>
+      <text x="328" y="742" fill="#e8590c">causal mask, softmax</text>
+      <text x="328" y="942">att @ v</text>
+      <text x="328" y="1107">merge heads</text>
+      <text x="328" y="1277">c_proj: Linear 768 to 768</text>
+    </g>
+
+    <g transform="translate(232 704)">
+      <rect width="58" height="58" fill="none" stroke="#e8590c" stroke-width="2"/>
+      <path d="M0 0L58 58H0z" fill="#e8590c" fill-opacity="0.55"/>
+    </g>
+
+    <g font-size="24" text-anchor="start">
+      <text x="640" y="1000">B = 1 sentence</text>
+      <text x="640" y="1036">T = 10 tokens</text>
+      <text x="640" y="1072">12 heads x 64 = 768</text>
+    </g>
+
+    <text x="460" y="1470" font-size="26">L2: real shapes from run.py (GPT-2 small, layer 0)</text>
+    <text x="460" y="1508" font-size="22" fill-opacity="0.7">"The cat sat on the mat because it was tired"</text>
+  </g>
+</svg>

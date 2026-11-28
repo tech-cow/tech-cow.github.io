@@ -1,0 +1,22 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：「他」按注意力权重从句子里的其他词取信息"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：同一个输入 X 经过 W_Q、W_K、W_V 生成 Q、K、V"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：QKᵀ 与 A 乘 V 的矩阵形状"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：因果注意力矩阵，当前选中「他」"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：多头注意力，各个 head 的结果拼接后经过 Wᴼ 线性映射"
+  }
+}

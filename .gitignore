@@ -14,6 +14,8 @@ next-env.d.ts
 # local caches for lesson materials (transcripts are input only, not published)
 .cache/
 .DS_Store
+# agent worktrees in the main checkout
+.claude/
 # python env for running lesson code
 .venv/
 __pycache__/

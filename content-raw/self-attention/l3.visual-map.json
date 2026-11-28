@@ -1,0 +1,54 @@
+{
+  "1": {
+    "file": "l3-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：nanoGPT 与 vLLM 两种实现的核心执行流程对比"
+  },
+  "2": {
+    "file": "l3-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：MHA、GQA、MQA 中 query head 与 KV head 的对应关系"
+  },
+  "3": {
+    "file": "l3-visual-3.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：scaling 对 softmax 分布的影响"
+  },
+  "4": {
+    "file": "l3-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：自回归生成中有无 KV Cache 的计算对比"
+  },
+  "5": {
+    "file": "l3-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：显式 attention score 矩阵的显存占用随序列长度平方增长"
+  },
+  "6": {
+    "file": "l3-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：FlashAttention 在 GPU 片上分块计算，不把完整 score 矩阵写回 HBM"
+  },
+  "7": {
+    "file": "l3-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：vLLM 把多个请求本轮的 token 打包成一个 packed query tensor"
+  },
+  "8": {
+    "file": "l3-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：prefill、decode 与 chunked prefill 中的因果注意力矩阵"
+  },
+  "9": {
+    "file": "l3-visual-9.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：paged KV Cache 中逻辑块到物理块的地址映射"
+  },
+  "10": {
+    "file": "l3-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：unified_kv_cache_update 与 unified_attention_with_output 通过 dummy 依赖保证执行顺序"
+  },
+  "11": {
+    "file": "l3-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：vLLM attention 的源码调用链"
+  },
+  "12": {
+    "file": "l3-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：self-attention 与 KV Cache、FlashAttention、Tensor Parallelism 的关系"
+  },
+  "13": {
+    "file": "l3-visual-13.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Frontier 层自测小测验"
+  }
+}
