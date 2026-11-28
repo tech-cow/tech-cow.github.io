@@ -135,7 +135,10 @@ ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 VISUAL_OPEN_RE = re.compile(r"^<([A-Za-z][A-Za-z0-9-]*)(?=[\s>/]|$)")
 NON_VISUAL_TAGS = {"caption", "text", "filecite", "img"}  # <img> keeps the --image-map handling
 # One attribute-ish chunk: anything but < > { } quotes, or a {..} expression, or a quoted string.
-_ATTR = r"(?:[^<>{}\"']|\{[^{}]*\}|\"[^\"]*\"|'[^']*')"
+# One attribute-text unit: a plain char, a {...} expression (which may hold one nested {...} level or a
+# `template ${string}` whose own braces are skipped), or a quoted string. ChatGPT widgets write things
+# like width={`${d[3]/16.47*100}%`} and style={{color: "red"}} inside self-closing tags.
+_ATTR = r"(?:[^<>{}\"']|\{(?:[^{}`]|`[^`]*`|\{(?:[^{}`]|`[^`]*`)*\})*\}|\"[^\"]*\"|'[^']*')"
 FILECITE_RE = re.compile(r"<(?:FileCite|Cite|MemoryCite)\b" + _ATTR + r"*/>", re.IGNORECASE)
 ENTITY_RE = re.compile(r"<Entity\b(" + _ATTR + r"*)/>", re.IGNORECASE)
 ENTITY_VALUE_RE = re.compile(r"""\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')""")

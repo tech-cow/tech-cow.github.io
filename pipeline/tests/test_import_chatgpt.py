@@ -531,6 +531,21 @@ class DilTagTest(unittest.TestCase):
         with self.assertRaises(ic.VisualError):
             ic.convert("<grid>\nno end", lesson_id="demo", visual_map={"1": {"file": "a.png"}})
 
+    def test_self_closing_tags_with_template_strings_and_nested_braces(self):
+        vm = {"1": {"file": "a.png"}}
+        src = (
+            "<box gap={1}>\n"
+            "  {#each rows as d}\n"
+            '    <box background="#16a34a" width={`${d[3]/16.47*100}%`} radius="sm"/>\n'
+            '    <box style={{color: "red", width: `${d}px`}} />\n'
+            "  {/each}\n"
+            "</box>\n"
+            "after"
+        )
+        r = ic.convert(src, lesson_id="demo", visual_map=vm)
+        self.assertEqual(r.body, "![](/lessons/demo/a.png)\n\nafter")
+        self.assertEqual(r.visual_blocks, 1)
+
 
 class MultiLineBodyTest(unittest.TestCase):
     VM = {"1": {"file": "a.png"}}
