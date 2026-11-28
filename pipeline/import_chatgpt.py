@@ -9,7 +9,9 @@ format changes:
   Existing ``$..$`` formulas are kept. A bare ``$`` that is not a formula
   delimiter (for example currency, ``$5``) is escaped as ``\\$``.
 * JSX-sensitive characters outside code and math are escaped: ``{``, ``}``
-  and a ``<`` that is followed by a letter, ``/`` or ``!``.
+  and every ``<`` (MDX reads ``<`` before a letter, ``/`` or ``!``, and also
+  before ``=``, a digit, a newline or a non-breaking space, as the start of
+  JSX; ``\\<`` always renders as ``<``).
 * HTML comments are removed. ``<https://..>`` autolinks become
   ``[https://..](https://..)``. Indented code blocks become fenced blocks.
 * Headings are shifted so the highest heading in the input lands on
@@ -89,7 +91,7 @@ SAFE_FILE_RE = re.compile(r"[A-Za-z0-9._-]+")
 
 FENCE_OPEN_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})(.*)$")
 LIST_ITEM_RE = re.compile(r"^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
-CONTAINER_PREFIX_RE = re.compile(r"^((?:[ \t]*>)*[ \t]*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?")
+CONTAINER_PREFIX_RE = re.compile(r"((?:[ \t]*>)*[ \t]*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?")
 HEADING_RE = re.compile(r"[ ]{0,3}(#{1,6})(?=[ \t]|\n|$)")
 ESM_RE = re.compile(r"(import|export)\b")
 AUTOLINK_RE = re.compile(r"<(https?://[^\s<>]+)>")
@@ -102,9 +104,10 @@ LINKED_IMAGE_RE = re.compile(
 )
 FILE_ID_RE = re.compile(r"file[-_][A-Za-z0-9]+")
 CJK_RE = re.compile(r"[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]")
+TEX_SIGNAL_RE = re.compile(r"[\\^_=+*/{}()|]")
 TEXT_MACRO_RE = re.compile(r"\\(?:text|mbox|mathrm|operatorname|textrm)\b")
 BLANK_LINE_RE = re.compile(r"\n[ \t]*\n")
-LITERAL_BRACKETS_RE = re.compile(r"[A-Za-z0-9_.,:;' -]{0,40}")
+LITERAL_BRACKETS_RE = re.compile(r"[A-Za-z0-9_.,:;'-](?:[A-Za-z0-9_.,:;' -]{0,38}[A-Za-z0-9_.,:;'-])?")
 ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
@@ -329,7 +332,7 @@ def _is_inline_formula(s: str, open_idx: int, close_idx: int) -> bool:
         return False  # "between $5-$10": the second $ opens a number
     if CJK_RE.search(content) and not TEXT_MACRO_RE.search(content):
         return False  # "价格$5，公式$x": prose, not math
-    if re.fullmatch(r"\d[\d,.]*", content) is None and re.match(r"\d[\d,.]*\s", content):
+    if re.match(r"\d[\d,.]*\s", content) and not TEX_SIGNAL_RE.search(content):
         return False  # "$5 or 6$" style amounts
     return True
 
@@ -341,10 +344,10 @@ def _container_prefix(line: str) -> str:
 
 
 def _needs_lt_escape(s: str, i: int) -> bool:
-    """MDX reads ``<`` followed by anything but whitespace as the start of JSX
-    (``<div>``, ``</x>``, ``<!x>`` and also ``<=``, ``<3``, ``<<``, ``<>``), so
-    escape every such ``<``. ``a < b`` stays as it is."""
-    return i + 1 < len(s) and not s[i + 1].isspace()
+    """Every ``<`` outside code and math is escaped. MDX starts JSX at ``<`` before
+    a letter, ``/`` or ``!`` and fails on ``<=``, ``<3``, a trailing ``<`` or ``<``
+    before a non-breaking space; ``\\<`` renders as ``<`` in every position."""
+    return s[i] == "<"
 
 
 def _escape_plain(text: str, brackets: bool = False) -> str:
@@ -358,7 +361,9 @@ def _escape_plain(text: str, brackets: bool = False) -> str:
             out.append(text[i : i + 2])
             i += 2
             continue
-        if ch in "{}":
+        if ch == "\\" and i + 1 == len(text):
+            out.append("\\\\")  # a trailing backslash would escape the closing "]"
+        elif ch in "{}":
             out.append("\\" + ch)
         elif ch == "<" and _needs_lt_escape(text, i):
             out.append("\\<")
@@ -437,6 +442,25 @@ class _Scanner:
             raise ImportError_("--lesson-id is required to rewrite mapped images")
         return f"/lessons/{self.lesson_id}/{name}"
 
+    def guard_line_start(self, j: int) -> int:
+        """Text at j may start an output line after a removal or a split; it was not
+        a line start in the input, so keep it from turning into a heading or ESM."""
+        before = self.current_out_line()
+        if before.strip() and not CONTAINER_PREFIX_RE.fullmatch(before):
+            return j
+        hm = HEADING_RE.match(self.s, j)
+        if hm:
+            self.emit(self.s[j : hm.start(1)] + "\\")
+            return hm.start(1)
+        if not before and ESM_RE.match(self.s, j):
+            self.emit("&#%d;" % ord(self.s[j]))
+            return j + 1
+        if re.match(r"[ \t]*(?:`{3}|~{3})", self.s[j:]):
+            k = j + len(self.s[j:]) - len(self.s[j:].lstrip(" \t"))
+            self.emit(self.s[j:k] + "\\" + self.s[k])  # a fence would open a code block here
+            return k + 1
+        return j
+
     def emit_image(self, alt: str, url: str) -> None:
         local = self.map_image(url)
         if local is None:
@@ -447,7 +471,7 @@ class _Scanner:
     def is_literal_brackets(self, inner: str) -> bool:
         """``arr\\[0\\]`` or ``cite \\[1\\]``: escaped brackets inside a sentence, not display math."""
         before = self.current_out_line()
-        mid_line = before.strip() and _container_prefix(before) != before
+        mid_line = before.strip() and not CONTAINER_PREFIX_RE.fullmatch(before)
         return bool(mid_line) and LITERAL_BRACKETS_RE.fullmatch(inner) is not None
 
     # display math
@@ -455,7 +479,7 @@ class _Scanner:
         prefix_src = self.input_line_at(pos)
         cont = _container_prefix(prefix_src)
         before = self.current_out_line()
-        if before.strip() and _container_prefix(before) != before:
+        if before.strip() and not CONTAINER_PREFIX_RE.fullmatch(before):
             self.rstrip_out()
             self.emit("\n" + cont)
         quote = cont.rstrip()
@@ -476,6 +500,7 @@ class _Scanner:
             j += 1
         if j < len(self.s) and self.s[j] != "\n":
             self.emit("\n" + cont)
+            j = self.guard_line_start(j)
         return j
 
     def run(self) -> ScanResult:
@@ -518,14 +543,19 @@ class _Scanner:
                 nxt = s[i + 1]
                 if nxt == "(":
                     close = _find_tex_close(s, i + 2, ")")
-                    inner = " ".join(s[i + 2 : close].split()) if close >= 0 else ""
-                    if inner:  # an empty \(\) stays literal; line breaks inside become spaces
+                    inner = s[i + 2 : close] if close >= 0 else ""
+                    if ">" in _container_prefix(self.input_line_at(i)):
+                        inner = re.sub(r"\n[ \t]*(?:>[ \t]?)+", "\n", inner)
+                    inner = " ".join(inner.split())
+                    # An empty \(\) stays literal, and so does one holding "$" (remark-math has no
+                    # escape for it inside $..$). Line breaks inside become spaces.
+                    if inner and "$" not in inner:
                         self.emit("$" + inner + "$")
                         i = close + 2
                         continue
                 elif nxt == "[":
                     close = _find_tex_close(s, i + 2, "]")
-                    if close >= 0 and not self.is_literal_brackets(s[i + 2 : close]):
+                    if close >= 0 and s[i + 2 : close].strip() and not self.is_literal_brackets(s[i + 2 : close]):
                         i = self.emit_display(i, s[i + 2 : close], close + 2)
                         continue
                 if nxt in ASCII_PUNCT:
@@ -539,7 +569,7 @@ class _Scanner:
             if ch == "$":
                 if s.startswith("$$", i):
                     close = _find_dollar_close(s, i + 2, double=True)
-                    if close >= 0:
+                    if close >= 0 and s[i + 2 : close].strip():  # an empty $$$$ is not math
                         i = self.emit_display(i, s[i + 2 : close], close + 2)
                     else:
                         self.emit("\\$\\$")
@@ -558,7 +588,7 @@ class _Scanner:
                 if s.startswith("<!--", i):
                     end = s.find("-->", i + 4)
                     if end >= 0 and not BLANK_LINE_RE.search(s, i, end):
-                        i = end + 3
+                        i = self.guard_line_start(end + 3)
                         continue
                 m = AUTOLINK_RE.match(s, i)
                 if m:
@@ -573,7 +603,7 @@ class _Scanner:
                         self.emit_image(attrs.get("alt", ""), attrs["src"])
                     else:
                         self.res.removed_images += 1
-                    i = m.end()
+                    i = self.guard_line_start(m.end())
                     continue
                 if _needs_lt_escape(s, i):
                     self.emit("\\<")
@@ -587,14 +617,14 @@ class _Scanner:
                 m = LINKED_IMAGE_RE.match(s, i)
                 if m:
                     self.emit_image(m.group(1), m.group(2))
-                    i = m.end()
+                    i = self.guard_line_start(m.end())
                     continue
 
             if ch == "!":
                 m = MD_IMAGE_RE.match(s, i)
                 if m:
                     self.emit_image(m.group(1), m.group(2))
-                    i = m.end()
+                    i = self.guard_line_start(m.end())
                     continue
 
             if ch in "{}":
@@ -849,6 +879,8 @@ def check_manifest(manifest_path: Path, root: Path) -> list[str]:
     if not isinstance(manifest, dict) or manifest.get("version") != 1 or not isinstance(manifest.get("segments"), list):
         raise ImportError_(f"manifest {_display_path(manifest_path, root)} must have version 1 and a segments list")
     lesson = manifest.get("lesson_id") or manifest_path.parent.name
+    if not isinstance(lesson, str) or not LESSON_RE.match(lesson):
+        raise ImportError_(f"manifest {_display_path(manifest_path, root)}: lesson_id must match [a-z0-9][a-z0-9-]*")
     base = manifest_path.parent
     failures = []
     for seg in manifest["segments"]:
@@ -864,8 +896,14 @@ def check_manifest(manifest_path: Path, root: Path) -> list[str]:
             raw = raw_path.read_text(encoding="utf-8")
         except OSError as exc:
             raise ImportError_(f"lesson {lesson} segment {name}: cannot read raw file {seg['raw']}") from exc
-        image_map, _ = load_image_map(seg.get("image_map"), base)
-        visual_map, _ = load_visual_map(seg.get("visual_map"), base)
+        maps = {}
+        for key in ("image_map", "visual_map"):
+            value = seg.get(key)
+            if isinstance(value, str):
+                value = str(_inside(base, value, f"lesson {lesson} segment {name} {key}"))
+            maps[key] = value
+        image_map, _ = load_image_map(maps["image_map"], base)
+        visual_map, _ = load_visual_map(maps["visual_map"], base)
         try:
             conv = convert(
                 raw, base_level=base_level, lesson_id=lesson, image_map=image_map, visual_map=visual_map

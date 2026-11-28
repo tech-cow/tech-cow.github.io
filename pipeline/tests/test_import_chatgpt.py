@@ -47,10 +47,45 @@ class MathTest(unittest.TestCase):
             self.assertEqual(conv(src), once, src)
             self.assertEqual(conv(once), once, src)
 
+    def test_multiline_paren_in_blockquote_drops_markers(self):
+        self.assertEqual(conv("> 公式 \\(a +\n> b\\) 结束"), "> 公式 $a + b$ 结束")
+
+    def test_converted_tex_with_digits_stays_math(self):
+        for src, once in [(r"面积是 \(2 \times 3\)", r"面积是 $2 \times 3$"), (r"\(0.5 \cdot p\)", r"$0.5 \cdot p$")]:
+            self.assertEqual(conv(src), once)
+            self.assertEqual(conv(once), once)
+        self.assertEqual(conv("$5 or 6$"), r"\$5 or 6\$")
+
+    def test_display_split_does_not_expose_esm(self):
+        self.assertEqual(conv(r"see \[ x^2 \]import x"), "see\n$$\nx^2\n$$\n&#105;mport x")
+
+    def test_removal_or_split_does_not_create_line_start_constructs(self):
+        cases = [
+            ("![a](https://img.example.org/a.png)## Next", "\\## Next"),
+            ("<!-- c -->import x", "&#105;mport x"),
+            (r"see \[ y \]```", "see\n$$\ny\n$$\n\\```"),
+        ]
+        for src, once in cases:
+            self.assertEqual(ic.convert(src, lesson_id="demo").body, once, src)
+            self.assertEqual(ic.convert(once, lesson_id="demo").body, once, src)
+
+    def test_empty_or_dollar_math_left_literal(self):
+        self.assertEqual(conv(r"\[\]"), r"\[\]")
+        self.assertEqual(conv("$$$$"), r"\$\$\$\$")
+        self.assertEqual(conv(r"\(\$5 + \$3\)"), r"\(\$5 + \$3\)")
+
+    def test_alt_trailing_backslash(self):
+        r = ic.convert("<card>\n</card>", lesson_id="demo", visual_map={"1": {"file": "v.png", "alt": "q\\"}})
+        self.assertEqual(r.body, r"![q\\](/lessons/demo/v.png)")
+
     def test_escaped_brackets_mid_sentence_stay_literal(self):
         self.assertEqual(conv(r"arr\[0\] and cite \[1\]"), r"arr\[0\] and cite \[1\]")
         self.assertEqual(conv("\\[x\\]"), "$$\nx\n$$")
         self.assertEqual(conv(r"so \[ x^2 \] here"), "so\n$$\nx^2\n$$\nhere")
+        # padded content or a list-marker-only prefix is display math, not literal brackets
+        self.assertEqual(conv(r"so \[ x \] here"), "so\n$$\nx\n$$\nhere")
+        self.assertEqual(conv(r"- \[ x, y \]"), "- $$\n  x, y\n  $$")
+        self.assertEqual(conv(r"1. \[n\]"), "1. $$\n   n\n   $$")
 
     def test_bom_stripped_before_heading_shift(self):
         self.assertEqual(conv("\ufeff# A\n## B", base_level=3), "### A\n#### B")
@@ -96,13 +131,15 @@ class JsxEscapeTest(unittest.TestCase):
         self.assertEqual(conv('a dict {"q": 1}'), 'a dict \\{"q": 1\\}')
 
     def test_angle_brackets(self):
-        self.assertEqual(conv("<div> </end> <!x> a < b <3"), r"\<div> \</end> \<!x> a < b \<3")
+        self.assertEqual(conv("<div> </end> <!x> a < b <3"), r"\<div> \</end> \<!x> a \< b \<3")
 
     def test_angle_bracket_before_symbol_or_digit(self):
         # MDX reads any "<" not followed by whitespace as JSX; these would fail to compile.
-        self.assertEqual(conv("x <= 0, a <- b, n << 1, a <> b, x<0, <_t"), r"x \<= 0, a \<- b, n \<< 1, a \<> b, x\<0, \<_t")
+        self.assertEqual(conv("x <= 0, a <- b, n << 1, a <> b, x<0, <_t"), r"x \<= 0, a \<- b, n \<\< 1, a \<> b, x\<0, \<_t")
         self.assertEqual(conv("<$5 and <{x}"), r"\<\$5 and \<\{x\}")
-        self.assertEqual(conv("ends with <"), "ends with <")
+        self.assertEqual(conv("ends with <"), "ends with \\<")
+        self.assertEqual(conv("- 小于: <\n- 大于: >"), "- 小于: \\<\n- 大于: >")
+        self.assertEqual(conv("x <\u00a0y"), "x \\<\u00a0y")
 
     def test_html_comment_removed(self):
         self.assertEqual(conv("keep <!-- drop\nthis --> me"), "keep  me")
@@ -541,6 +578,12 @@ class CliTest(unittest.TestCase):
             code, _, _ = self.run_main(["--check", "--all"])
             self.assertEqual(code, 2, key)
         self.assertEqual(self.run_main(["--check", "--lesson-id", "../x"])[0], 2)
+        for key, value in [("image_map", "../../x.json"), ("visual_map", "/abs/v.json")]:
+            seg = dict(manifest["segments"][0], **{key: value})
+            self.manifest.write_text(json.dumps(dict(manifest, segments=[seg])), encoding="utf-8")
+            self.assertEqual(self.run_main(["--check", "--all"])[0], 2, key)
+        self.manifest.write_text(json.dumps(dict(manifest, lesson_id="Bad Id")), encoding="utf-8")
+        self.assertEqual(self.run_main(["--check", "--all"])[0], 2)
 
     def test_usage_errors(self):
         raw = self.repo / "content-raw" / "self-attention" / "l1.md"
