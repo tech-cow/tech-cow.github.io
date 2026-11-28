@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build static site
+        run: pnpm build
+
+      - name: Pipeline tests
+        run: python3 -m unittest discover -s pipeline/tests -p 'test_*.py'
+
+      - name: Curriculum validator tests
+        run: pnpm test:lib
+
+      - name: Personal information scan
+        env:
+          PERSONAL_KEYWORD_HASHES: ${{ secrets.PERSONAL_KEYWORD_HASHES }}
+        run: |
+          if [ -z "$PERSONAL_KEYWORD_HASHES" ]; then
+            echo "::warning::PERSONAL_KEYWORD_HASHES is empty; only the home-path and email rules run"
+          fi
+          python3 pipeline/scan_public.py --path out/
+
+      - name: Internal links
+        run: python3 pipeline/check_links.py out/
+
+      - name: Check ChatGPT imports are format-only
+        run: |
+          if [ -f pipeline/import_chatgpt.py ] && [ -d content-raw ] && [ -n "$(find content-raw -type f -print -quit)" ]; then
+            python3 pipeline/import_chatgpt.py --check --all
+          else
+            echo "No pipeline/import_chatgpt.py or no files under content-raw/, skipping."
+          fi

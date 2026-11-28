@@ -1,15 +1,29 @@
-# browser profile with ChatGPT login cookies: never commit
-.gstack/
+# browser profile with ChatGPT login cookies: never commit.
+# Only the two shared policy files under .gstack/ are tracked.
+.gstack/*
+!.gstack/pregate.json
+!.gstack/ship-policy.json
 # build output
 node_modules/
 .next/
 out/
 .source/
+next-env.d.ts
+*.tsbuildinfo
+/coverage
 # local caches for lesson materials (transcripts are input only, not published)
 .cache/
 .DS_Store
 # python env for running lesson code
 .venv/
+__pycache__/
+*.pyc
+# local env files
+.env*.local
+.vercel
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # private planning docs (personal quotes, internal decisions): keep out of the public repo
 WORKFLOW.md

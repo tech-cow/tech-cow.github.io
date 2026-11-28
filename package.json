@@ -1,0 +1,47 @@
+{
+  "name": "learning-studio",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@10.29.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "serve out",
+    "types:check": "next typegen && tsc --noEmit",
+    "test:pipeline": "python3 -m unittest discover -s pipeline/tests -p 'test_*.py'",
+    "check": "python3 pipeline/scan_public.py --path out/ && python3 pipeline/check_links.py out/",
+    "test:lib": "node --experimental-strip-types --test lib/*.test.ts"
+  },
+  "dependencies": {
+    "@orama/tokenizers": "^3.1.18",
+    "fumadocs-core": "16.19.7",
+    "fumadocs-mdx": "15.6.4",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.7",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.71.0",
+    "next": "16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "server-only": "^0.0.1",
+    "yaml": "^2.9.1",
+    "zbsearch": "^4.0.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.32",
+    "serve": "^14.2.7",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  }
+}

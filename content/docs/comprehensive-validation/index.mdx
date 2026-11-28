@@ -1,0 +1,41 @@
+---
+title: "阶段六：Comprehensive Validation"
+description: 综合验证。把阶段零到阶段五串联起来，用一个从零构建的 Mini Inference Engine 检验整条学习路线。
+---
+
+<StageSummary stage="comprehensive-validation" />
+
+本阶段的课程尚未制作。
+
+## Mini Inference Engine [#mini-inference-engine]
+
+整个学习计划围绕一个毕业项目展开：从零构建一个 Mini Inference Engine。
+
+1. 加载 GPT-2 权重并执行 forward pass。
+2. 实现自回归生成循环。
+3. 加入 KV Cache。
+4. 增加简单的多请求 batching。
+5. 模拟分页显存管理和请求调度。
+6. 与 SGLang 的实际推理行为和性能进行对照。
+
+不需要实现生产级的 SGLang，也不需要把所有优化都重新写一遍。这个项目的目的，是真正经历每一种设计产生的过程：在自己的实现里先撞上瓶颈，再理解生产系统为什么这样设计。
+
+本阶段课程尚未制作。
+
+## 完成标准 [#done]
+
+当讨论 KV Cache、RDMA、PD 分离、MoE 通信瓶颈以及推理调度时，不仅能听懂在讨论什么，还能从模型内部的计算行为推导出为什么需要这样的系统设计。这才是整个学习计划的完成标准。
+
+60 小时是第一轮的学习预算，并不是精通所有底层技术所需的时间。后续根据实际的 Validation 结果，决定哪些领域值得进入第二轮专项学习。
+
+## 完整的核心资源组合 [#resources]
+
+| 学习资源 | 建立的能力 |
+| --- | --- |
+| [3Blue1Brown](https://www.3blue1brown.com/topics/linear-algebra) | 数学直觉 |
+| [Karpathy](https://github.com/karpathy/nn-zero-to-hero) | 模型内部计算直觉 |
+| [Stanford CS336](https://cs336.stanford.edu/spring2025/) | 模型与硬件的连接 |
+| [GPU MODE](https://github.com/gpu-mode/lectures) | GPU 性能分析能力 |
+| [SGLang](https://www.lmsys.org/blog/2024-01-17-sglang/) 实验与源码 | 生产推理系统能力 |
+
+这五套资源构成一条相对完整的主线。每个阶段只选一个主要导读资源，其他资料在遇到具体问题时再查阅。

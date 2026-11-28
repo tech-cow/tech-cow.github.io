@@ -1,0 +1,306 @@
+# Learning Studio curriculum, v1 (stage 0 and stage 1).
+# Stable fields only. Mutable per-lesson fields (status, video_start, author_reviewed_at)
+# live in each lesson's MDX frontmatter, so parallel lesson lanes never edit this file.
+version: 1
+
+stages:
+  - id: linear-algebra
+    order: 0
+    title: "Linear Algebra & Tensor Fundamentals"
+    title_zh: "线性代数与张量基础"
+    hours: 10
+    layers: [L1, L2]
+    lessons: [vectors, linear-combinations, linear-transformations, matrix-multiplication, nonsquare-matrices, dot-products]
+  - id: transformer
+    order: 1
+    title: "Model Fundamentals"
+    title_zh: "从零构建 GPT"
+    hours: 10
+    layers: [L1, L2, L3]
+    lessons: [tokenizer, embedding, positional-encoding, self-attention, multi-head-attention, mlp-residual, logits-sampling, gpt2-forward-pass]
+  - id: inference-execution
+    order: 2
+    title: "Inference Execution"
+    title_zh: "从模型到 Inference"
+    hours: 8
+  - id: gpu-fundamentals
+    order: 3
+    title: "GPU Fundamentals"
+    title_zh: "GPU 与计算性能"
+    hours: 8
+  - id: inference-engine
+    order: 4
+    title: "Inference Engine"
+    title_zh: "Inference Engine 内部机制"
+    hours: 10
+  - id: distributed-inference
+    order: 5
+    title: "Distributed Inference"
+    title_zh: "分布式 Inference"
+    hours: 8
+  - id: comprehensive-validation
+    order: 6
+    title: "Comprehensive Validation"
+    title_zh: "综合验证"
+    hours: 6
+
+# Concepts taught in later stages. A mapping target that is a v1 lesson id links to that lesson page;
+# otherwise it is a concept id below and links to the milestone page anchor /docs/<stage>/#<anchor>.
+concepts:
+  autoregressive-generation: {title: "自回归生成", stage: inference-execution, anchor: autoregressive-generation}
+  prefill-decode: {title: "Prefill 与 Decode", stage: inference-execution, anchor: prefill-decode}
+  kv-cache: {title: "KV Cache", stage: inference-execution, anchor: kv-cache}
+  gqa: {title: "GQA", stage: inference-execution, anchor: gqa}
+  memory-estimation: {title: "显存估算", stage: inference-execution, anchor: memory-estimation}
+  memory-bandwidth: {title: "HBM 与显存带宽", stage: gpu-fundamentals, anchor: memory-bandwidth}
+  gemm: {title: "GEMM 与 GEMV", stage: gpu-fundamentals, anchor: gemm}
+  roofline: {title: "Arithmetic Intensity 与 Roofline", stage: gpu-fundamentals, anchor: roofline}
+  continuous-batching: {title: "Continuous Batching", stage: inference-engine, anchor: continuous-batching}
+  pagedattention: {title: "PagedAttention", stage: inference-engine, anchor: pagedattention}
+  prefix-cache: {title: "Prefix Cache 与 RadixAttention", stage: inference-engine, anchor: prefix-cache}
+  flashattention: {title: "FlashAttention", stage: inference-engine, anchor: flashattention}
+  chunked-prefill: {title: "Chunked Prefill", stage: inference-engine, anchor: chunked-prefill}
+  quantization: {title: "Quantization", stage: inference-engine, anchor: quantization}
+  speculative-decoding: {title: "Speculative Decoding", stage: inference-engine, anchor: speculative-decoding}
+  tensor-parallelism: {title: "Tensor Parallelism", stage: distributed-inference, anchor: tensor-parallelism}
+  moe-ep: {title: "MoE 与 Expert Parallelism", stage: distributed-inference, anchor: moe-ep}
+  collective-communication: {title: "AllReduce 与 All-to-All", stage: distributed-inference, anchor: collective-communication}
+  pd-disaggregation: {title: "PD 分离", stage: distributed-inference, anchor: pd-disaggregation}
+  mini-inference-engine: {title: "Mini Inference Engine", stage: comprehensive-validation, anchor: mini-inference-engine}
+
+lessons:
+  # ---------- Stage 0: Linear Algebra (L1 + L2) ----------
+  - id: vectors
+    stage: linear-algebra
+    order: 1
+    title: "Vectors"
+    title_zh: "向量"
+    goal: "向量的三种视角，以及为什么一个 token 在 GPT-2 里是 768 个数。"
+    depth: L2
+    duration_min: 90
+    video: {youtube_id: fNk_zzaMoSs, title: "Vectors | Chapter 1, Essence of linear algebra", author: "3Blue1Brown", start: 0}
+    mappings:
+      - target: embedding
+        why: "token embedding 表的每一行就是一个 768 维向量，768 是 GPT-2 small 的 n_embd。"
+      - target: memory-estimation
+        why: "hidden state 有多少维，决定了每个 token 的激活和 KV Cache 占多少字节。"
+
+  - id: linear-combinations
+    stage: linear-algebra
+    order: 2
+    title: "Linear Combinations, Span, and Basis"
+    title_zh: "线性组合、张成空间与基"
+    goal: "基向量、张成空间和线性组合：hidden dimension 的每一维到底是什么意思。"
+    depth: L2
+    duration_min: 90
+    video: {youtube_id: k7RM-ot2NWY, title: "Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra", author: "3Blue1Brown", start: 0}
+    mappings:
+      - target: self-attention
+        why: "attention 的输出是各个 token 的 value 向量按注意力权重做的线性组合。"
+      - target: mlp-residual
+        why: "MLP 的输出是一组权重向量按激活值加权求和，residual stream 再把每层的结果累加起来。"
+
+  - id: linear-transformations
+    stage: linear-algebra
+    order: 3
+    title: "Linear Transformations and Matrices"
+    title_zh: "线性变换与矩阵"
+    goal: "矩阵到底在做什么：基向量被送到哪里，整个空间就跟着怎么变。"
+    depth: L3
+    duration_min: 90
+    video: {youtube_id: kYB8IZa5AuE, title: "Linear transformations and matrices | Chapter 3, Essence of linear algebra", author: "3Blue1Brown", start: 0}
+    mappings:
+      - target: self-attention
+        why: "Q、K、V 是同一个输入向量经过三个不同的线性变换得到的。"
+      - target: mlp-residual
+        why: "MLP 的两层 Linear 都是线性变换，中间夹一个 GELU 非线性。"
+
+  - id: matrix-multiplication
+    stage: linear-algebra
+    order: 4
+    title: "Matrix Multiplication"
+    title_zh: "矩阵乘法即复合"
+    goal: "矩阵乘法为什么等于两次变换的复合，它在 GPT-2 的每一层里怎么出现。"
+    depth: L3
+    duration_min: 90
+    video: {youtube_id: XkY2DOUCWMU, title: "Matrix multiplication as composition | Chapter 4, Essence of linear algebra", author: "3Blue1Brown", start: 0}
+    mappings:
+      - target: gemm
+        why: "QKV projection 和 MLP 都是大矩阵乘法 (GEMM)，是推理时 GPU 上最主要的计算。"
+      - target: roofline
+        why: "一次矩阵乘法的计算量和读写字节数之比，决定它受算力限制还是受带宽限制。"
+      - target: tensor-parallelism
+        why: "Tensor Parallelism 把一次矩阵乘法按行或按列切到多张卡上，再把结果拼接或求和。"
+
+  - id: nonsquare-matrices
+    stage: linear-algebra
+    order: 5
+    title: "Nonsquare Matrices"
+    title_zh: "非方阵：维度之间的变换"
+    goal: "为什么一个 [768, 3072] 的矩阵能把 768 维向量变成 3072 维。"
+    depth: L3
+    duration_min: 90
+    video: {youtube_id: v8VSDg_WQlA, title: "Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra", author: "3Blue1Brown", start: 0}
+    mappings:
+      - target: mlp-residual
+        why: "GPT-2 的 MLP 先把 768 维升到 3072 维，再降回 768 维。"
+      - target: logits-sampling
+        why: "lm_head 把 768 维的 hidden state 映射成 50257 个词的 logits。"
+      - target: memory-estimation
+        why: "权重矩阵的形状直接给出参数量：768 × 3072 约 236 万个参数，乘以每个参数的字节数就是显存。"
+
+  - id: dot-products
+    stage: linear-algebra
+    order: 6
+    title: "Dot Products and Duality"
+    title_zh: "点积与对偶"
+    goal: "点积为什么能衡量两个向量的相似程度，以及它就是 attention score。"
+    depth: L3
+    duration_min: 90
+    video: {youtube_id: LyGKycYT2v0, title: "Dot products and duality | Chapter 9, Essence of linear algebra", author: "3Blue1Brown", start: 0}
+    mappings:
+      - target: self-attention
+        why: "attention score 就是 query 和 key 的点积，QKᵀ 一次算出所有 token 两两之间的点积。"
+      - target: logits-sampling
+        why: "每个词的 logit 是最后的 hidden state 和这个词的 embedding 的点积 (GPT-2 的 lm_head 和 wte 共享权重)。"
+      - target: flashattention
+        why: "FlashAttention 优化的正是这些点积和随后的 softmax 的显存读写。"
+
+  # ---------- Stage 1: Transformer (L1 + L2 + L3) ----------
+  - id: tokenizer
+    stage: transformer
+    order: 1
+    title: "Tokenizer"
+    title_zh: "Tokenizer"
+    goal: "文本怎么变成 token ID：BPE 的合并规则，以及 token 数为什么决定推理成本。"
+    depth: L2
+    duration_min: 90
+    video: {youtube_id: zduSFxRajkE, title: "Let's build the GPT Tokenizer", author: "Andrej Karpathy", start: 0}
+    mappings:
+      - target: prefill-decode
+        why: "prompt 有多少 token，prefill 就要算多少个位置；每多输出一个 token，decode 就多走一步。"
+      - target: kv-cache
+        why: "KV Cache 按 token 存，占用和 token 数成正比。"
+      - target: prefix-cache
+        why: "Prefix Cache 和 RadixAttention 按 token 序列做前缀匹配，切出来的 token 完全一致才能命中。"
+
+  - id: embedding
+    stage: transformer
+    order: 2
+    title: "Embedding"
+    title_zh: "Embedding"
+    goal: "token ID 怎么查表变成向量，embedding 表的形状和参数量。"
+    depth: L2
+    duration_min: 90
+    video: {youtube_id: kCc8FmEb1nY, title: "Let's build GPT: from scratch, in code, spelled out.", author: "Andrej Karpathy", start: 1331}
+    mappings:
+      - target: memory-estimation
+        why: "GPT-2 small 的 wte 是 50257 × 768，约 3860 万个参数，占全部参数的三成左右。"
+      - target: logits-sampling
+        why: "GPT-2 的 lm_head 和 embedding 表共享同一个权重矩阵 (weight tying)。"
+      - target: tensor-parallelism
+        why: "大模型把 embedding 表按词表维度切到多张卡上 (vocab parallel)。"
+
+  - id: positional-encoding
+    stage: transformer
+    order: 3
+    title: "Positional Encoding"
+    title_zh: "位置编码"
+    goal: "attention 本身不知道顺序，位置信息怎么加进去 (GPT-2 用可学习的位置 embedding)。"
+    depth: L2
+    duration_min: 90
+    video: {youtube_id: kCc8FmEb1nY, title: "Let's build GPT: from scratch, in code, spelled out.", author: "Andrej Karpathy", start: 3618}
+    mappings:
+      - target: kv-cache
+        why: "decode 时新 token 的位置接在缓存序列后面；GPT-2 的位置表只有 1024 行，这就是它的最大上下文长度。"
+      - target: chunked-prefill
+        why: "Chunked Prefill 把长 prompt 分段计算，每一段的位置编号都要接着上一段。"
+
+  - id: self-attention
+    stage: transformer
+    order: 4
+    title: "Self-Attention"
+    title_zh: "Self-Attention"
+    goal: "每个 token 如何从其他 token 取信息：Q、K、V 从哪里来，为什么要除以 √d。"
+    depth: L3
+    duration_min: 90
+    video: {youtube_id: kCc8FmEb1nY, title: "Let's build GPT: from scratch, in code, spelled out.", author: "Andrej Karpathy", start: 3720}
+    mappings:
+      - target: kv-cache
+        why: "缓存的就是这里算出的 K 和 V。"
+      - target: flashattention
+        why: "优化的就是 softmax(QKᵀ)V 这一步的显存读写。"
+      - target: tensor-parallelism
+        why: "按 head 切分的就是这里的多头。"
+
+  - id: multi-head-attention
+    stage: transformer
+    order: 5
+    title: "Multi-head Attention"
+    title_zh: "多头注意力"
+    goal: "为什么把 768 维拆成 12 个 64 维的 head 并行做 attention，batched 实现里的 view 和 transpose 在做什么。"
+    depth: L3
+    duration_min: 90
+    video: {youtube_id: kCc8FmEb1nY, title: "Let's build GPT: from scratch, in code, spelled out.", author: "Andrej Karpathy", start: 4919}
+    mappings:
+      - target: gqa
+        why: "GQA 让多个 query head 共享一组 K、V head，KV Cache 直接缩小几倍。"
+      - target: kv-cache
+        why: "每个 token 的 KV Cache = 2 × 层数 × KV head 数 × head 维度 × 每个元素的字节数。"
+      - target: tensor-parallelism
+        why: "Tensor Parallelism 按 head 把 attention 切到多张卡上，每张卡只算一部分 head。"
+
+  - id: mlp-residual
+    stage: transformer
+    order: 6
+    title: "MLP and Residual"
+    title_zh: "MLP 与 Residual"
+    goal: "attention 之后每个 token 自己做什么计算：MLP、residual 连接和 LayerNorm 各管什么。"
+    depth: L2
+    duration_min: 90
+    video: {youtube_id: kCc8FmEb1nY, title: "Let's build GPT: from scratch, in code, spelled out.", author: "Andrej Karpathy", start: 5065}
+    mappings:
+      - target: gemm
+        why: "MLP 占一个 Transformer block 约三分之二的参数和计算量，是 GEMM 的大头。"
+      - target: moe-ep
+        why: "MoE 把一个 MLP 换成多个专家 MLP，每个 token 只走其中几个，由此有了 Expert Parallelism。"
+      - target: quantization
+        why: "量化主要压缩的就是 MLP 和 attention projection 这些大权重矩阵。"
+      - target: tensor-parallelism
+        why: "MLP 第一层按列切、第二层按行切，中间不需要通信，这是 Megatron 式 TP 的标准做法。"
+
+  - id: logits-sampling
+    stage: transformer
+    order: 7
+    title: "Logits and Sampling"
+    title_zh: "Logits 与 Sampling"
+    goal: "最后一层的向量怎么变成下一个 token：lm_head、softmax、temperature 和 top-k。"
+    depth: L2
+    duration_min: 90
+    video: {youtube_id: l8pRSuU81PU, title: "Let's reproduce GPT-2 (124M)", author: "Andrej Karpathy", start: 2011}
+    mappings:
+      - target: autoregressive-generation
+        why: "生成循环每一步只取最后一个位置的 logits 采样，再把新 token 接回输入。"
+      - target: speculative-decoding
+        why: "Speculative Decoding 用小模型先猜几个 token，再让大模型一次验证，验证规则建立在这里的概率分布上。"
+      - target: gemm
+        why: "decode 时 lm_head 是 [1, 768] 乘 [768, 50257] 的矩阵向量乘 (GEMV)，受显存带宽限制。"
+
+  - id: gpt2-forward-pass
+    stage: transformer
+    order: 8
+    title: "GPT-2 Forward Pass"
+    title_zh: "GPT-2 Forward Pass"
+    goal: "把前面的部件串起来：从 token ID 到 logits，画出 GPT-2 small 完整的 forward pass 和每一步的张量形状。"
+    depth: L3
+    duration_min: 90
+    video: {youtube_id: l8pRSuU81PU, title: "Let's reproduce GPT-2 (124M)", author: "Andrej Karpathy", start: 827}
+    mappings:
+      - target: prefill-decode
+        why: "prefill 是对整段 prompt 跑一次这个 forward，decode 是每一步只喂一个新 token。"
+      - target: memory-estimation
+        why: "124M 个参数乘以每个参数的字节数就是权重显存，再加上 KV Cache 和激活。"
+      - target: roofline
+        why: "知道每层的计算量和读写字节数，就能估算 decode 的理论速度上限。"
+      - target: mini-inference-engine
+        why: "毕业项目从加载 GPT-2 权重、跑通这个 forward pass 开始。"

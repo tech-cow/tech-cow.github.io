@@ -1,0 +1,60 @@
+---
+title: "阶段四：Inference Engine"
+description: Inference Engine 内部机制。生产推理引擎为了提高吞吐、降低延迟和节省显存，分别做了哪些设计，每种设计解决的是哪个瓶颈。
+---
+
+<StageSummary stage="inference-engine" />
+
+本阶段的课程尚未制作。下面每一节对应课程清单里的一个概念。学习方式延续前面的思路：不是先背定义，而是先实现最简单的版本，发现瓶颈，再理解为什么需要这个机制。
+
+## Continuous Batching [#continuous-batching]
+
+静态 batching 要等一批请求全部生成完才能换下一批，短请求被长请求拖住。Continuous Batching 在每个 decode 步骤都可以让结束的请求离开、让新请求加入，让 GPU 一直满载。本阶段会对比两种调度方式下的吞吐和延迟。
+
+本阶段课程尚未制作。
+
+## PagedAttention [#pagedattention]
+
+如果为每个请求预留一整段连续的 KV Cache 显存，大量空间会因为预留过多和碎片而浪费。PagedAttention 借鉴操作系统的分页，把 KV Cache 切成固定大小的块按需分配。本阶段会先实现一个朴素的 KV Cache，亲眼看到显存浪费，再引出分页管理。
+
+本阶段课程尚未制作。
+
+## Prefix Cache 与 RadixAttention [#prefix-cache]
+
+很多请求共享相同的前缀，例如同一段 system prompt 或多轮对话的历史。Prefix Cache 复用这些前缀已经算好的 KV Cache，SGLang 的 RadixAttention 用 radix tree 管理和匹配这些前缀。本阶段会看清楚命中前缀能省掉哪部分计算。
+
+本阶段课程尚未制作。
+
+## FlashAttention [#flashattention]
+
+标准实现会把 T×T 的注意力矩阵写回显存再读出来，长序列时显存读写成为瓶颈。FlashAttention 把计算切成小块在片上完成，用 online softmax 避免物化整个矩阵。它不改变数学结果，减少的是 HBM 读写。
+
+本阶段课程尚未制作。
+
+## Chunked Prefill [#chunked-prefill]
+
+一段很长的 prompt 一次性 prefill 会长时间占住 GPU，正在 decode 的请求只能等待。Chunked Prefill 把长 prompt 切成若干段，和 decode 请求混在同一批里执行，在吞吐和延迟之间取得平衡。
+
+本阶段课程尚未制作。
+
+## Quantization [#quantization]
+
+量化用更少的比特表示权重 (有时也包括激活和 KV Cache)，例如从 FP16 降到 INT8 或 INT4。decode 受显存带宽限制，读的字节少了，速度就上去了，同时能放下更大的模型或更多的并发。本阶段会讨论精度和速度之间的取舍。
+
+本阶段课程尚未制作。
+
+## Speculative Decoding [#speculative-decoding]
+
+decode 一次只出一个 token，GPU 算力大量闲置。Speculative Decoding 先用一个小模型快速猜出几个 token，再让大模型一次 forward 并行验证，验证规则保证输出分布和只用大模型时一致。本阶段会看清楚它在什么条件下真正带来加速。
+
+本阶段课程尚未制作。
+
+## 推荐资源 [#resources]
+
+| 资源 | 用途 |
+| --- | --- |
+| [Hugging Face Inference Optimization](https://huggingface.co/docs/transformers/main/llm_optims) | 从普通的模型推理过渡到性能优化 |
+| [SGLang 原始技术文章](https://www.lmsys.org/blog/2024-01-17-sglang/) | 理解 RadixAttention 的设计动机 |
+| [AI Inference Infrastructure Hands-on Labs](https://hungchun0201.github.io/agentic-ai-survey/ai-infra-basics/hands-on/index.html) | 选择性开展推理性能对照实验 |
+
+最后一个资源包含 PagedAttention、Prefix Cache、Continuous Batching、CUDA Graph 和 PD 分离等实验，可以作为实验题库，不需要完整做完它的 16 周课程。
