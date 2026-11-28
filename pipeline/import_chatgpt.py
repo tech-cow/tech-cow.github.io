@@ -19,6 +19,15 @@ format changes:
   other image is removed and the count is reported on stderr.
 * A line that starts with ``import`` or ``export`` (which MDX would parse as
   ESM) gets its first letter written as a character reference.
+* ChatGPT "visual answer" widgets are replaced, whole, by a screenshot. A
+  visual block starts at a column-0 line ``<card`` or ``<box`` (followed by a
+  space or ``>``), includes the column-0 ``{@body ...}`` lines right before it,
+  and ends at the matching column-0 ``</card>`` or ``</box>`` line; nested tags
+  and ``{#each}`` / ``{/each}`` lines inside do not end it. ``--visual-map``
+  maps the 1-based block number to ``{"file": .., "alt": ..}``; block k becomes
+  ``![alt](/lessons/<lesson-id>/<file>)`` on its own line with a blank line on
+  each side. A block missing from the map is an error (exit 1), never a silent
+  delete.
 
 Code spans, fenced code and math content are copied byte for byte.
 
@@ -28,7 +37,8 @@ sha256, all parameters and the script version.
 
 Usage:
     import_chatgpt.py <raw.md> --lesson-id <id> --segment <name> [--base-level 3]
-        [--image-map <map.json>] [-o <fragment.mdx> | --into <page.mdx>] [--sidecar <path>]
+        [--image-map <map.json>] [--visual-map <visuals.json>]
+        [-o <fragment.mdx> | --into <page.mdx>] [--sidecar <path>]
     import_chatgpt.py --check --lesson-id <id> [--repo <repo>]
     import_chatgpt.py --check --manifest <content-raw/<id>/manifest.json> [--repo <repo>]
     import_chatgpt.py --check --all [--repo <repo>]
@@ -44,14 +54,16 @@ Manifest (``content-raw/<lesson-id>/manifest.json``)::
           "raw": "l1.md",                      # relative to the manifest directory
           "target": "content/docs/transformer/self-attention.mdx",  # relative to the repo root
           "base_level": 3,
-          "image_map": "images.json"            # optional: path relative to the manifest, or an inline object
+          "image_map": "images.json",           # optional: path relative to the manifest, or an inline object
+          "visual_map": "visuals.json"          # optional, same forms; needed when the raw text has visual blocks
         }
       ]
     }
 
 Exit codes:
     0  conversion written, or every checked segment matches
-    1  --check found a mismatch or a missing marker
+    1  --check found a mismatch or a missing marker, or a visual block has no
+       --visual-map entry (or is never closed)
     2  usage or input error (bad arguments, missing file, invalid manifest)
 """
 
@@ -94,8 +106,16 @@ BLANK_LINE_RE = re.compile(r"\n[ \t]*\n")
 ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 
+VISUAL_OPEN_RE = re.compile(r"^<(card|box)(?=[ \t>]|$)")
+VISUAL_BODY_RE = re.compile(r"^\{@body\b")
+
+
 class ImportError_(Exception):
     """Input problem that maps to exit code 2."""
+
+
+class VisualError(Exception):
+    """A visual block cannot be replaced (no map entry, never closed). Exit code 1."""
 
 
 # ---------------------------------------------------------------- block split
@@ -103,8 +123,25 @@ class ImportError_(Exception):
 
 @dataclass
 class Block:
-    kind: str  # "text" or "code"
+    kind: str  # "text", "code" or "visual" (text is then the 1-based block number)
     text: str
+
+
+def _visual_end(lines: list[str], start: int, tag: str) -> int:
+    """Index of the column-0 closing line that matches the opening tag at lines[start], or -1."""
+    open_re = re.compile(r"<" + tag + r"(?=[\s>]|$)")
+    self_close_re = re.compile(r"<" + tag + r"(?=[\s/])[^<>]*/>")
+    close_re = re.compile(r"</" + tag + r"\s*>")
+    lone_close_re = re.compile(r"^</" + tag + r"\s*>[ \t]*$")
+    depth = 0
+    for j in range(start, len(lines)):
+        line = lines[j]
+        if j > start and depth == 1 and lone_close_re.match(line):
+            return j
+        depth += len(open_re.findall(line)) - len(self_close_re.findall(line)) - len(close_re.findall(line))
+        if depth <= 0:
+            return start if j == start else -1
+    return -1
 
 
 def _is_blank(line: str) -> bool:
@@ -153,6 +190,7 @@ def split_blocks(text: str) -> list[Block]:
     buf: list[str] = []
     in_list = False
     prev_blank = True
+    visual_count = 0
 
     def flush_text():
         if buf:
@@ -174,6 +212,20 @@ def split_blocks(text: str) -> list[Block]:
             blocks.append(Block("code", "\n".join(lines[i : end + 1])))
             i = end + 1
             prev_blank = False
+            continue
+
+        vm = VISUAL_OPEN_RE.match(line)
+        if vm:
+            end = _visual_end(lines, i, vm.group(1))
+            if end < 0:
+                raise VisualError(f"visual block starting at line {i + 1} has no matching column-0 </{vm.group(1)}> line")
+            while buf and VISUAL_BODY_RE.match(buf[-1]):
+                buf.pop()  # leading {@body ...} lines belong to the block
+            flush_text()
+            visual_count += 1
+            blocks.append(Block("visual", str(visual_count)))
+            i = end + 1
+            prev_blank = True
             continue
 
         if _is_blank(line):
@@ -537,19 +589,42 @@ class _Scanner:
 class Conversion:
     body: str
     removed_images: int
+    visual_blocks: int = 0
 
 
-def convert(raw: str, *, base_level: int = 3, lesson_id: str | None = None, image_map: dict[str, str] | None = None) -> Conversion:
+@dataclass(frozen=True)
+class _Visual:
+    markdown: str
+
+
+def convert(
+    raw: str,
+    *,
+    base_level: int = 3,
+    lesson_id: str | None = None,
+    image_map: dict[str, str] | None = None,
+    visual_map: dict[str, dict] | None = None,
+) -> Conversion:
     """Convert raw ChatGPT markdown to the MDX body (without markers)."""
     if not 1 <= base_level <= 6:
         raise ImportError_("--base-level must be between 1 and 6")
     text = raw.replace("\r\n", "\n").replace("\r", "\n")
     image_map = image_map or {}
+    visual_map = visual_map or {}
     pieces: list = []
     removed = 0
+    visuals = 0
     for block in split_blocks(text):
         if block.kind == "code":
             pieces.append(block.text)
+        elif block.kind == "visual":
+            visuals += 1
+            entry = visual_map.get(block.text)
+            if entry is None:
+                raise VisualError(f"visual block {block.text} has no entry in --visual-map")
+            if not lesson_id:
+                raise ImportError_("--lesson-id is required to replace visual blocks")
+            pieces.append(_Visual(f"![{_escape_plain(entry.get('alt', ''))}](/lessons/{lesson_id}/{entry['file']})"))
         else:
             res = _Scanner(block.text, lesson_id, image_map).run()
             removed += res.removed_images
@@ -558,16 +633,34 @@ def convert(raw: str, *, base_level: int = 3, lesson_id: str | None = None, imag
     levels = [p.level for blk in pieces if isinstance(blk, list) for p in blk if isinstance(p, Heading)]
     shift = (base_level - min(levels)) if levels else 0
 
-    rendered = []
+    rendered: list = []
     for blk in pieces:
-        if isinstance(blk, str):
+        if isinstance(blk, (str, _Visual)):
             rendered.append(blk)
             continue
         rendered.append("".join(p if isinstance(p, str) else "#" * min(6, max(1, p.level + shift)) for p in blk))
-    body = "\n".join(rendered)
+    out: list[str] = []
+    after_visual = False
+    for blk in rendered:
+        if isinstance(blk, _Visual):
+            # Exactly one blank line on each side of the screenshot line.
+            prev = "".join(out).rstrip()
+            out = [prev + "\n\n" if prev else "", blk.markdown]
+            after_visual = True
+            continue
+        if after_visual:
+            blk = re.sub(r"\A(?:[ \t]*\n)*", "", blk)
+            if not blk.strip():
+                continue  # only blank lines between the block and what follows
+            out.append("\n\n")
+            after_visual = False
+        elif out:
+            out.append("\n")
+        out.append(blk)
+    body = "".join(out)
     body = "\n".join(line.rstrip() if not line.strip() else line for line in body.split("\n"))
     body = body.strip("\n")
-    return Conversion(body=body, removed_images=removed)
+    return Conversion(body=body, removed_images=removed, visual_blocks=visuals)
 
 
 def begin_marker(segment: str) -> str:
@@ -629,24 +722,47 @@ def load_image_map(value, base: Path) -> tuple[dict[str, str], str | None]:
     """Accept a path (relative to base) or an inline dict. Returns (map, sha256 of file or None)."""
     if value is None:
         return {}, None
-    if isinstance(value, dict):
-        data, digest = value, None
-    else:
-        path = (base / value) if not os.path.isabs(value) else Path(value)
-        try:
-            raw = path.read_bytes()
-        except OSError as exc:
-            raise ImportError_(f"cannot read image map: {value}") from exc
-        try:
-            data = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            raise ImportError_(f"image map is not valid JSON: {value}") from exc
-        digest = sha256_bytes(raw)
+    data, digest = _read_json_map(value, base, "image map")
     if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
         raise ImportError_("image map must be a JSON object of string to string")
     for v in data.values():
-        if "/" in v or "\\" in v or v in ("", ".", ".."):
-            raise ImportError_(f"image map values must be bare file names, got {v!r}")
+        _check_file_name(v, "image map")
+    return data, digest
+
+
+def _read_json_map(value, base: Path, what: str):
+    """Shared loader for map arguments: a path (relative to base) or an inline object."""
+    if isinstance(value, dict):
+        return value, None
+    path = (base / value) if not os.path.isabs(value) else Path(value)
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ImportError_(f"cannot read {what}: {Path(value).name}") from exc
+    try:
+        return json.loads(raw), sha256_bytes(raw)
+    except json.JSONDecodeError as exc:
+        raise ImportError_(f"{what} is not valid JSON: {Path(value).name}") from exc
+
+
+def _check_file_name(v, what: str) -> None:
+    if not isinstance(v, str) or "/" in v or "\\" in v or v in ("", ".", ".."):
+        raise ImportError_(f"{what} values must be bare file names, got {v!r}")
+
+
+def load_visual_map(value, base: Path) -> tuple[dict[str, dict], str | None]:
+    """``{"1": {"file": "chatgpt-visual-1.png", "alt": "..."}}``. Returns (map, sha256 of file or None)."""
+    if value is None:
+        return {}, None
+    data, digest = _read_json_map(value, base, "visual map")
+    if not isinstance(data, dict):
+        raise ImportError_("visual map must be a JSON object")
+    for key, entry in data.items():
+        if not (isinstance(key, str) and key.isdigit() and int(key) >= 1 and str(int(key)) == key):
+            raise ImportError_(f"visual map keys must be block numbers starting at 1, got {key!r}")
+        if not isinstance(entry, dict) or not isinstance(entry.get("alt", ""), str):
+            raise ImportError_(f"visual map entry {key} must be an object with \"file\" and optional \"alt\"")
+        _check_file_name(entry.get("file"), "visual map file")
     return data, digest
 
 
@@ -711,7 +827,14 @@ def check_manifest(manifest_path: Path, root: Path) -> list[str]:
         except OSError as exc:
             raise ImportError_(f"lesson {lesson} segment {name}: cannot read raw file {seg['raw']}") from exc
         image_map, _ = load_image_map(seg.get("image_map"), base)
-        conv = convert(raw, base_level=int(seg.get("base_level", 3)), lesson_id=lesson, image_map=image_map)
+        visual_map, _ = load_visual_map(seg.get("visual_map"), base)
+        try:
+            conv = convert(
+                raw, base_level=int(seg.get("base_level", 3)), lesson_id=lesson, image_map=image_map, visual_map=visual_map
+            )
+        except VisualError as exc:
+            failures.append(f"lesson {lesson} segment {name}: {exc}")
+            continue
         try:
             mdx = target.read_text(encoding="utf-8")
         except OSError:
@@ -746,6 +869,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--segment", help="segment name used in the begin/end markers")
     p.add_argument("--base-level", type=int, default=3, help="heading level for the highest input heading (default 3)")
     p.add_argument("--image-map", help="JSON object: original image URL or file id to local file name")
+    p.add_argument("--visual-map", help='JSON object: visual block number to {"file": .., "alt": ..}')
     out = p.add_mutually_exclusive_group()
     out.add_argument("-o", "--output", type=Path, help="write the marked fragment to this file (default stdout)")
     out.add_argument("--into", type=Path, help="replace (or append) the marked block inside this MDX page")
@@ -799,7 +923,17 @@ def _run_convert(args, root: Path) -> int:
         print(f"import_chatgpt: cannot read {args.input.name}", file=sys.stderr)
         return 2
     image_map, map_sha = load_image_map(args.image_map, Path.cwd())
-    conv = convert(raw_bytes.decode("utf-8"), base_level=args.base_level, lesson_id=args.lesson_id, image_map=image_map)
+    visual_map, visual_sha = load_visual_map(args.visual_map, Path.cwd())
+    conv = convert(
+        raw_bytes.decode("utf-8"),
+        base_level=args.base_level,
+        lesson_id=args.lesson_id,
+        image_map=image_map,
+        visual_map=visual_map,
+    )
+    unused = sorted(set(visual_map) - {str(k) for k in range(1, conv.visual_blocks + 1)}, key=int)
+    if unused:
+        print(f"import_chatgpt: warning: visual map entries {', '.join(unused)} match no visual block", file=sys.stderr)
     fragment = wrap(args.segment, conv.body)
 
     if args.into:
@@ -826,7 +960,11 @@ def _run_convert(args, root: Path) -> int:
                 "base_level": args.base_level,
                 "image_map": _display_path(Path(args.image_map), root) if args.image_map else None,
                 "image_map_sha256": map_sha,
+                "visual_map": _display_path(Path(args.visual_map), root) if args.visual_map else None,
+                "visual_map_sha256": visual_sha,
+                "visual_map_entries": visual_map,
             },
+            "visual_blocks": conv.visual_blocks,
             "output": _display_path(args.into or args.output, root) if (args.into or args.output) else None,
             "removed_images": conv.removed_images,
         }
@@ -844,6 +982,9 @@ def main(argv: list[str] | None = None) -> int:
             print("import_chatgpt: --all and --manifest only apply with --check", file=sys.stderr)
             return 2
         return _run_convert(args, root)
+    except VisualError as exc:
+        print(f"import_chatgpt: error: {exc}", file=sys.stderr)
+        return 1
     except ImportError_ as exc:
         print(f"import_chatgpt: error: {exc}", file=sys.stderr)
         return 2

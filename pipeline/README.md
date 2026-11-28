@@ -36,14 +36,16 @@ Turns a raw ChatGPT markdown answer into an MDX fragment. The words are never ch
 - `--base-level N` puts the highest heading of the answer at level N; deeper headings keep their relative depth, capped at `######`.
 - Images listed in `--image-map` (original URL or ChatGPT file id to a local file name) are rewritten to `/lessons/<lesson-id>/<file>`. Every other image is removed and the count goes to stderr.
 - A line that starts with `import` or `export` would be parsed as ESM by MDX, so its first letter is written as a character reference (`&#105;mport`). This renders identically.
+- ChatGPT "visual answer" widgets (a JSX-like DSL MDX cannot render) are replaced, whole, by a screenshot of the rendered widget. A visual block starts at a column-0 line `<card` or `<box` (followed by a space or `>`), includes the column-0 `{@body ...}` lines right before it, and ends at the matching column-0 `</card>` or `</box>` line; nested `<box>`, `<row>`, `<svg>`, `{#each}` and `{/each}` inside do not end it. Blocks inside code are ignored. `--visual-map` maps the 1-based block number to `{"file": "chatgpt-visual-1.png", "alt": "..."}`; block k becomes `![alt](/lessons/<lesson-id>/<file>)` on its own line with one blank line on each side. A block without a map entry stops the import with exit 1 instead of being dropped.
 
-The fragment is wrapped in `{/* chatgpt:begin <segment> */}` and `{/* chatgpt:end <segment> */}`. A sidecar JSON (`<raw stem>.import.json` next to the raw file by default) records the input sha256, every parameter and the script version. Paths in the sidecar are repo relative.
+The fragment is wrapped in `{/* chatgpt:begin <segment> */}` and `{/* chatgpt:end <segment> */}`. A sidecar JSON (`<raw stem>.import.json` next to the raw file by default) records the input sha256, every parameter (including the visual map entries), the number of visual blocks and the script version. Paths in the sidecar are repo relative.
 
 ```sh
 # write the fragment into the lesson page (replaces the marked block, or appends it)
 pipeline/import_chatgpt.py <repo>/content-raw/<lesson-id>/l1.md \
   --lesson-id <lesson-id> --segment l1 --base-level 3 \
   --image-map <repo>/content-raw/<lesson-id>/images.json \
+  --visual-map <repo>/content-raw/<lesson-id>/visuals.json \
   --into <repo>/content/docs/<stage>/<lesson-id>.mdx
 
 # print the fragment instead
@@ -66,13 +68,14 @@ Manifest format, `content-raw/<lesson-id>/manifest.json`:
       "raw": "l1.md",
       "target": "content/docs/<stage>/<lesson-id>.mdx",
       "base_level": 3,
-      "image_map": "images.json"
+      "image_map": "images.json",
+      "visual_map": "visuals.json"
     }
   ]
 }
 ```
 
-`raw` and a path-valued `image_map` are relative to the manifest; `target` is relative to the repo root; `image_map` may also be an inline object. Prefer ChatGPT file ids (`file-...`) as image map keys: signed download URLs carry tokens and should not be committed. On a mismatch `--check` prints the lesson, segment and the first differing line in the MDX file. Exit codes: 0 ok, 1 mismatch or missing marker, 2 usage or input error.
+`raw` and path-valued `image_map` / `visual_map` are relative to the manifest; `target` is relative to the repo root; either map may also be an inline object. Prefer ChatGPT file ids (`file-...`) as image map keys: signed download URLs carry tokens and should not be committed. On a mismatch `--check` prints the lesson, segment and the first differing line in the MDX file. Exit codes: 0 ok, 1 mismatch, missing marker or a visual block without a map entry, 2 usage or input error.
 
 ## check_overlap.py
 

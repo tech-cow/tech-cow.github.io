@@ -214,6 +214,97 @@ class WholeDocumentTest(unittest.TestCase):
         self.assertEqual(conv("a\r\nb"), "a\nb")
 
 
+VISUAL_DOC = """Intro paragraph.
+{@body layout="stack"}
+{@body gap=2}
+<card title="Attention weights">
+  <box>
+    <row label="token">
+      {#each tokens as t}
+<box kind="cell">{t}</box>
+      {/each}
+    </row>
+<box>
+  <svg viewBox="0 0 10 10"><rect width="4" height="4"/></svg>
+</box>
+  </box>
+</card>
+Between the widgets {x}.
+
+<box tone="note">
+Plain box widget
+</box>
+
+```html
+<card title="not a widget">
+</card>
+```
+Outro."""
+
+VISUALS = {
+    "1": {"file": "chatgpt-visual-1.png", "alt": "Attention weights {demo}"},
+    "2": {"file": "chatgpt-visual-2.png", "alt": "Note"},
+}
+
+
+class VisualBlockTest(unittest.TestCase):
+    def test_blocks_replaced_with_screenshots(self):
+        r = ic.convert(VISUAL_DOC, lesson_id="demo", visual_map=VISUALS)
+        self.assertEqual(
+            r.body,
+            "Intro paragraph.\n\n"
+            "![Attention weights \\{demo\\}](/lessons/demo/chatgpt-visual-1.png)\n\n"
+            "Between the widgets \\{x\\}.\n\n"
+            "![Note](/lessons/demo/chatgpt-visual-2.png)\n\n"
+            "```html\n<card title=\"not a widget\">\n</card>\n```\n"
+            "Outro.",
+        )
+        self.assertEqual(r.visual_blocks, 2)
+
+    def test_body_lines_belong_to_block(self):
+        body = ic.convert(VISUAL_DOC, lesson_id="demo", visual_map=VISUALS).body
+        self.assertNotIn("@body", body)
+        self.assertNotIn("each", body)
+
+    def test_nested_column0_box_does_not_end_outer_box(self):
+        src = "<box>\n<box>\ninner\n</box>\nstill outer\n</box>\nafter"
+        r = ic.convert(src, lesson_id="demo", visual_map={"1": {"file": "v.png", "alt": "v"}})
+        self.assertEqual(r.body, "![v](/lessons/demo/v.png)\n\nafter")
+        self.assertEqual(r.visual_blocks, 1)
+
+    def test_card_in_code_block_is_not_a_visual(self):
+        src = "```\n<card>\n</card>\n```"
+        r = ic.convert(src, lesson_id="demo")
+        self.assertEqual((r.body, r.visual_blocks), (src, 0))
+
+    def test_indented_or_other_tags_are_not_visuals(self):
+        self.assertEqual(conv("  <card>\n  </card>"), "  \\<card>\n  \\</card>")
+        self.assertEqual(conv("<cards>x</cards>"), "\\<cards>x\\</cards>")
+
+    def test_missing_map_entry_is_error(self):
+        with self.assertRaises(ic.VisualError):
+            ic.convert(VISUAL_DOC, lesson_id="demo", visual_map={"1": VISUALS["1"]})
+        with self.assertRaises(ic.VisualError):
+            ic.convert(VISUAL_DOC, lesson_id="demo")
+
+    def test_unclosed_block_is_error(self):
+        with self.assertRaises(ic.VisualError):
+            ic.convert("<card>\nno end", lesson_id="demo", visual_map={"1": {"file": "v.png"}})
+
+    def test_idempotent(self):
+        once = ic.convert(VISUAL_DOC, lesson_id="demo", visual_map=VISUALS).body
+        self.assertEqual(ic.convert(once, lesson_id="demo").body, once)
+
+    def test_visual_map_validation(self):
+        with self.assertRaises(ic.ImportError_):
+            ic.load_visual_map({"0": {"file": "a.png"}}, Path("."))
+        with self.assertRaises(ic.ImportError_):
+            ic.load_visual_map({"1": {"file": "../a.png"}}, Path("."))
+        with self.assertRaises(ic.ImportError_):
+            ic.load_visual_map({"1": "a.png"}, Path("."))
+        self.assertEqual(ic.load_visual_map({"1": {"file": "a.png"}}, Path("."))[0], {"1": {"file": "a.png"}})
+
+
 class MarkerTest(unittest.TestCase):
     def test_extract_and_splice(self):
         page = "---\ntitle: x\n---\n\n## L1\n\n" + ic.wrap("l1", "old") + "\n\n## L2\n"
@@ -347,6 +438,41 @@ class CliTest(unittest.TestCase):
     def test_check_without_scope_exit_2(self):
         code, _, _ = self.run_main(["--check"])
         self.assertEqual(code, 2)
+
+    def test_visual_cli_missing_entry_exit_1_and_no_write(self):
+        raw = self.repo / "content-raw" / "self-attention" / "l1.md"
+        raw.write_text(VISUAL_DOC, encoding="utf-8")
+        vm = raw.parent / "visuals.json"
+        vm.write_text(json.dumps({"1": VISUALS["1"]}), encoding="utf-8")
+        before = self.page.read_text(encoding="utf-8")
+        code, _, err = self.run_main(
+            [str(raw), "--lesson-id", "self-attention", "--segment", "l1", "--visual-map", str(vm), "--into", str(self.page)]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("visual block 2", err)
+        self.assertEqual(self.page.read_text(encoding="utf-8"), before)
+
+    def test_visual_cli_sidecar_and_check(self):
+        raw = self.repo / "content-raw" / "self-attention" / "l1.md"
+        raw.write_text(VISUAL_DOC, encoding="utf-8")
+        vm = raw.parent / "visuals.json"
+        vm.write_text(json.dumps(VISUALS), encoding="utf-8")
+        code, _, _ = self.run_main(
+            [str(raw), "--lesson-id", "self-attention", "--segment", "l1", "--visual-map", str(vm), "--into", str(self.page)]
+        )
+        self.assertEqual(code, 0)
+        sidecar = json.loads((raw.parent / "l1.import.json").read_text(encoding="utf-8"))
+        self.assertEqual(sidecar["visual_blocks"], 2)
+        self.assertEqual(sidecar["params"]["visual_map_entries"], VISUALS)
+        self.assertEqual(sidecar["params"]["visual_map"], "content-raw/self-attention/visuals.json")
+        # manifest without visual_map: check must fail, not silently drop the widgets
+        code, out, _ = self.run_main(["--check", "--all"])
+        self.assertEqual(code, 1)
+        self.assertIn("no entry in --visual-map", out)
+        manifest = json.loads(self.manifest.read_text(encoding="utf-8"))
+        manifest["segments"][0]["visual_map"] = "visuals.json"
+        self.manifest.write_text(json.dumps(manifest), encoding="utf-8")
+        self.assertEqual(self.run_main(["--check", "--all"])[0], 0)
 
     def test_usage_errors(self):
         raw = self.repo / "content-raw" / "self-attention" / "l1.md"
