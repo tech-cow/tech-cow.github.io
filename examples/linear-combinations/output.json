@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "a.target",
+      "type": "ints",
+      "value": [
+        3,
+        -2
+      ]
+    },
+    {
+      "name": "a.v",
+      "type": "ints",
+      "value": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "a.w",
+      "type": "ints",
+      "value": [
+        3,
+        -1
+      ]
+    },
+    {
+      "name": "a.coords_vw",
+      "type": "strings",
+      "value": [
+        "-3/7",
+        "8/7"
+      ]
+    },
+    {
+      "name": "b.det_rank_vw_vu",
+      "type": "ints",
+      "value": [
+        [
+          -7,
+          2
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "b.rank_3d",
+      "type": "ints",
+      "value": [
+        2,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "c.tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " sat",
+        " on",
+        " the",
+        " mat",
+        " because",
+        " it",
+        " was",
+        " tired"
+      ]
+    },
+    {
+      "name": "c.token_ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        3332,
+        319,
+        262,
+        2603,
+        780,
+        340,
+        373,
+        10032
+      ]
+    },
+    {
+      "name": "c.h.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "c.h_last_first4",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.0803,
+        -0.0815,
+        0.1373,
+        -0.0582
+      ]
+    },
+    {
+      "name": "c.basis_equal",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "d.head",
+      "type": "int",
+      "value": 0
+    },
+    {
+      "name": "d.v.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        10,
+        64
+      ]
+    },
+    {
+      "name": "d.att.shape",
+      "type": "shape",
+      "value": [
+        1,
+        12,
+        10,
+        10
+      ]
+    },
+    {
+      "name": "d.weights_last",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.2199,
+        0.0784,
+        0.1669,
+        0.0575,
+        0.0733,
+        0.0475,
+        0.0738,
+        0.0603,
+        0.0645,
+        0.1578
+      ]
+    },
+    {
+      "name": "d.weights_sum",
+      "type": "float",
+      "decimals": 4,
+      "value": 1.0
+    },
+    {
+      "name": "d.y_last_first4",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.0119,
+        -0.0136,
+        0.0454,
+        -0.0362
+      ]
+    },
+    {
+      "name": "d.rank_values",
+      "type": "int",
+      "value": 10
+    },
+    {
+      "name": "d.max_abs_diff_head",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "d.max_abs_diff_attn",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "e.g.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        3072
+      ]
+    },
+    {
+      "name": "e.c_proj.weight.shape",
+      "type": "shape",
+      "value": [
+        768,
+        3072
+      ]
+    },
+    {
+      "name": "e.z_last_first4",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        1.2555,
+        0.6067,
+        -1.0095,
+        -0.1112
+      ]
+    },
+    {
+      "name": "e.max_abs_diff_cols",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "e.max_abs_diff_mlp",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "e.positive_small",
+      "type": "ints",
+      "value": [
+        729,
+        119
+      ]
+    },
+    {
+      "name": "e.top3_columns",
+      "type": "ints",
+      "value": [
+        1344,
+        1115,
+        384
+      ]
+    },
+    {
+      "name": "e.top3_largest_dim",
+      "type": "ints",
+      "value": [
+        266,
+        266,
+        385
+      ]
+    },
+    {
+      "name": "e.top3_largest_share",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        0.262,
+        0.3887,
+        0.0199
+      ]
+    },
+    {
+      "name": "e.top3_dims_for_90pct",
+      "type": "ints",
+      "value": [
+        106,
+        41,
+        330
+      ]
+    },
+    {
+      "name": "e.max_abs_diff_block",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}
