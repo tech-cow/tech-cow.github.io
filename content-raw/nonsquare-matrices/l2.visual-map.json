@@ -1,0 +1,86 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：从几何直觉 R² 到 R³、数学运算 y = Ax、PyTorch 的 Y = XWᵀ + b，到 GPT-2 推理里的 768 → 3072 → 768 和 768 → 50257"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：视频里的矩阵 M = [[2, 0], [-1, 1], [-2, 1]]：第一列是 i-hat 的落点 (2, -1, -2)，第二列是 j-hat 的落点 (0, 1, 1)；列数 2 是输入维度，行数 3 是输出维度"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：M 的两列和它们的线性组合都落在三维空间里同一个二维列空间平面上；输出坐标数 3，列空间维度 (rank) 2"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：用滑块设定输入 (3, 2)，M 乘它得到 (6, -1, -4) = 3 × (2, -1, -2) + 2 × (0, 1, 1)，并验证 6 - 2 × (-1) + 2 × (-4) = 0，输出仍在列空间内"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：M 的形状 [3, 2] 和 u 的形状 [3] 内部维度 2 ≠ 3，无法相乘"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：A @ M 先从 2D 升到 3D 再降回 2D，得到 [[-3, 5], [-21, 14]]，rank 2；M @ A 先从 3D 降到 2D 再升回 3D，得到 [[6, 2, 8], [-2, 4, 5], [-5, 3, 1]]，形状 [3, 3] 但 rank 只有 2"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：批量计算：X [4, 2] 乘 Wᵀ [2, 3] 得到 Y [4, 3]，4 个二维输入一次变成 4 个三维输出"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 中各层输出的特征维度条形图：hidden state 768、attn.c_attn 2304、attn.c_proj 768、mlp.c_fc 3072、mlp.c_proj 768，lm_head 输出 50,257"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：同一个线性层的三种写法：数学教材的 W [3072, 768] 乘列向量 x [768]，nn.Linear 的 x 乘 Wᵀ [768, 3072]，Hugging Face Conv1D 的 x 乘 W_HF [768, 3072]，结果都是 [3072]"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：Hugging Face 的 [768, 3072] 转置后就是 nanoGPT 的 [3072, 768]，同样 2,359,296 个权重，两种行列布局"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：768 维输入到 3072 维输出的全连接示意，每个输出 (例如 y3) 都是输入和一列权重的一次点积"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：单个 c_fc.weight 的存储量：2,359,296 个参数，FP16 每个 2 bytes，共 4,718,592 bytes (4.50 MiB)，可切换 FP32、BF16、INT8"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 参数构成：总数 124,439,808，非方阵权重 116,454,144 (93.6%)，其中 12 层 Attention QKV 21,233,664、12 层 MLP c_fc 和 c_proj 各 28,311,552、lm_head / wte 38,597,376"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：例句 The cat sat on the mat because it was tired 的 10 个 token，batch size 1，sequence length 10"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：张量 [1, 10, 768] 三个维度的含义：batch 1 (句子数)、sequence 10 (token 数)、features 768 (每个 token 的维度)"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：hidden state [1, 10, 768] 经过 c_attn (W [2304, 768]) 变成 [1, 10, 2304]，再切成 Q、K、V 各 768 维，可拆成 12 个 64 维的 attention head"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：MLP 的形状变化：[1, 10, 768] 经过 c_fc (W_up [3072, 768]) 升到 [1, 10, 3072]，GELU 不改变形状，再经过 c_proj (W_down [768, 3072]) 降回 [1, 10, 768]"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：最后一个 token 的 768 维隐藏状态乘 lm_head.weight [50257, 768] (50,257 个长度 768 的行向量)，得到 50,257 个 logits"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：例句之后的 top 5 下一个 token 及其 logit：「.」 -73.2572、「 and」 -73.5353、「,」 -73.6213、「 of」 -74.0134、「 from」 -75.0928"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的示意图：一句话走完 GPT-2 small 的完整形状流：token IDs [1, 10]、embedding [1, 10, 768]、c_attn [1, 10, 2304]、Q/K/V、c_fc [1, 10, 3072]、c_proj [1, 10, 768]、12 层和 ln_f 之后取最后一个 token [768]、lm_head [50257]"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Implementation 自测：5 道选择题，问 [3072, 768] 矩阵的变换方向、nn.Linear(768, 3072) 的 weight.shape、[2, 10, 768] 经过 c_fc 的形状、768 → 3072 线性变换的最大秩、lm_head 为什么能输出 50257 个 logits"
+  }
+}

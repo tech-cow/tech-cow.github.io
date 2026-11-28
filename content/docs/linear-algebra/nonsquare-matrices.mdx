@@ -2,28 +2,1348 @@
 title: "Nonsquare Matrices"
 description: "为什么一个 [768, 3072] 的矩阵能把 768 维向量变成 3072 维。"
 lesson_id: nonsquare-matrices
-status: planned
+status: draft
 author_reviewed_at:
-video_start: 0
+video_start: 44
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释线性代数里非方阵的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的示意图和交互图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### 非方阵（Non-square Matrix）
+
+#### 1. 核心概念
+
+非方阵是指**行数和列数不相等的矩阵**。
+
+但从线性变换的角度理解，非方阵更重要的意义是：
+
+**它描述了不同维度的向量空间之间的线性变换。**
+
+假设一个矩阵：
+
+$$
+A\in\mathbb R^{m\times n}
+$$
+
+那么它所描述的线性变换就是：
+
+$$
+A:\mathbb R^n\rightarrow\mathbb R^m
+$$
+
+其中：
+
+- $n$：列数，决定输入向量的维度。
+- $m$：行数，决定输出向量的维度。
+
+![ChatGPT 生成的示意图：3 × 1 的输入向量 (x1, x2, x3) 经过 2 × 3 的矩阵 A，变成 2 × 1 的输出向量 (y1, y2)，三维变二维](/lessons/nonsquare-matrices/l1-visual-1.png)
+
+#### 2. 非方阵的两种类型
+
+| 矩阵类型 | 形状 | 线性变换 | 作用 |
+|---|---|---|---|
+| 方阵 | $3\times3$ | 3D → 3D | 维度不变 |
+| 宽矩阵 | $2\times3$ | 3D → 2D | 降维 |
+| 高矩阵 | $3\times2$ | 2D → 3D | 升维 |
+
+#### 3. 宽矩阵：降维变换
+
+假设有一个 $2\times3$ 的矩阵：
+
+$$
+A=\begin{bmatrix}
+1&0&0\\
+0&1&0
+\end{bmatrix}
+$$
+
+将它作用于一个三维向量：
+
+$$
+\begin{bmatrix}
+1&0&0\\
+0&1&0
+\end{bmatrix}
+\begin{bmatrix}
+x\\y\\z
+\end{bmatrix}
+=
+\begin{bmatrix}
+x\\y
+\end{bmatrix}
+$$
+
+这个矩阵直接丢弃了向量的第三个分量，将三维空间中的点投影到二维空间。
+
+![ChatGPT 生成的示意图：三维向量 (x, y, z) 投影到 xy 平面上，变成 (x, y, 0)](/lessons/nonsquare-matrices/l1-visual-2.png)
+
+这种变换必然会产生信息损失。例如：
+
+$$
+\begin{bmatrix}2\\3\\4\end{bmatrix}
+\rightarrow
+\begin{bmatrix}2\\3\end{bmatrix}
+$$
+
+$$
+\begin{bmatrix}2\\3\\9\end{bmatrix}
+\rightarrow
+\begin{bmatrix}2\\3\end{bmatrix}
+$$
+
+两个不同的输入得到了相同的输出，因此无法仅通过输出唯一恢复原始输入。
+
+#### 4. 高矩阵：升维变换
+
+假设有一个 $3\times2$ 的矩阵：
+
+$$
+B=\begin{bmatrix}
+1&0\\
+0&1\\
+1&1
+\end{bmatrix}
+$$
+
+将它作用于一个二维向量：
+
+$$
+\begin{bmatrix}
+1&0\\
+0&1\\
+1&1
+\end{bmatrix}
+\begin{bmatrix}
+x\\y
+\end{bmatrix}
+=
+\begin{bmatrix}
+x\\y\\x+y
+\end{bmatrix}
+$$
+
+这就将二维向量映射到了三维空间。
+
+![ChatGPT 生成的示意图：矩阵 B 把二维平面上的 (x, y) 送到三维空间里的平面 z = x + y 上，得到 (x, y, x + y)](/lessons/nonsquare-matrices/l1-visual-3.png)
+
+这里需要注意一个非常重要的区别：
+
+**升维不代表增加了独立信息。**
+
+虽然输出具有三个分量，但第三个分量完全由前两个分量决定。因此，输出空间虽然是三维的，但所有可能输出构成的子空间仍然只有二维。
+
+#### 5. 从基向量的角度理解非方阵
+
+矩阵的每一列，都代表一个输入标准基向量经过线性变换后的位置。
+
+例如：
+
+$$
+A=
+\begin{bmatrix}
+\color{#2563eb}{2}&\color{#16a34a}{1}&\color{#9333ea}{3}\\
+\color{#2563eb}{1}&\color{#16a34a}{4}&\color{#9333ea}{2}
+\end{bmatrix}
+$$
+
+这个矩阵描述了三维空间中的三个标准基向量，在二维空间中的新位置。
+
+![ChatGPT 生成的示意图：三个输入基向量 e1、e2、e3 经过矩阵 A，分别落在二维平面上的 (2, 1)、(1, 4)、(3, 2)](/lessons/nonsquare-matrices/l1-visual-4.png)
+
+因此，矩阵乘法可以理解为对这些变换后的基向量进行线性组合：
+
+$$
+A\vec{v}
+=
+x\begin{bmatrix}2\\1\end{bmatrix}
++y\begin{bmatrix}1\\4\end{bmatrix}
++z\begin{bmatrix}3\\2\end{bmatrix}
+$$
+
+无论是方阵还是非方阵，其线性变换的底层原理都是一样的。
+
+#### 6. 非方阵与矩阵的秩（Rank）
+
+矩阵的形状决定输入和输出空间的维度，而矩阵的秩决定变换后实际具有多少个独立维度。
+
+$$
+\operatorname{rank}(A)\leq\min(m,n)
+$$
+
+| 矩阵形状 | 输入维度 | 输出维度 | 最大秩 |
+|---|---:|---:|---:|
+| 2 × 3 | 3 | 2 | 2 |
+| 3 × 2 | 2 | 3 | 2 |
+| 4 × 8 | 8 | 4 | 4 |
+| 8 × 4 | 4 | 8 | 4 |
+
+此外，非方阵没有通常意义上的双侧逆矩阵，也没有通常意义上的行列式，但在满足相应条件时可以存在左逆、右逆，也可以使用伪逆（Pseudoinverse）。
+
+#### 7. 交互式理解
+
+可以调整下面的输入向量以及矩阵形状，观察升维和降维的过程。
+
+![ChatGPT 生成的交互图 (截图)：用滑块设定 x、y、z，矩阵 \[\[1, 0, 0\], \[0, 1, 0\]\] 把 (2, 3, 4) 变成 (2, 3)，输入维度 3、输出维度 2，改变 z 时输出不变](/lessons/nonsquare-matrices/l1-visual-5.png)
+
+#### 8. 非方阵在 Transformer 中的应用
+
+非方阵在深度学习中非常常见，尤其是 Transformer 的线性投影和 MLP。
+
+例如，一个隐藏层维度为 768、中间层维度为 3072 的 Transformer MLP：
+
+![ChatGPT 生成的示意图：768 维向量经过 W1 (3072 × 768) 升到 3072 维，经过 GELU 后再由 W2 (768 × 3072) 降回 768 维](/lessons/nonsquare-matrices/l1-visual-6.png)
+
+其数学表达式（采用列向量约定，省略偏置项）为：
+
+$$
+h=\operatorname{GELU}(W_1x)
+$$
+
+$$
+y=W_2h
+$$
+
+第一个非方阵负责将特征映射到更高维的空间，经过非线性激活后，第二个非方阵再将特征映射回原来的维度。
+
+这种结构使神经网络能够学习更加复杂的非线性特征关系。
+
+---
+
+#### 9. 总结
+
+| 概念 | 本质 |
+|---|---|
+| 向量 | 空间中的元素 |
+| 矩阵 | 线性变换的数值表示 |
+| 方阵 | 输入与输出空间维度相同的线性变换 |
+| 非方阵 | 输入与输出空间维度不同的线性变换 |
+| 矩阵的列 | 输入标准基向量变换后的位置 |
+| 矩阵的秩 | 变换后独立子空间的维度 |
+
+最重要的是建立下面这个心智模型：
+
+$$
+\boxed{
+A_{m\times n}:\mathbb R^n\rightarrow\mathbb R^m
+}
+$$
+
+**列数决定从什么维度的空间出发，行数决定到达什么维度的空间，秩决定实际能够覆盖多少个独立维度。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+下面的输出由 [`examples/nonsquare-matrices/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/nonsquare-matrices/run.py) 在 CPU 上运行得到：前半部分用视频里的 3 × 2、2 × 3 和 1 × 2 矩阵验证"列数是输入维度、行数是输出维度"，检查 3 × 2 矩阵对 (3, 2) 和 1000 个随机整数输入的输出都落在三维空间里同一个过原点的平面上，再看非方阵相乘时形状怎么接起来、nn.Linear 怎样按 [out, in] 存这样的矩阵；后半部分用 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`，nanoGPT commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)) 列出 attn.c_attn、mlp.c_fc、mlp.c_proj 和 lm_head 这几个非方阵的形状和参数量 (方阵 attn.c_proj 作对照)，并让一句话走一遍模型，把最后一个 token 经过 ln_f 之后的 768 维 hidden state 手动乘以 lm_head.weight 的转置，得到 50257 个 logits，和 nanoGPT 自己的 forward 结果一致。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/nonsquare-matrices/run.py
+```
+
+<OutputBlock src="examples/nonsquare-matrices/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：视频里的 3 × 2 矩阵把 (3, 2) 映射成 (6, -1, -4)；GPT-2 small 里 c_attn、c_fc、c_proj 和 lm_head 的输入输出宽度 (T = 10)](/lessons/nonsquare-matrices/nonsquare-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：3 × 2 矩阵 [[2, 0], [-1, 1], [-2, 1]]，第一列是 i-hat 的落点，第二列是 j-hat 的落点，右边是落点所在的三维平面](/lessons/nonsquare-matrices/frame-1m46s.webp)
+
+*截图来自 3Blue1Brown，[《Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra》](https://www.youtube.com/watch?v=v8VSDg_WQlA&t=106s) 1:46。*
+
+![视频截图：同一个矩阵标出 2 columns 和 3 rows，即 3 × 2 矩阵](/lessons/nonsquare-matrices/frame-1m55s.webp)
+
+*截图来自 3Blue1Brown，[《Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra》](https://www.youtube.com/watch?v=v8VSDg_WQlA&t=115s) 1:55。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 代码和真实运行输出、视频的英文字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构，并和视频里"列是基向量的落点，列数是输入维度，行数是输出维度"的讲法对应起来。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的示意图和交互图以截图呈现。
+
+{/* chatgpt:begin l2 */}
+### 非方阵：维度之间的变换 — Implementation
+
+这份 `examples/nonsquare-matrices/run.py` 的核心任务，是把 3Blue1Brown 视频里的二维到三维线性变换，连接到 GPT-2 small 中真实的高维矩阵运算。
+
+本节最重要的结论是：
+
+**非方阵并不是一种特殊的矩阵运算，它仍然是在对基向量变换后的落点做线性组合，只不过输入空间和输出空间的维度不同。**
+
+GPT-2 中的 $768\rightarrow3072$，与视频中的 $2\rightarrow3$，在数学机制上完全相同。
+
+#### 1. 整体代码结构
+
+| 代码部分 | 实验内容 | 核心知识 |
+|---|---|---|
+| a | 视频中的 $3\times2$ 矩阵 | 升维、列空间、秩 |
+| b | 其他非方阵与矩阵复合 | 降维、点积、维度匹配 |
+| c | PyTorch `nn.Linear` | 批量计算、权重转置 |
+| d | GPT-2 small 真实权重 | 权重形状、参数量、存储开销 |
+| e | GPT-2 真实 forward pass | 隐藏状态升降维、logits |
+
+这五部分构成了一条完整的学习路径：
+
+![ChatGPT 生成的示意图：从几何直觉 R² 到 R³、数学运算 y = Ax、PyTorch 的 Y = XWᵀ + b，到 GPT-2 推理里的 768 → 3072 → 768 和 768 → 50257](/lessons/nonsquare-matrices/l2-visual-1.png)
+
+下面按代码的执行顺序，对照你提供的实际运行输出展开。
+
+#### 2. 初始化：准备真实且可复现的实验
+
+代码开头设置了几个实验条件：
+
+```python
+torch.manual_seed(1337)
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+device = torch.device("cpu")
+```
+
+| 设置 | 作用 |
+|---|---|
+| `manual_seed(1337)` | 固定随机种子 |
+| `deterministic_algorithms(True)` | 使用确定性计算算法 |
+| `set_num_threads(1)` | 固定 CPU 计算线程数 |
+| `device("cpu")` | 在 CPU 上运行实验 |
+| `GPT2_REVISION` | 固定 GPT-2 预训练权重版本 |
+| `NANOGPT_COMMIT` | 标识固定的 nanoGPT 源码版本 |
+
+`load_nanogpt()` 负责导入本地 nanoGPT 源码，`build_gpt2_small()` 负责构建模型并复制 Hugging Face 的预训练权重。
+
+其他辅助函数，例如 `shape()`、`rank()`、`rnd()`，主要负责获取形状、计算矩阵秩和格式化实验结果。
+
+代码最后同时生成 `output.txt` 和 `output.json`，分别用于人工阅读和结构化记录。
+
+这些是实验基础设施，不是本节的数学核心。
+
+---
+
+#### 3. Part A：从二维到三维的线性变换
+
+##### 3.1 构建视频中的矩阵
+
+```python
+M = torch.tensor([
+    [ 2, 0],
+    [-1, 1],
+    [-2, 1]
+], dtype=torch.long)
+
+v = torch.tensor([3, 2], dtype=torch.long)
+
+Mv = M @ v
+```
+
+对应的数学表达式：
+
+$$
+M=
+\begin{bmatrix}
+2&0\\
+-1&1\\
+-2&1
+\end{bmatrix}
+\qquad
+v=
+\begin{bmatrix}
+3\\2
+\end{bmatrix}
+$$
+
+这正是你上传的两张视频截图里的矩阵。
+
+![ChatGPT 生成的示意图：视频里的矩阵 M = \[\[2, 0\], \[-1, 1\], \[-2, 1\]\]：第一列是 i-hat 的落点 (2, -1, -2)，第二列是 j-hat 的落点 (0, 1, 1)；列数 2 是输入维度，行数 3 是输出维度](/lessons/nonsquare-matrices/l2-visual-2.png)
+
+视频 1:46 和 1:55 的两帧分别解释了矩阵的几何含义和形状含义。
+
+输入空间的两个标准基向量：
+
+$$
+\hat i=\begin{bmatrix}1\\0\end{bmatrix},
+\quad
+\hat j=\begin{bmatrix}0\\1\end{bmatrix}
+$$
+
+经过变换后，分别成为矩阵的第一列和第二列。
+
+##### 3.2 矩阵乘法就是基向量落点的线性组合
+
+代码接下来使用另一种方式计算同一个结果：
+
+```python
+by_columns = v[0] * M[:, 0] + v[1] * M[:, 1]
+
+assert torch.equal(Mv, by_columns)
+```
+
+这里的索引含义是：
+
+- `M[:, 0]`：取第一列，即第一个基向量的落点。
+- `M[:, 1]`：取第二列，即第二个基向量的落点。
+- `v[0]` 和 `v[1]`：两个落点的线性组合系数。
+
+因此：
+
+$$
+\begin{aligned}
+Mv
+&=3\begin{bmatrix}2\\-1\\-2\end{bmatrix}
++2\begin{bmatrix}0\\1\\1\end{bmatrix}\\[6pt]
+&=\begin{bmatrix}6\\-3\\-6\end{bmatrix}
++\begin{bmatrix}0\\2\\2\end{bmatrix}\\[6pt]
+&=\begin{bmatrix}6\\-1\\-4\end{bmatrix}
+\end{aligned}
+$$
+
+实际输出：
+
+```text
+M.shape = [3, 2]
+v.shape = [2]
+M @ v = (6, -1, -4), shape [3]
+```
+
+形状变化为：
+
+$$
+\underbrace{M}_{[3,2]}
+\underbrace{v}_{[2]}
+=
+\underbrace{Mv}_{[3]}
+$$
+
+这就是升维最基本的实现方式。输入只有两个数字，输出却有三个数字。
+
+##### 3.3 为什么升维后的结果仍然只在一个平面上？
+
+代码进一步计算矩阵的秩，以及两列向量的叉积：
+
+```python
+rank_M = rank(M)
+
+normal = torch.linalg.cross(M[:, 0], M[:, 1])
+
+V = torch.randint(-9, 10, (2, 1000))
+
+on_plane = bool(torch.all(normal @ (M @ V) == 0))
+```
+
+实际输出：
+
+```text
+rank(M) = 2
+normal = (1, -2, 2)
+normal . (M @ v) = 0
+1000 seeded random 2D inputs: True
+```
+
+这里涉及两个不同的维度概念。
+
+![ChatGPT 生成的示意图：M 的两列和它们的线性组合都落在三维空间里同一个二维列空间平面上；输出坐标数 3，列空间维度 (rank) 2](/lessons/nonsquare-matrices/l2-visual-3.png)
+
+两列向量的叉积是平面的法向量：
+
+$$
+n=
+\begin{bmatrix}2\\-1\\-2\end{bmatrix}
+\times
+\begin{bmatrix}0\\1\\1\end{bmatrix}
+=
+\begin{bmatrix}1\\-2\\2\end{bmatrix}
+$$
+
+因此所有输出都满足平面方程：
+
+$$
+x-2y+2z=0
+$$
+
+把实际输出 $(6,-1,-4)$ 代入：
+
+$$
+6-2(-1)+2(-4)=0
+$$
+
+代码随机生成了 1000 个二维输入：
+
+```text
+M         [3, 2]
+V         [2, 1000]
+M @ V     [3, 1000]
+normal    [3]
+```
+
+对这 1000 个输出分别与法向量做点积，全部为零。
+
+这与视频中展示的二维平面完全对应。随机实验验证了具体样本，而列向量的线性组合关系从数学上保证了所有输入都满足这一性质。
+
+##### 3.4 交互理解：改变输入坐标
+
+![ChatGPT 生成的交互图 (截图)：用滑块设定输入 (3, 2)，M 乘它得到 (6, -1, -4) = 3 × (2, -1, -2) + 2 × (0, 1, 1)，并验证 6 - 2 × (-1) + 2 × (-4) = 0，输出仍在列空间内](/lessons/nonsquare-matrices/l2-visual-4.png)
+
+无论怎样改变两个输入坐标，输出始终只有两个独立的变化方向。
+
+这也是理解 GPT-2 MLP 升维时需要保留的一个重要直觉：**增加坐标数量，不等于凭空增加独立信息。**
+
+---
+
+#### 4. Part B：其他非方阵与矩阵复合
+
+##### 4.1 3D → 2D：降维
+
+```python
+A = torch.tensor([
+    [3, 1, 4],
+    [1, 5, 9]
+])
+
+u = torch.tensor([1, 1, 1])
+
+Au = A @ u
+```
+
+$$
+\begin{bmatrix}
+3&1&4\\
+1&5&9
+\end{bmatrix}
+\begin{bmatrix}1\\1\\1\end{bmatrix}
+=
+\begin{bmatrix}8\\15\end{bmatrix}
+$$
+
+实际输出：
+
+```text
+A.shape = [2, 3]
+A @ (1, 1, 1) = (8, 15)
+shape [3] -> [2]
+```
+
+此时有三个输入基向量，但是每个基向量的落点只需要两个坐标。
+
+因此，矩阵有三列、两行。
+
+与前面的升维不同，三维到二维的线性变换必然无法保留所有独立的输入方向。不同的三维输入可能得到相同的二维输出。
+
+##### 4.2 2D → 1D：点积
+
+```python
+L = torch.tensor([[1, 2]])
+
+Lv = L @ v
+
+dot = torch.dot(L[0], v)
+```
+
+$$
+\begin{bmatrix}1&2\end{bmatrix}
+\begin{bmatrix}3\\2\end{bmatrix}
+=
+\begin{bmatrix}7\end{bmatrix}
+$$
+
+实际输出：
+
+```text
+L.shape = [1, 2]
+L @ (3, 2) = (7)
+shape [2] -> [1]
+
+dot product = 7
+```
+
+这与视频 3:00 之后讲解的数轴变换对应。
+
+从矩阵乘法的角度看，这是一个二维向量到一维向量的映射；从点积的角度看，这是两个二维向量计算出一个数。
+
+两种计算在数值上完全相同，只是 `L @ v` 的结果是形状 `[1]` 的张量，而 `torch.dot()` 返回零维标量张量。
+
+这一点会直接用于后面的 `lm_head`：每一个 logit 都是一次这样的高维点积。
+
+##### 4.3 为什么有些矩阵无法相乘？
+
+```python
+M @ u
+```
+
+```text
+M.shape = [3, 2]
+u.shape = [3]
+
+RuntimeError raised: True
+```
+
+![ChatGPT 生成的示意图：M 的形状 \[3, 2\] 和 u 的形状 \[3\] 内部维度 2 ≠ 3，无法相乘](/lessons/nonsquare-matrices/l2-visual-5.png)
+
+矩阵 `M` 只描述了两个输入基向量的落点，而 `u` 提供了三个线性组合系数。第三个系数没有对应的列向量。
+
+这不仅是 PyTorch 的语法限制，也是数学上的维度不匹配。
+
+##### 4.4 矩阵复合：为什么顺序很重要？
+
+```python
+AM = A @ M
+MA = M @ A
+```
+
+![ChatGPT 生成的示意图：A @ M 先从 2D 升到 3D 再降回 2D，得到 \[\[-3, 5\], \[-21, 14\]\]，rank 2；M @ A 先从 3D 降到 2D 再升回 3D，得到 \[\[6, 2, 8\], \[-2, 4, 5\], \[-5, 3, 1\]\]，形状 \[3, 3\] 但 rank 只有 2](/lessons/nonsquare-matrices/l2-visual-6.png)
+
+实际输出：
+
+```text
+rank(A @ M) = 2
+rank(M @ A) = 2
+```
+
+虽然 `M @ A` 是一个三阶方阵，但它的秩只有 2，因为所有输入都必须经过二维空间。
+
+一般来说：
+
+$$
+\operatorname{rank}(AB)
+\leq
+\min(\operatorname{rank}(A),\operatorname{rank}(B))
+$$
+
+这说明矩阵的形状决定了它连接哪些空间，而矩阵的秩决定了它实际保留多少独立方向。
+
+---
+
+#### 5. Part C：从数学矩阵过渡到 PyTorch nn.Linear
+
+这一部分非常重要，因为它解决了数学教材与深度学习代码之间的表示差异。
+
+##### 5.1 创建线性层
+
+```python
+lin = torch.nn.Linear(2, 3)
+
+with torch.no_grad():
+    lin.weight.copy_(M.to(torch.float32))
+    lin.bias.zero_()
+```
+
+`nn.Linear(2, 3)` 表示：
+
+```python
+in_features  = 2
+out_features = 3
+```
+
+但它存储的权重形状是：
+
+```text
+lin.weight.shape = [3, 2]
+lin.bias.shape   = [3]
+```
+
+这与视频里的矩阵完全一致：
+
+$$
+W=
+\begin{bmatrix}
+2&0\\
+-1&1\\
+-2&1
+\end{bmatrix}
+$$
+
+将 bias 设置为零，是为了让这个实验成为严格意义上的线性变换，与视频中原点保持不动的情况对应。
+
+##### 5.2 为什么 PyTorch 使用 weight.T？
+
+数学教材通常将向量写成列向量：
+
+$$
+y=Wx
+$$
+
+但是深度学习代码通常将多个输入向量按行排列：
+
+```python
+X = torch.tensor([
+    [3, 2],
+    [1, 0],
+    [0, 1],
+    [1, 1]
+], dtype=torch.float32)
+
+Y = lin(X)
+```
+
+现在 `X` 的每一行都是一个二维向量。
+
+因此 PyTorch 的计算在数学上等价于：
+
+```python
+Y = X @ lin.weight.T + lin.bias
+```
+
+![ChatGPT 生成的示意图：批量计算：X \[4, 2\] 乘 Wᵀ \[2, 3\] 得到 Y \[4, 3\]，4 个二维输入一次变成 4 个三维输出](/lessons/nonsquare-matrices/l2-visual-7.png)
+
+实际输出：
+
+| 输入 | 输出 |
+|---|---|
+| `(3, 2)` | `(6, -1, -4)` |
+| `(1, 0)` | `(2, -1, -2)` |
+| `(0, 1)` | `(0, 1, 1)` |
+| `(1, 1)` | `(2, 0, -1)` |
+
+注意第二、第三行输入恰好是两个标准基向量，它们的输出恰好是原始矩阵的两列。
+
+代码还进行了逐个向量计算的对照：
+
+```python
+Y_rows = torch.stack([
+    M.to(torch.float32) @ x for x in X
+])
+
+assert torch.equal(Y, Y_rows)
+```
+
+实际输出：
+
+```text
+Row i of y equals M @ (row i of x): True
+```
+
+这个实验说明，PyTorch 批量计算和视频里的单个向量线性变换是同一件事。
+
+---
+
+#### 6. Part D：GPT-2 small 中真实的非方阵
+
+代码现在不再使用手工构造的小矩阵，而是加载真实的 GPT-2 small 预训练权重。
+
+##### 6.1 模型配置
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+| 配置 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | Attention Head 数量 |
+| `n_embd` | 768 | Hidden State 维度 |
+| `vocab_size` | 50,257 | 词表大小 |
+| `block_size` | 1,024 | 最大上下文长度配置 |
+
+代码取出第一个 Transformer Block 的四个线性层，以及模型末尾的 `lm_head`。
+
+```python
+block0 = model.transformer.h[0]
+
+layers = [
+    ("attn.c_attn", block0.attn.c_attn),
+    ("attn.c_proj", block0.attn.c_proj),
+    ("mlp.c_fc", block0.mlp.c_fc),
+    ("mlp.c_proj", block0.mlp.c_proj),
+    ("lm_head", model.lm_head),
+]
+```
+
+##### 6.2 真实权重形状
+
+以下是实际运行输出中的结果，采用 nanoGPT 的 `nn.Linear` 权重布局：
+
+| 权重 | Shape `[out, in]` | 维度变换 | 权重参数量 |
+|---|---|---|---:|
+| `attn.c_attn` | `[2304, 768]` | 768 → 2304 | 1,769,472 |
+| `attn.c_proj` | `[768, 768]` | 768 → 768 | 589,824 |
+| `mlp.c_fc` | `[3072, 768]` | 768 → 3072 | 2,359,296 |
+| `mlp.c_proj` | `[768, 3072]` | 3072 → 768 | 2,359,296 |
+| `lm_head` | `[50257, 768]` | 768 → 50257 | 38,597,376 |
+
+这些矩阵承担不同功能，但它们的基础数学运算都是线性变换。
+
+![ChatGPT 生成的示意图：GPT-2 中各层输出的特征维度条形图：hidden state 768、attn.c_attn 2304、attn.c_proj 768、mlp.c_fc 3072、mlp.c_proj 768，lm_head 输出 50,257](/lessons/nonsquare-matrices/l2-visual-8.png)
+
+`attn.c_attn` 将三个独立的 Q、K、V 投影合并为一个大矩阵。
+
+`mlp.c_fc` 负责扩展特征维度，`mlp.c_proj` 负责将特征维度恢复为 768。
+
+`lm_head` 将隐藏状态映射到词表中的每一个 token 对应的分数。
+
+这些非方阵就是 Transformer 中不同维度空间之间的连接器。
+
+---
+
+#### 7. 为什么 c_fc 有时是 [768, 3072]，有时是 [3072, 768]？
+
+这是本节最关键的工程问题。
+
+##### 7.1 三种表示方式
+
+![ChatGPT 生成的示意图：同一个线性层的三种写法：数学教材的 W \[3072, 768\] 乘列向量 x \[768\]，nn.Linear 的 x 乘 Wᵀ \[768, 3072\]，Hugging Face Conv1D 的 x 乘 W_HF \[768, 3072\]，结果都是 \[3072\]](/lessons/nonsquare-matrices/l2-visual-9.png)
+
+以上公式暂时省略了 bias，以便专注于矩阵形状。
+
+三种写法表达的是同一个输入输出关系：
+
+$$
+\mathbb R^{768}\rightarrow\mathbb R^{3072}
+$$
+
+区别只是向量采用什么排列方式，以及权重采用什么存储布局。
+
+##### 7.2 对照真实权重转换代码
+
+```python
+transposed = [
+    "attn.c_attn.weight",
+    "attn.c_proj.weight",
+    "mlp.c_fc.weight",
+    "mlp.c_proj.weight",
+]
+```
+
+这些权重在从 Hugging Face 复制到 nanoGPT 时，需要进行转置：
+
+```python
+assert sd_hf[k].shape[::-1] == sd[k].shape
+
+with torch.no_grad():
+    sd[k].copy_(sd_hf[k].t())
+```
+
+其中：
+
+```python
+sd_hf[k]       # Hugging Face 权重
+sd[k]          # nanoGPT 权重
+sd_hf[k].t()   # 转置后的 Hugging Face 权重
+```
+
+真实运行结果：
+
+```text
+Hugging Face c_fc.weight  [768, 3072]
+nanoGPT c_fc.weight       [3072, 768]
+
+Hugging Face c_fc.weight.T equals
+nanoGPT c_fc.weight: True
+```
+
+这里的 `True` 不仅说明两者转置后的形状一致，也说明对应元素的数值完全一致。
+
+##### 7.3 直观理解权重转置
+
+![ChatGPT 生成的示意图：Hugging Face 的 \[768, 3072\] 转置后就是 nanoGPT 的 \[3072, 768\]，同样 2,359,296 个权重，两种行列布局](/lessons/nonsquare-matrices/l2-visual-10.png)
+
+视频中的规律并没有失效，而是需要结合矩阵的表示约定。
+
+| 权重存储格式 | 输入基向量的落点 | 输入维度 | 输出维度 |
+|---|---|---|---|
+| `[out, in]` | 每一列 | 列数 | 行数 |
+| `[in, out]` | 每一行 | 行数 | 列数 |
+
+以后阅读模型源码时，不能仅凭矩阵形状就判断变换方向，必须同时查看它采用的是 `W @ x`、`x @ W`，还是 `x @ W.T`。
+
+---
+
+#### 8. 为什么 768 个数字能够变成 3072 个数字？
+
+现在直接回答本节的核心问题。
+
+假设输入隐藏状态为：
+
+$$
+x=[x_1,x_2,\ldots,x_{768}]
+$$
+
+Hugging Face 形式的权重矩阵为：
+
+$$
+W\in\mathbb R^{768\times3072}
+$$
+
+计算：
+
+$$
+y=xW
+$$
+
+输出的第 $j$ 个坐标为：
+
+$$
+y_j=\sum_{i=1}^{768}x_iW_{ij}
+$$
+
+因此，每个输出坐标都是 768 个输入坐标的一种加权组合。
+
+![ChatGPT 生成的示意图：768 维输入到 3072 维输出的全连接示意，每个输出 (例如 y3) 都是输入和一列权重的一次点积](/lessons/nonsquare-matrices/l2-visual-11.png)
+
+矩阵中有 3072 列，就有 3072 组不同的加权系数，因此可以计算出 3072 个输出值。
+
+这可以从两个等价的角度理解：
+
+| 观察角度 | 768 → 3072 的含义 |
+|---|---|
+| 基向量与线性组合 | 将 768 个基向量的高维落点进行线性组合 |
+| 点积与特征提取 | 计算 3072 次长度为 768 的点积 |
+
+不过，纯线性变换的秩最多是 768：
+
+$$
+\operatorname{rank}(W)\leq768
+$$
+
+所以虽然输出有 3072 个坐标，但单纯的线性升维并不会创造 3072 个独立的自由度。
+
+如果包含 bias，输出则位于相应的仿射子空间中，而不一定经过原点。
+
+GPT-2 的 MLP 之所以不只是一个简单的升维再降维操作，是因为中间还有 GELU 非线性激活函数。
+
+---
+
+#### 9. Part D：权重形状、参数量和显存
+
+代码通过以下方式读取参数量：
+
+```python
+w = layer.weight
+
+n_out, n_in = w.shape
+
+weight_params = w.numel()
+```
+
+##### 9.1 单个 c_fc 的参数量
+
+$$
+3072\times768=2,359,296
+$$
+
+如果加上 bias，还需要额外的 3072 个参数。
+
+但是代码中的显存计算只统计 `c_fc.weight`，不包含 bias。
+
+![ChatGPT 生成的交互图 (截图)：单个 c_fc.weight 的存储量：2,359,296 个参数，FP16 每个 2 bytes，共 4,718,592 bytes (4.50 MiB)，可切换 FP32、BF16、INT8](/lessons/nonsquare-matrices/l2-visual-12.png)
+
+实际代码输出：
+
+```text
+FP32 = 9,437,184 bytes
+FP16 = 4,718,592 bytes
+```
+
+这就是为什么在学习 LLM inference 时，能够快速阅读张量形状十分重要。
+
+只要知道权重形状和数据类型，就可以估算它的基础存储成本。
+
+##### 9.2 非方阵占整个 GPT-2 多少参数？
+
+每一个 Transformer Block 中，代码统计的三个非方阵是：
+
+$$
+\begin{aligned}
+c_{\text{attn}}&=1,769,472\\
+c_{\text{fc}}&=2,359,296\\
+c_{\text{proj}}&=2,359,296
+\end{aligned}
+$$
+
+合计：
+
+$$
+6,488,064
+$$
+
+12 个 Block 再加上 `lm_head`：
+
+$$
+\begin{aligned}
+&12\times6,488,064+38,597,376\\
+&=116,454,144
+\end{aligned}
+$$
+
+![ChatGPT 生成的示意图：GPT-2 small 参数构成：总数 124,439,808，非方阵权重 116,454,144 (93.6%)，其中 12 层 Attention QKV 21,233,664、12 层 MLP c_fc 和 c_proj 各 28,311,552、lm_head / wte 38,597,376](/lessons/nonsquare-matrices/l2-visual-13.png)
+
+根据本实验的统计口径，93.6% 的模型参数属于这些非方阵权重。
+
+##### 9.3 Weight Tying 为什么只计算一次？
+
+```python
+tied = (
+    model.lm_head.weight.data_ptr()
+    == model.transformer.wte.weight.data_ptr()
+)
+```
+
+实际输出：
+
+```text
+lm_head.weight is the token embedding wte.weight: True
+```
+
+`data_ptr()` 比较的是底层数据地址。
+
+这说明在本实验的 nanoGPT 模型中，`lm_head` 和 token embedding 不只是两个数值相同的矩阵，而是共享同一份权重数据。
+
+因此这 38,597,376 个参数只统计一次。
+
+---
+
+#### 10. Part E：一次真实的 GPT-2 Forward Pass
+
+这是整个实验的最终验证：观察真实输入如何经过这些非方阵。
+
+输入句子：
+
+```text
+The cat sat on the mat because it was tired
+```
+
+Tokenizer 输出：
+
+![ChatGPT 生成的示意图：例句 The cat sat on the mat because it was tired 的 10 个 token，batch size 1，sequence length 10](/lessons/nonsquare-matrices/l2-visual-14.png)
+
+##### 10.1 Embedding：建立初始隐藏状态
+
+```python
+idx = torch.tensor([ids])
+
+pos = torch.arange(0, T)
+
+h = model.transformer.wte(idx) + \
+    model.transformer.wpe(pos)
+```
+
+形状变化：
+
+```text
+idx            [1, 10]
+wte(idx)       [1, 10, 768]
+
+pos            [10]
+wpe(pos)       [10, 768]
+
+h              [1, 10, 768]
+```
+
+位置嵌入通过广播与 token embedding 相加。
+
+从现在开始，隐藏状态的三个维度分别代表：
+
+![ChatGPT 生成的示意图：张量 \[1, 10, 768\] 三个维度的含义：batch 1 (句子数)、sequence 10 (token 数)、features 768 (每个 token 的维度)](/lessons/nonsquare-matrices/l2-visual-15.png)
+
+后续的 `nn.Linear` 主要改变最后一个维度，而不是前两个维度。
+
+##### 10.2 Attention：768 → 2304
+
+```python
+qkv = block0.attn.c_attn(block0.ln_1(h))
+
+q, k, val = qkv.split(n_embd, dim=2)
+```
+
+形状变化：
+
+$$
+[1,10,768]\rightarrow[1,10,2304]
+$$
+
+因为：
+
+$$
+2304=3\times768
+$$
+
+![ChatGPT 生成的示意图：hidden state \[1, 10, 768\] 经过 c_attn (W \[2304, 768\]) 变成 \[1, 10, 2304\]，再切成 Q、K、V 各 768 维，可拆成 12 个 64 维的 attention head](/lessons/nonsquare-matrices/l2-visual-16.png)
+
+这里的非方阵负责一次性计算 Q、K、V 三组向量。
+
+随后代码执行完整的 Attention，并通过残差连接更新 `h`：
+
+```python
+h = h + block0.attn(block0.ln_1(h))
+```
+
+Attention 输出投影 `attn.c_proj` 将拼接后的 attention 特征映射回 768 维，因此能够与原始隐藏状态相加。
+
+##### 10.3 MLP：768 → 3072 → 768
+
+```python
+up = block0.mlp.c_fc(block0.ln_2(h))
+
+down = block0.mlp.c_proj(
+    block0.mlp.gelu(up)
+)
+```
+
+![ChatGPT 生成的示意图：MLP 的形状变化：\[1, 10, 768\] 经过 c_fc (W_up \[3072, 768\]) 升到 \[1, 10, 3072\]，GELU 不改变形状，再经过 c_proj (W_down \[768, 3072\]) 降回 \[1, 10, 768\]](/lessons/nonsquare-matrices/l2-visual-17.png)
+
+注意这两次矩阵乘法：
+
+第一次：
+
+$$
+[1,10,768]@[768,3072]
+\rightarrow[1,10,3072]
+$$
+
+第二次：
+
+$$
+[1,10,3072]@[3072,768]
+\rightarrow[1,10,768]
+$$
+
+Batch 和 Sequence 维度完全不变。
+
+本质上，MLP 对 10 个 token 的隐藏状态分别应用同一组权重。
+
+恢复 768 维之后，才能执行：
+
+```python
+h = h + block0.mlp(block0.ln_2(h))
+```
+
+即残差连接。
+
+需要注意：代码中的 `up`、`down` 是为了观察中间张量而单独计算的诊断结果，随后又调用完整的 `block0.mlp()` 来更新残差流。这些诊断计算并不是正常 forward pass 所必需的额外计算。
+
+##### 10.4 为什么必须有 GELU？
+
+如果没有 GELU，暂时忽略 bias，两个矩阵可以直接复合：
+
+$$
+y=(xW_{\text{up}})W_{\text{down}}
+$$
+
+根据矩阵乘法结合律：
+
+$$
+y=x(W_{\text{up}}W_{\text{down}})
+$$
+
+其中：
+
+$$
+[768,3072]@[3072,768]=[768,768]
+$$
+
+也就是说，两次线性变换仍然可以合并成一次线性变换。
+
+但真实的 MLP 是：
+
+$$
+y=
+\operatorname{GELU}(xW_{\text{up}}+b_{\text{up}})
+W_{\text{down}}+b_{\text{down}}
+$$
+
+GELU 使整个过程不再等价于一个单独的线性矩阵。这才是扩大中间特征空间的重要意义之一。
+
+##### 10.5 经过所有 12 个 Transformer Blocks
+
+```python
+for block in model.transformer.h[1:]:
+    h = block(h)
+
+h = model.transformer.ln_f(h)
+```
+
+实际输出：
+
+```text
+after block 0                 [1, 10, 768]
+after all 12 blocks and ln_f  [1, 10, 768]
+```
+
+整个模型的 residual stream 始终保持 768 维。
+
+Attention 和 MLP 内部可以发生各种维度变化，但是每个 Block 最终都必须返回与残差流兼容的形状。
+
+---
+
+#### 11. lm_head：768 → 50257
+
+这是本节最后一个，也是输出维度最大的非方阵。
+
+```python
+h_last = h[0, -1]
+
+W_vocab = model.lm_head.weight
+
+logits = h_last @ W_vocab.T
+```
+
+##### 11.1 取出最后一个 Token
+
+```text
+h.shape      = [1, 10, 768]
+h_last.shape = [768]
+```
+
+`h[0, -1]` 表示第一个句子的最后一个 token，也就是 `' tired'` 所在位置的最终隐藏状态。
+
+为了预测下一个 token，本实验只需要使用这个位置的隐藏状态。
+
+##### 11.2 映射到整个词表
+
+```text
+h_last.shape    = [768]
+W_vocab.shape   = [50257, 768]
+W_vocab.T.shape = [768, 50257]
+logits.shape    = [50257]
+```
+
+![ChatGPT 生成的示意图：最后一个 token 的 768 维隐藏状态乘 lm_head.weight \[50257, 768\] (50,257 个长度 768 的行向量)，得到 50,257 个 logits](/lessons/nonsquare-matrices/l2-visual-18.png)
+
+按照矩阵的行来理解，每一行权重与 `h_last` 做一次点积：
+
+$$
+\operatorname{logit}_j
+=
+h_{\text{last}}\cdot W_{\text{vocab}}[j]
+$$
+
+50,257 行就会产生 50,257 个点积结果。
+
+这与 Part B 中的二维到一维点积实验完全对应，只是现在一次并行执行 50,257 个高维点积。
+
+##### 11.3 实际生成的 Logits
+
+真实运行结果中，分数最高的五个 token 是：
+
+![ChatGPT 生成的示意图：例句之后的 top 5 下一个 token 及其 logit：「.」 -73.2572、「 and」 -73.5353、「,」 -73.6213、「 of」 -74.0134、「 from」 -75.0928](/lessons/nonsquare-matrices/l2-visual-19.png)
+
+句号 `'.'` 的 logit 最大，因此如果采用 greedy decoding，下一个 token 就会是句号。
+
+Logits 为负数并没有问题，它们是未经归一化的分数，不是概率。
+
+代码还手动计算了句号对应的点积：
+
+```python
+top1 = 13
+
+dot_top1 = torch.dot(
+    h_last,
+    model.transformer.wte.weight[top1]
+)
+```
+
+实际输出：
+
+```text
+logit of '.' = -73.2572
+h_last . wte[13] = -73.2572
+
+difference = 0.000e+00
+```
+
+由于 weight tying，`wte[13]` 同时也是 `lm_head.weight[13]`。
+
+最后，代码将手动计算的 logits 与 nanoGPT 完整 forward pass 的输出进行比较：
+
+```text
+Manual logits:       [50257]
+nanoGPT logits:      [1, 1, 50257]
+
+max abs difference:  0.000e+00
+```
+
+本次实验的结果完全一致，验证了手工展开的矩阵运算确实对应模型实际执行的操作。
+
+---
+
+#### 12. 完整 Forward Pass 的 Shape Trace
+
+把 Part E 的全部关键张量放在一起：
+
+![ChatGPT 生成的示意图：一句话走完 GPT-2 small 的完整形状流：token IDs \[1, 10\]、embedding \[1, 10, 768\]、c_attn \[1, 10, 2304\]、Q/K/V、c_fc \[1, 10, 3072\]、c_proj \[1, 10, 768\]、12 层和 ln_f 之后取最后一个 token \[768\]、lm_head \[50257\]](/lessons/nonsquare-matrices/l2-visual-20.png)
+
+可以看到，GPT-2 的 forward pass 在很大程度上就是不断对高维张量进行矩阵变换，同时配合非线性激活、归一化、Attention 和残差连接。
+
+---
+
+#### 13. 本节需要建立的长期心智模型
+
+| 3Blue1Brown 几何概念 | PyTorch 实现 | GPT-2 实际应用 |
+|---|---|---|
+| 基向量的落点 | `weight[:, i]` | 线性层学习到的变换方向 |
+| 输入空间维度 | `in_features` | 768、3072 |
+| 输出空间维度 | `out_features` | 2304、3072、50257 |
+| 基向量的线性组合 | `@` / `nn.Linear` | Hidden State 投影 |
+| 二维到三维 | `nn.Linear(2, 3)` | MLP 升维 |
+| 三维到二维 | `nn.Linear(3, 2)` | MLP 降维 |
+| 向量到数轴 | `torch.dot()` | 单个 Token 的 logit |
+| 矩阵复合 | `A @ M` | 多个线性层的连续变换 |
+| 矩阵元素数量 | `weight.numel()` | 参数量与权重存储成本 |
+| 矩阵转置 | `weight.T` | 不同框架的权重布局转换 |
+
+#### 14. 本节知识检查
+
+![ChatGPT 生成的交互图 (截图)：Implementation 自测：5 道选择题，问 \[3072, 768\] 矩阵的变换方向、nn.Linear(768, 3072) 的 weight.shape、\[2, 10, 768\] 经过 c_fc 的形状、768 → 3072 线性变换的最大秩、lm_head 为什么能输出 50257 个 logits](/lessons/nonsquare-matrices/l2-visual-21.png)
+
+---
+
+#### 15. 最终总结
+
+本节最需要记住的通用公式是：
+
+$$
+\boxed{
+[m,n]@[n]\rightarrow[m]
+}
+$$
+
+以及 LLM 工程中更常见的批量计算形式：
+
+$$
+\boxed{
+[B,T,d_{\text{in}}]
+@
+[d_{\text{in}},d_{\text{out}}]
+\rightarrow
+[B,T,d_{\text{out}}]
+}
+$$
+
+其中 $B$ 是 Batch Size，$T$ 是 Sequence Length。
+
+以 GPT-2 的 MLP 为例：
+
+```python
+self.c_fc = nn.Linear(768, 3072)
+self.c_proj = nn.Linear(3072, 768)
+```
+
+以后再看到这两行代码，你应该能够直接推导出：
+
+- 权重的存储形状。
+- 输入输出张量的形状变化。
+- 基向量落点的几何含义。
+- 矩阵秩所代表的维度限制。
+- 参数量与权重存储成本。
+- 为什么需要转置以及为什么需要恢复原始维度。
+
+**非方阵是连接不同特征空间的线性变换。GPT-2 的高维矩阵与视频中的 $3\times2$ 矩阵遵循完全相同的数学规律，只是规模不同。**
+
+*说明：以上 GPT-2 参数、张量形状和 logits 均依据你提供的源码及真实运行输出讲解，未重新下载权重运行完整模型。几何示意、交互计算和数学推导用于补充理解。*
+{/* chatgpt:end l2 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "解释矩阵乘法为什么可以改变向量的维度。",
-    "推导 [B, T, 768] 的张量经过 [768, 3072] 的线性层之后的 shape。",
+    "不看资料，解释一个 3 × 2 矩阵为什么把二维向量映射到三维：它的两列和三行分别代表什么。",
+    "手算视频里的矩阵 [[2, 0], [-1, 1], [-2, 1]] 乘 (3, 2)，再解释为什么不管输入是什么，输出都落在三维空间里同一个过原点的平面上，这个矩阵的 rank 是多少。",
+    "推导 10 个 token 的 [1, 10, 768] 分别经过 GPT-2 small 第 0 层的 attn.c_attn、mlp.c_fc、mlp.c_proj 以后的形状 (c_proj 的输入是 c_fc 和 GELU 的输出)，以及这三个权重矩阵各有多少参数 (不含 bias)。",
+    "同一个 c_fc 权重，在 Hugging Face 的 GPT-2 里是 [768, 3072]，在 nanoGPT 的 nn.Linear 里是 [3072, 768]。解释两种写法分别对应 x @ W 和 W @ v 哪一种，以及 lm_head 怎样把 [768] 变成 [50257]。",
   ]}
-  transfer="lm_head 把 768 维映射到 50257 维。估算这个矩阵有多少参数，用 FP16 存储需要多少字节。"
+  transfer="在 batch 为 1 的 decode 阶段，每生成一个 token，lm_head 都要做一次从 768 维到 50257 维的矩阵向量乘法。估算这个矩阵用 FP16 存储要多少字节、每个 token 要多少 FLOPs (一次乘加算 2 FLOPs)，再解释为什么这时从显存读这块权重的时间往往比计算它的时间更长。"
 />
+
+**实验**：把 `run.py` 里的 `SENTENCE` 换成一句更长的话，重新运行 `uv run python examples/nonsquare-matrices/run.py`。对比两次输出：哪些形状跟着 token 数 T 变了，哪些权重形状和参数量完全不变，top 5 的下一个 token 又怎么变化？解释为什么权重矩阵的形状只由输入维度和输出维度决定，和句子长短无关。
