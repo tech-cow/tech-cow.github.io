@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "lesson_id": "multi-head-attention",
+  "segments": [
+    {
+      "name": "l1",
+      "raw": "l1.md",
+      "target": "content/docs/transformer/multi-head-attention.mdx",
+      "base_level": 3,
+      "visual_map": "l1.visual-map.json"
+    },
+    {
+      "name": "l2",
+      "raw": "l2.md",
+      "target": "content/docs/transformer/multi-head-attention.mdx",
+      "base_level": 3,
+      "visual_map": "l2.visual-map.json"
+    },
+    {
+      "name": "l3",
+      "raw": "l3.md",
+      "target": "content/docs/transformer/multi-head-attention.mdx",
+      "base_level": 3,
+      "visual_map": "l3.visual-map.json"
+    }
+  ]
+}

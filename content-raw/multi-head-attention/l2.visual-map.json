@@ -1,0 +1,98 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：输入 x (1, 10, 768) 经过 Q、K、V 投影，分给 Head 0 到 Head 11 各自做 1 × 10 × 64 的 attention，拼接回 (1, 10, 768) 后经过 c_proj"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：同一个输入 x 进入 12 个 head，每个 head 有自己的 768 × 64 的 WQ、WK、WV，输出 10 × 64"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：每个 token 的 12 个 64 维 head 输出首尾相接 (cat)，得到一个 768 维向量"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：单个 768 维 head 只有一个 10 × 10 attention 矩阵，12 个 64 维 head 有 12 个独立的 10 × 10 矩阵"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：例句 10 个 token 的位置编号，以及 token ID (1, 10)、embedding 相加和 LayerNorm 之后 (1, 10, 768) 的形状"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：c_attn (Linear 768 到 2304) 的输出依次是全部 Q、全部 K、全部 V 三段，每段 768 = 12 × 64"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：选择一个 head (这里是 Head 2)，显示它在 768 维 Q 向量里对应的特征 128 到 191，以及 q_flat 切片和 q_view 索引的对应关系"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：view 之后 (1, 10, 12, 64) 按 token 排列，transpose(1, 2) 之后 (1, 12, 10, 64) 按 head 排列"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：qkv 的底层内存里每个 token 依次存放 Q、K、V 各 768 个数，相邻 token 的 Q 相隔 2304 个元素"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：拖动滑块选择 head、token 和 head 内特征编号，显示 transpose 之后的索引 q[0, 2, 3, 5] 对应底层 qkv[0, 3, 133]，以及按 stride 算出的内存偏移"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：每个 head 独立计算 Q (10 × 64) 乘 K 转置 (64 × 10)，得到 10 × 10 的 attention scores"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：Head 0、Head 1、Head 11 使用同样的下三角因果 mask"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：attention 输出 (1, 12, 10, 64) 经过 transpose(1, 2)、contiguous()、view(B, T, C) 变回 (1, 10, 768)"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：拼接后的 12 个 head 输出经过 768 × 768 的 c_proj，每个输出特征都可以组合所有 head 的特征"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：run.py 三项检查的最大绝对误差 (5.722e-6、7.629e-6、1.144e-5) 都低于 0.0001"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：最后一个 token ' tired' 在第 0 层 12 个 head 里权重最大的 key 和对应权重"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：12 个 head 的最大权重 key 统计：The 5 个，tired 5 个，was 1 个，because 1 个"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：每层每个 token 的 K 和 V 各是 12 个 head × 64 个元素，合计 1536 个"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 的 fp16 KV Cache：每个 token 36864 字节，10 个 token 368640 字节，1024 个 token 36 MiB，每层每个 token 3072 字节"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的示意图：MHA (12 个 KV head)、GQA (4 个 KV head，每 3 个 query head 共享一组) 和 MQA (1 个 KV head) 的对比"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的示意图：每个 token 的 KV Cache 大小，MHA 36 KiB，GQA (4 个 KV head) 12 KiB，MQA 3 KiB"
+  },
+  "22": {
+    "file": "l2-visual-22.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：输入层数、KV head 数、head 维度、精度、上下文长度和 batch size，计算 KV Cache 大小 (GPT-2 small 配置下每个 token 36 KiB，1024 个 token 36 MiB)"
+  },
+  "23": {
+    "file": "l2-visual-23.png",
+    "alt": "ChatGPT 生成的示意图：4 张 GPU 各负责 3 个 head (192 维)，各自做局部 c_proj 得到 768 维部分结果，再 all-reduce 求和并加上 bias"
+  },
+  "24": {
+    "file": "l2-visual-24.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：6 道选择题的自测，覆盖每个 head 的输入维度、view、transpose、attention 矩阵形状、c_proj 和 KV head 减少后的 KV Cache"
+  }
+}
