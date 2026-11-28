@@ -316,12 +316,13 @@ def main():
     # ---------- 5. vocab_size ----------
     n_byte_tokens = 256
     merge_ids_ok = all(vocab["".join(p)] == n_byte_tokens + r for r, p in enumerate(merges))
-    byte_ids_ok = all(vocab[BYTE_ENCODER[b]] < n_byte_tokens for b in range(256))
+    # The 256 single-byte symbols must take ids 0 to 255, each id exactly once.
+    byte_ids_ok = sorted(vocab[BYTE_ENCODER[b]] for b in range(256)) == list(range(n_byte_tokens))
     gptconf = nanogpt.GPTConfig()
     padded = -(-len(tokenizer) // 64) * 64
     out("5. vocab_size = 50257")
     out(f"  len(tokenizer) = {len(tokenizer)}, vocab.json entries = {len(vocab)}, config.vocab_size = {config.vocab_size}")
-    out(f"  {n_byte_tokens} byte tokens (ids 0 to 255, every byte value once: {byte_ids_ok})")
+    out(f"  {n_byte_tokens} byte tokens (the 256 byte values take ids 0 to 255, each id once: {byte_ids_ok})")
     out(f"  + {len(merges)} merges (merge of rank r has id 256 + r for all of them: {merge_ids_ok})")
     out(f"  + 1 special token: id {eot_id} = '<|endoftext|>'")
     out(f"  = {n_byte_tokens + len(merges) + 1}")

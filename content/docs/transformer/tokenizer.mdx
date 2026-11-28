@@ -1505,13 +1505,13 @@ $$
 - **原始论文**：
   - Sennrich, Haddow, Birch, 2016，*Neural Machine Translation of Rare Words with Subword Units*，§3.2 Byte Pair Encoding (BPE) (Algorithm 1、Figure 1)。[arXiv:1508.07909](https://arxiv.org/abs/1508.07909)
   - Radford et al., 2019，*Language Models are Unsupervised Multitask Learners* (GPT-2)，§2.2 Input Representation，以及 §2.3 里词表扩大到 50,257、上下文 1024 的说明。[OpenAI PDF](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)
-- **生产实现：tiktoken**，固定在 commit [`79dc2c0`](https://github.com/openai/tiktoken/tree/79dc2c0533685b893616c78160b5d9e40876e724) (2026-11-08)：
+- **生产实现：tiktoken**，固定在 commit [`79dc2c0`](https://github.com/openai/tiktoken/tree/79dc2c0533685b893616c78160b5d9e40876e724) (2026-11-08 UTC)：
   - 编码入口，正则切块后整块查表，查不到才跑 BPE：[`src/lib.rs` L360-L372](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L360-L372)
   - BPE 核心循环，反复合并 rank 最小的相邻对：[`src/lib.rs` L140-L196](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L140-L196)
   - 把合并结果变成 token ID，100 字节以上的长块改走堆实现：[`src/lib.rs` L198-L211](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L198-L211)
   - 解码成字节，不保证是合法 UTF-8：[`src/lib.rs` L342-L358](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L342-L358)
   - 把 GPT-2 的 merges 文件转成 rank 表 (第 r 个合并的 ID 是 256 + r)，并和 encoder.json 核对：[`tiktoken/load.py` L89-L144](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/tiktoken/load.py#L89-L144)
-- **生产实现：vLLM 的增量 detokenize**，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
+- **生产实现：vLLM 的增量 detokenize**，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28 UTC)：
   - 按 tokenizer 类型选择快路径或慢路径：[`v1/engine/detokenizer.py` L106-L112](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/engine/detokenizer.py#L106-L112)
   - 每个新 token ID 调一次 `decode_next`，把新文本接到输出后面：[`v1/engine/detokenizer.py` L161-L170](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/engine/detokenizer.py#L161-L170)
   - 快路径：用 prompt 末尾几个 token 预热 DecodeStream，末尾解码出 U+FFFD 时继续往前多取：[`v1/engine/detokenizer.py` L36-L68](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/engine/detokenizer.py#L36-L68)
@@ -2570,4 +2570,4 @@ $$
   transfer="Prefix Cache 和 RadixAttention 按 token 序列做前缀匹配。'Hello wor' 和 'Hello world' 的字符串前缀一致，但 token 只共享第 1 个。如果两个请求的 system prompt 相同，只是拼接用户输入时多了或少了一个空格，缓存还能命中多少？推理系统为什么要在 token 层面而不是字符串层面做匹配，又为什么要求 chat template 的拼接方式固定？"
 />
 
-**实验**：运行 `uv run python examples/tokenizer/run.py`，把 `BPE_WORD` 从 `" tokenization"` 改成去掉前导空格的 `"tokenization"`，再改成首字母大写的 `" Tokenization"`，比较三次的合并步骤、合并次数和最终的 token ID，并解释为什么 GPT-2 的空格总是和后面的单词合在同一个 token 里。也可以在 `PAIRS` 里加一组你自己写的中英文句子，看中文和英文的 token 数之比是否也落在本节两组的 1.76 到 3.30 倍附近。
+**实验**：运行 `uv run python examples/tokenizer/run.py`，把 `BPE_WORD` 从 `" tokenization"` 改成去掉前导空格的 `"tokenization"`，再改成首字母大写的 `" Tokenization"`，比较三次的合并步骤、合并次数和最终的 token ID，并解释为什么单个空格后接英文单词时，GPT-2 会把这个空格和单词开头合进同一个 token (提示：正则 ` ?\p{L}+` 把最多一个前导空格并进字母块，再看 merges.txt 里有没有对应的合并)。也可以在 `PAIRS` 里加一组你自己写的中英文句子，看中文和英文的 token 数之比是否也落在本节两组的 1.76 到 3.30 倍附近。

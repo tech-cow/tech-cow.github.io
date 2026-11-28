@@ -158,7 +158,7 @@ The GPT-2 tokenizer: text -> bytes -> BPE merges -> token ids
 
 5. vocab_size = 50257
   len(tokenizer) = 50257, vocab.json entries = 50257, config.vocab_size = 50257
-  256 byte tokens (ids 0 to 255, every byte value once: True)
+  256 byte tokens (the 256 byte values take ids 0 to 255, each id once: True)
   + 50000 merges (merge of rank r has id 256 + r for all of them: True)
   + 1 special token: id 50256 = '<|endoftext|>'
   = 50257
