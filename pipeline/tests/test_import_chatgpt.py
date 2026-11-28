@@ -498,6 +498,15 @@ class DilTagTest(unittest.TestCase):
     def test_caption_with_only_filecite_is_dropped(self):
         self.assertEqual(conv('para\n<caption><FileCite ref="r" line_range_start={1} line_range_end={2}/></caption>\nnext'), "para\nnext")
 
+    def test_filecite_with_space_after_angle_bracket_is_dropped(self):
+        self.assertEqual(conv('one\n< FileCite ref="r" line_range_start={234} line_range_end={247}/>\ntwo'), "one\ntwo")
+        self.assertEqual(conv('A claim.< Cite ref="s2"/> More.'), "A claim. More.")
+
+    def test_lint_catches_leftover_citation_tags_with_or_without_space(self):
+        self.assertTrue(ic.lint_mdx('text < FileCite ref="r"'))
+        self.assertTrue(ic.lint_mdx('text \\< FileCite ref="r"'))
+        self.assertEqual(ic.lint_mdx("a < b and c > d"), [])
+
     def test_standalone_filecite_line_is_dropped(self):
         self.assertEqual(conv('one\n<FileCite ref="r" line_range_start={1} line_range_end={2}/>\ntwo'), "one\ntwo")
 
