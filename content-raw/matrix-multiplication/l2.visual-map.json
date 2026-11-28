@@ -1,0 +1,62 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：基向量和输入向量在旋转、剪切下的变化"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：先旋转再剪切：两步变换等于一次复合变换"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：逐列计算 M2 M1：每一列是 M2 作用在 M1 的一列上"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：C[i, j] 是 A 的第 i 行和 B 的第 j 列的点积"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 block 里 MLP 的位置和各步形状"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：输入张量的三个维度：batch 1、token 10、channel 768"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：MLP 的计算流程：c_fc 升到 3072 维，GELU，c_proj 降回 768 维"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：nn.Linear 存的权重形状 [3072, 768] 与 x 乘 W 转置的关系"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 一个 block 的 MLP 矩阵乘法 FLOPs 和参数量"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：去掉 GELU 后，两层权重可以合并成一个 768 × 768 的矩阵"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：合并后的矩阵乘法 FLOPs 减少到原来的约八分之一"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：GELU 函数曲线"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：没有 GELU 时合并误差只有 0.0001984，恢复 GELU 后误差达到 132.1657"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：矩阵乘法与 GEMM、Roofline、Tensor Parallelism 的联系"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：知识检查小测验"
+  }
+}

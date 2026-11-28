@@ -1,0 +1,416 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "a.M1_rotation",
+      "type": "ints",
+      "value": [
+        [
+          0,
+          -1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "a.M2_shear",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "a.M2_M1",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          -1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "a.v",
+      "type": "ints",
+      "value": [
+        3,
+        2
+      ]
+    },
+    {
+      "name": "a.two_steps",
+      "type": "ints",
+      "value": [
+        1,
+        3
+      ]
+    },
+    {
+      "name": "a.one_step",
+      "type": "ints",
+      "value": [
+        1,
+        3
+      ]
+    },
+    {
+      "name": "a.example2_M2_M1",
+      "type": "ints",
+      "value": [
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          -2
+        ]
+      ]
+    },
+    {
+      "name": "b.A",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "b.B",
+      "type": "ints",
+      "value": [
+        [
+          7,
+          8
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          11,
+          12
+        ]
+      ]
+    },
+    {
+      "name": "b.C",
+      "type": "ints",
+      "value": [
+        [
+          58,
+          64
+        ],
+        [
+          139,
+          154
+        ]
+      ]
+    },
+    {
+      "name": "c.AB",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          -1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "c.BA",
+      "type": "ints",
+      "value": [
+        [
+          0,
+          -1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "c.C",
+      "type": "ints",
+      "value": [
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "name": "c.AB_C",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          -3
+        ],
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "c.A_BC",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          -3
+        ],
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "c.AB_equals_BA",
+      "type": "int",
+      "value": 0
+    },
+    {
+      "name": "c.assoc_equal",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "c.random_PQR",
+      "type": "ints",
+      "value": [
+        [
+          -61,
+          149
+        ],
+        [
+          81,
+          25
+        ],
+        [
+          -54,
+          9
+        ],
+        [
+          -79,
+          187
+        ]
+      ]
+    },
+    {
+      "name": "d.tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " sat",
+        " on",
+        " the",
+        " mat",
+        " because",
+        " it",
+        " was",
+        " tired"
+      ]
+    },
+    {
+      "name": "d.token_ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        3332,
+        319,
+        262,
+        2603,
+        780,
+        340,
+        373,
+        10032
+      ]
+    },
+    {
+      "name": "d.x.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "d.c_fc.weight.shape",
+      "type": "shape",
+      "value": [
+        3072,
+        768
+      ]
+    },
+    {
+      "name": "d.c_fc.W.shape",
+      "type": "shape",
+      "value": [
+        768,
+        3072
+      ]
+    },
+    {
+      "name": "d.y.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        3072
+      ]
+    },
+    {
+      "name": "d.y_first4",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -0.0135,
+        -2.7485,
+        -2.6899,
+        -2.5489
+      ]
+    },
+    {
+      "name": "d.c_proj.weight.shape",
+      "type": "shape",
+      "value": [
+        768,
+        3072
+      ]
+    },
+    {
+      "name": "d.z.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "d.max_abs_diff_c_fc",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "d.max_abs_diff_c_proj",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "d.max_abs_diff_mlp",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "d.flops_c_fc",
+      "type": "int",
+      "value": 47185920
+    },
+    {
+      "name": "d.flops_c_proj",
+      "type": "int",
+      "value": 47185920
+    },
+    {
+      "name": "d.params",
+      "type": "ints",
+      "value": [
+        2359296,
+        3072,
+        2359296,
+        768
+      ]
+    },
+    {
+      "name": "e.W_comb.shape",
+      "type": "shape",
+      "value": [
+        768,
+        768
+      ]
+    },
+    {
+      "name": "e.b_comb.shape",
+      "type": "shape",
+      "value": [
+        768
+      ]
+    },
+    {
+      "name": "e.params_comb",
+      "type": "int",
+      "value": 589824
+    },
+    {
+      "name": "e.flops_comb",
+      "type": "int",
+      "value": 11796480
+    },
+    {
+      "name": "e.max_abs_diff_merge",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0002
+    },
+    {
+      "name": "e.max_abs_diff_merge_float64",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "e.max_abs_diff_with_gelu",
+      "type": "float",
+      "decimals": 4,
+      "value": 132.1657
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：A (m × n) 乘 B (n × p) 得到 C (m × p)，中间的维度必须相同"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：矩阵乘向量：每个输出都是输入按权重的线性组合"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：线性变换把原始空间变成变换后的空间"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：attention 里 Q 乘 Kᵀ 得到 N × N 的相关度矩阵 S"
+  }
+}
