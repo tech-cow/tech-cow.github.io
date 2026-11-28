@@ -2,32 +2,2318 @@
 title: "Logits and Sampling"
 description: "最后一层的向量怎么变成下一个 token：lm_head、softmax、temperature 和 top-k。"
 lesson_id: logits-sampling
-status: planned
+status: draft
 author_reviewed_at:
-video_start: 2011
+video_start: 1964
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释大语言模型生成文本时 logits 和 sampling 的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+在大语言模型（LLM）生成文本的过程中，**Logits（未归一化分数）负责衡量下一个 Token 的候选倾向，Sampling（采样）负责决定最终选择哪个 Token。**
+
+两者连接了 Transformer 的数值计算与最终的文本输出。
+
+### 1. 在 Transformer 中的位置
+
+![ChatGPT 生成的示意图：输入“我今天想喝”依次经过 Tokenizer、Embedding、Transformer、LM Head 得到 Logits，再经 Softmax 和采样输出“咖啡”](/lessons/logits-sampling/l1-visual-1.png)
+
+### 2. 什么是 Logits？
+
+Logits 是模型在输出概率之前，为词表中每个 Token 计算的原始分数。
+
+假设输入文本为：
+
+> 我今天想喝
+
+为了方便理解，假设模型的词表只有 5 个 Token，模型输出如下：
+
+![ChatGPT 生成的示意图：咖啡、茶、水的 Logits 为正且依次变短，牛奶为零，汽车为负的横向条形图](/lessons/logits-sampling/l1-visual-2.png)
+
+Logits 具有以下特点：
+
+- 可以是正数、负数或零。
+- 没有固定的数值范围。
+- 所有 Logits 相加不一定等于 1。
+- 分数越高，代表模型越倾向于预测这个 Token。
+- Logits 本身不是概率。
+
+#### Logits 是如何计算出来的？
+
+假设一个大语言模型具有以下参数：
+
+| 参数 | 数值 |
+|---|---:|
+| 隐藏层维度（d_model） | 4096 |
+| 词表大小（vocab_size） | 50000 |
+
+Transformer 最后一层输出的隐藏向量为：
+
+$$
+h\in\mathbb{R}^{4096}
+$$
+
+通过输出层 LM Head 进行一次线性变换：
+
+$$
+z=W_{\text{out}}h+b
+$$
+
+其中：
+
+$$
+W_{\text{out}}\in\mathbb{R}^{50000\times4096}
+$$
+
+最终得到：
+
+$$
+z\in\mathbb{R}^{50000}
+$$
+
+![ChatGPT 生成的示意图：4096 维隐藏向量 h 乘以 50000 × 4096 的 LM Head 矩阵，得到 50000 个 Logits](/lessons/logits-sampling/l1-visual-3.png)
+
+从线性代数的角度来看，这就是一次非方阵参与的矩阵向量乘法。某些模型的 LM Head 不使用偏置项 $b$，但基本原理相同。
+
+### 3. Softmax：将 Logits 转换为概率
+
+由于 Logits 不是概率，因此通常需要使用 Softmax 函数进行转换。
+
+公式为：
+
+$$
+P_i=\frac{e^{z_i}}{\sum_{j=1}^{V}e^{z_j}}
+$$
+
+其中 $z_i$ 是第 $i$ 个 Token 的 Logit，$V$ 是词表大小。
+
+![ChatGPT 生成的示意图：Logits 3、2、1、0、-2 经 Softmax 变成 64.11%、23.59%、8.68%、3.19%、0.43%，总和 100%](/lessons/logits-sampling/l1-visual-4.png)
+
+经过 Softmax 之后，每个 Token 的概率都介于 0 和 1 之间，并且所有概率之和等于 1。
+
+但此时模型仍然没有决定输出哪个 Token，这就需要 Sampling。
+
+### 4. 什么是 Sampling？
+
+Sampling（采样）是指根据模型预测的概率分布，选择下一个 Token 的过程。
+
+可以将其理解为一个带有不同权重的随机抽签过程。
+
+![ChatGPT 生成的交互图 (截图)：按五个候选词的概率分布随机采样，带“采样一次”和“重置”按钮及各词计数](/lessons/logits-sampling/l1-visual-5.png)
+
+虽然咖啡的概率最高，但是模型不一定每次都选择咖啡，也可能选择茶、水或牛奶。
+
+**这就是为什么相同的 Prompt 输入，大语言模型可能生成不同的回答。**
+
+### 5. Temperature（温度）
+
+Temperature 是用于控制概率分布集中程度，从而影响采样随机性的参数。
+
+它的原理是在 Softmax 之前，将 Logits 除以温度 $T$。
+
+$$
+P_i=\frac{e^{z_i/T}}{\sum_j e^{z_j/T}}
+$$
+
+- $T=1$：保持原始概率分布。
+- $0<T<1$：概率分布更加集中，高分 Token 更容易被选中。
+- $T>1$：概率分布更加平坦，低分 Token 获得更多机会。
+- $T\to0$：趋近于选择最高分 Token。
+
+![ChatGPT 生成的交互图 (截图)：Temperature 滑块和 0.1 到 3.0 预设按钮，当前 1.00 时显示原始概率分布](/lessons/logits-sampling/l1-visual-6.png)
+
+Temperature 不会改变原始 Logits 的大小排序，而是改变它们转换成概率后的差距。实际系统中的 Temperature = 0 通常通过贪心解码实现，而不是直接除以零。
+
+### 6. 常见的 Sampling 策略
+
+#### Greedy Decoding（贪心解码）
+
+每次直接选择 Logit 最大的 Token，不进行随机采样。
+
+$$
+i=\arg\max_i(z_i)
+$$
+
+![ChatGPT 生成的示意图：贪心解码只选概率最高的咖啡 (64.1%)，茶、水、牛奶、汽车全部打叉](/lessons/logits-sampling/l1-visual-7.png)
+
+#### Top-K Sampling
+
+只保留概率最高的 K 个 Token，排除其余 Token，然后重新归一化概率并采样。
+
+例如 K = 2，只允许模型从咖啡和茶中选择。
+
+#### Top-P Sampling（Nucleus Sampling）
+
+按照概率从高到低排序，选择累计概率达到或超过 P 的最小 Token 集合，然后重新归一化概率并采样。
+
+与 Top-K 不同，Top-P 保留的 Token 数量是动态变化的。
+
+![ChatGPT 生成的交互图 (截图)：Top-K 标签页 K=2 时只保留咖啡和茶，重新归一化为 73.1% 和 26.9%](/lessons/logits-sampling/l1-visual-8.png)
+
+| 策略 | 核心机制 | 控制对象 |
+|---|---|---|
+| Greedy | 选择最高分 | 唯一候选 |
+| Random Sampling | 按概率随机选择 | 整个概率分布 |
+| Temperature | 调整概率分布 | 随机程度 |
+| Top-K | 保留前 K 个候选 | 候选数量 |
+| Top-P | 保留一定累计概率的候选 | 候选概率范围 |
+
+实际生成过程中，这些参数可以组合使用。
+
+### 7. 自回归生成（Autoregressive Generation）
+
+大语言模型并不是一次性生成整段文本，而是不断重复预测下一个 Token 的过程。
+
+![ChatGPT 生成的示意图：五轮迭代逐个生成咖啡、逗号、然后、去、工作，拼成“我今天想喝咖啡，然后去工作”](/lessons/logits-sampling/l1-visual-9.png)
+
+每一轮都会计算新的 Logits、概率分布，并选择新的 Token。新生成的 Token 又会成为下一轮预测的输入上下文。
+
+上述示例为了便于理解，简化了真实词表大小和 Token 切分方式。
+
+### 8. PyTorch 代码实现
+
+下面是一个简化的文本生成核心逻辑：
+
+```python
+import torch
+import torch.nn.functional as F
+
+# Transformer 最后一个位置的隐藏向量
+hidden_state = torch.randn(4096)
+
+# LM Head：隐藏空间 -> 词表空间
+lm_head = torch.nn.Linear(4096, 50000)
+
+# 1. 计算 logits
+logits = lm_head(hidden_state)
+
+# 2. 应用 Temperature
+temperature = 0.8
+logits = logits / temperature
+
+# 3. 转换为概率分布
+probs = F.softmax(logits, dim=-1)
+
+# 4. Sampling：随机采样一个 Token
+next_token_id = torch.multinomial(probs, num_samples=1)
+```
+
+这里使用随机初始化的隐藏向量和 LM Head 演示计算流程，实际模型使用经过训练的参数。
+
+整个过程的张量维度变化为：
+
+| 阶段 | Shape |
+|---|---|
+| Hidden State | `[4096]` |
+| LM Head Weight | `[50000, 4096]` |
+| Logits | `[50000]` |
+| Probabilities | `[50000]` |
+| Next Token ID | `[1]` |
+
+### 9. 核心总结
+
+![ChatGPT 生成的示意图：Logits、Softmax、Temperature/Top-K/Top-P、Sampling、自回归生成五个步骤的要点清单](/lessons/logits-sampling/l1-visual-10.png)
+
+从数学本质上看，**大语言模型负责学习条件概率分布，而解码与采样策略负责将概率分布转化为具体的 Token 序列。**
+
+$$
+P(x_1,\ldots,x_n)
+=\prod_{t=1}^{n}P(x_t\mid x_1,\ldots,x_{t-1})
+$$
+
+这就是自回归大语言模型生成文本的核心数学原理。
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+代码是 [`examples/logits-sampling/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/logits-sampling/run.py)：用 nanoGPT 的 `GPT` (固定在 commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)，没有改动) 装上 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`)，对 prompt "Hello, I'm a language model," 算出每个位置的 logits，再只取最后一个位置，依次看 softmax、temperature 0.5 / 1.0 / 1.5、top-k 截断，最后用固定种子的 `torch.Generator` 采样 8 个 token 并和 greedy 对比。采样循环照 nanoGPT 的 [`GPT.generate`](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L305-L330) (model.py 第 305 到 330 行) 写，"只对最后一个位置算 lm_head" 见 [`GPT.forward`](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L170-L192) 第 189 和 190 行。脚本只在 CPU 上运行，固定随机种子 1337 和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/logits-sampling/run.py
+```
+
+<OutputBlock src="examples/logits-sampling/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：从 [1, 8] 的 token id 到 [1, 8, 50257] 的 logits，只保留最后一行，经过 temperature、top-k 和采样得到下一个 token](/lessons/logits-sampling/logits-flow.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：手写的采样循环，只取最后一个位置的 logits，softmax 之后做 top-k 50 采样](/lessons/logits-sampling/frame-00h37m58s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's reproduce GPT-2 (124M)》](https://www.youtube.com/watch?v=l8pRSuU81PU&t=2278s) 0:37:58。*
+
+![视频截图：lm_head.weight 和 transformer.wte.weight 形状都是 [50257, 768]，逐元素相等，data_ptr 相同](/lessons/logits-sampling/frame-01h07m45s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's reproduce GPT-2 (124M)》](https://www.youtube.com/watch?v=l8pRSuU81PU&t=4065s) 1:07:45。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 全文 (之后的修改都不影响 output.txt：output.json 的记录格式、注释里的行号、temperature 为 0 时改走 greedy、token 用 ascii() 打印) 和它引用的 nanoGPT 原文 (model.py 第 133 到 138、170 到 192、305 到 330 行)、上面的真实运行输出、视频 0:30:55 到 0:41:30 和 1:06:24 到 1:10:00 的字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构并和视频的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+### Logits 与 Sampling：GPT-2 的真实代码实现
+
+这一节实际上是在解决 Transformer 推理过程中的最后一个问题：
+
+**经过 12 层 Transformer Block 得到的 768 维上下文向量，如何最终变成一个新的 token？**
+
+前面学习的 Embedding、Self-Attention、MLP、Residual Connection 都在构造和更新这个向量。而这一节的 `lm_head`、`softmax`、`temperature` 和 `sampling`，则负责将这个向量转换成具体的文本生成决策。
+
+以下以材料中的 `run.py`、固定 commit 的 nanoGPT 源码、真实 CPU 运行输出为主线，并与视频中的两段实现对应。
+
+---
+
+#### 1. 整体架构：先建立代码全局视图
+
+![ChatGPT 生成的示意图：\[1, 8\] token 经 12 层 Transformer 和 LM Head 得 \[1, 1, 50257\] logits，采样出 407 (' not')](/lessons/logits-sampling/l2-visual-1.png)
+
+整个过程可以划分成两个部分：
+
+| 部分 | 职责 |
+|---|---|
+| Model Forward | 根据已有上下文计算下一个 token 的 logits |
+| Decoding / Sampling | 根据 logits 和生成策略决定实际输出哪个 token |
+
+同一个模型、同一个输入，可以因为采用不同的 decoding 策略而产生不同的文本。
+
+---
+
+#### 2. `run.py` 的代码结构
+
+材料中的代码虽然有数百行，但核心计算逻辑集中在以下几个函数中。
+
+| 函数 | 职责 |
+|---|---|
+| `load_nanogpt()` | 加载固定版本的 nanoGPT 源码 |
+| `build_gpt2_small()` | 构建模型并导入 GPT-2 预训练权重 |
+| `hidden_states()` | 执行 Transformer，取得最后一层隐藏状态 |
+| `last_logits()` | 调用 nanoGPT 原生 forward |
+| `generate()` | 执行自回归生成循环 |
+| `main()` | 验证 logits、temperature、top-k 和生成结果 |
+| `rnd()`、`fmt_shape()` | 格式化实验输出 |
+
+##### 2.1 加载真实 GPT-2 small
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+这是 GPT-2 small 的模型配置。
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | Attention Head 数量 |
+| `n_embd` | 768 | 隐藏向量维度 |
+| `vocab_size` | 50257 | 词表大小 |
+| `block_size` | 1024 | 最大上下文长度 |
+
+随后从 Hugging Face 加载固定 revision 的预训练权重，并复制到 nanoGPT 模型。
+
+```python
+model_hf = GPT2LMHeadModel.from_pretrained(
+    GPT2_MODEL,
+    revision=GPT2_REVISION
+)
+```
+
+部分权重需要转置，是因为 Hugging Face GPT-2 的 `Conv1D` 与 PyTorch `nn.Linear` 采用不同的权重存储布局。
+
+```python
+sd[k].copy_(sd_hf[k].t())
+```
+
+这不是重新训练模型，也不是改变矩阵所代表的变换，只是适配两种实现的存储约定。
+
+##### 2.2 固定实验环境
+
+```python
+torch.manual_seed(1337)
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+model.to(device)
+model.eval()
+```
+
+材料使用 CPU、固定随机种子、确定性算法、单线程以及固定版本的模型权重，以便在相同实验环境下复现结果。
+
+其中：
+
+- `model.eval()`：切换到推理模式，例如关闭 Dropout。
+- `torch.no_grad()`：不构建反向传播计算图，减少推理时的内存开销。
+- `manual_seed()`：控制随机数序列，使随机采样可以复现。
+
+视频中使用的是 CUDA、随机种子 42 和 5 条并行序列；本节实验使用 CPU、随机种子 1337 和单条序列。核心算法相同，但不应期待两者输出完全一致。
+
+---
+
+#### 3. 从输入 Token 到最后一层 Hidden State
+
+##### 3.1 Tokenization
+
+实验使用与视频完全相同的 prompt：
+
+```python
+PROMPT = "Hello, I'm a language model,"
+
+ids = tokenizer.encode(PROMPT)
+idx = torch.tensor([ids], dtype=torch.long)
+```
+
+真实输出：
+
+![ChatGPT 生成的示意图：提示词切成 8 个 token，各自的 ID 与位置 pos 0 到 7，组成 shape \[1, 8\] 的 idx](/lessons/logits-sampling/l2-visual-2.png)
+
+这里有 8 个 token，而不是 8 个单词。`' I'`、`' language'` 等 token 包含前导空格。
+
+##### 3.2 执行 Transformer Forward
+
+```python
+def hidden_states(model, idx):
+    _, t = idx.size()
+
+    pos = torch.arange(
+        0, t,
+        dtype=torch.long,
+        device=device
+    )
+
+    x = model.transformer.drop(
+        model.transformer.wte(idx)
+        + model.transformer.wpe(pos)
+    )
+
+    for block in model.transformer.h:
+        x = block(x)
+
+    return model.transformer.ln_f(x)
+```
+
+这部分是前面所有 Transformer 知识的组合。
+
+| 操作 | 输出形状 |
+|---|---|
+| `idx` | `[1, 8]` |
+| `pos` | `[8]` |
+| `wte(idx)` | `[1, 8, 768]` |
+| `wpe(pos)` | `[8, 768]` |
+| Token + Position Embedding | `[1, 8, 768]` |
+| Transformer Block × 12 | `[1, 8, 768]` |
+| Final LayerNorm | `[1, 8, 768]` |
+
+最终：
+
+```python
+h = hidden_states(model, idx)
+```
+
+![ChatGPT 生成的示意图：8 行 768 维隐藏状态矩阵，高亮最后一行 h\[0, -1, :\] 作为 last hidden state](/lessons/logits-sampling/l2-visual-3.png)
+
+这里要区分 Token Embedding 和 Hidden State：
+
+- Token Embedding 是 token 最初的向量表示。
+- Hidden State 是经过 Attention、MLP 等计算之后，融合了上下文信息的向量表示。
+
+例如，输入中第 1 个位置和第 7 个位置都是逗号，token ID 都是 `11`，但经过 Transformer 之后，两者的 Hidden State 通常不同，因为位置和上下文不同。
+
+最后一行 `h[0, -1, :]` 就是接下来预测新 token 的依据。
+
+---
+
+#### 4. LM Head：768 维向量如何变成 50257 个 Logits
+
+这是本节最重要的矩阵乘法。
+
+##### 4.1 LM Head 的定义
+
+nanoGPT 源码第 133 行：
+
+```python
+self.lm_head = nn.Linear(
+    config.n_embd,
+    config.vocab_size,
+    bias=False
+)
+```
+
+代入 GPT-2 small 的配置：
+
+```python
+nn.Linear(768, 50257, bias=False)
+```
+
+其权重矩阵：
+
+```python
+W = model.lm_head.weight
+
+# W.shape = [50257, 768]
+```
+
+PyTorch 的 `nn.Linear` 执行的是：
+
+$$
+y=xW^\top
+$$
+
+因此，对最后一个位置：
+
+$$
+\underbrace{h}_{1\times768}
+\underbrace{W^\top}_{768\times50257}
+=
+\underbrace{z}_{1\times50257}
+$$
+
+![ChatGPT 生成的示意图：1×768 隐藏状态乘 768×50257 的 Wᵀ，每一列点积得到一个 logit](/lessons/logits-sampling/l2-visual-4.png)
+
+本质上，LM Head 将一个 768 维的上下文向量投影到由 50257 个 token 构成的词表空间中。
+
+输出向量的每个元素都与一个 token ID 对应：
+
+```python
+z[0]       # token 0 的 logit
+z[1]       # token 1 的 logit
+z[407]     # token 407 的 logit
+...
+z[50256]   # token 50256 的 logit
+```
+
+##### 4.2 为什么一个 Logit 就是一个点积？
+
+因为矩阵乘法可以拆解成一系列点积。
+
+对于词表中的任意 token $i$：
+
+$$
+z_i=h\cdot W_i
+=\sum_{j=0}^{767}h_jW_{i,j}
+$$
+
+也就是说，50257 个 logits 就是 50257 次长度为 768 的点积。
+
+真实代码进行了验证：
+
+```python
+z = logits_all[0, -1, :]
+h_last = h[0, -1, :]
+
+top1 = 407
+
+dot = torch.dot(
+    h_last,
+    model.transformer.wte.weight[top1]
+).item()
+```
+
+![ChatGPT 生成的示意图：token 407 (' not') 手动点积与 LM Head 输出均为 -94.6812，误差 4.6×10⁻⁵](/lessons/logits-sampling/l2-visual-5.png)
+
+这说明 LM Head 并没有引入新的复杂算法，就是你前面学习过的线性变换与点积。
+
+##### 4.3 Weight Tying：为什么这里直接使用 Embedding 权重？
+
+nanoGPT 第 138 行：
+
+```python
+self.transformer.wte.weight = self.lm_head.weight
+```
+
+这意味着输入层的 Token Embedding 和输出层的 LM Head 共享同一个权重矩阵。
+
+![ChatGPT 生成的示意图：Token Embedding 与 LM Head 共用同一个 50257×768 权重 W](/lessons/logits-sampling/l2-visual-6.png)
+
+同一个矩阵有两种用途：
+
+| | 输入 Embedding | 输出 LM Head |
+|---|---|---|
+| 输入 | Token ID | 768 维上下文向量 |
+| 操作 | 查找矩阵中的一行 | 与矩阵中的所有行做点积 |
+| 输出 | 768 维向量 | 50257 个 logits |
+| 权重 | $W$ | $W$，计算时转置 |
+
+在第二张视频截图（1:07:45）中，Karpathy 验证了三个层次的共享关系：
+
+```python
+sd_hf["lm_head.weight"].shape
+sd_hf["transformer.wte.weight"].shape
+
+# torch.Size([50257, 768])
+# torch.Size([50257, 768])
+```
+
+```python
+(sd_hf["lm_head.weight"] ==
+ sd_hf["transformer.wte.weight"]).all()
+
+# tensor(True)
+```
+
+```python
+sd_hf["lm_head.weight"].data_ptr()
+sd_hf["transformer.wte.weight"].data_ptr()
+
+# 两个地址完全相同
+```
+
+形状相同、数值相同、底层数据地址相同。
+
+本节代码则直接验证是否为同一个 Parameter 对象：
+
+```python
+tied = W is model.transformer.wte.weight
+
+# True
+```
+
+Weight Tying 除了减少约 3860 万个独立参数，还具有一个直观的动机：输入端用于表示 token 的向量，也可以在输出端作为衡量上下文与候选 token 匹配程度的方向。
+
+不过，这只是学习得到的匹配分数，并不是严格意义上的语义相似度或余弦相似度。
+
+---
+
+#### 5. 为什么每一步只需要最后一个位置的 Logits？
+
+##### 5.1 所有位置的 Logits 分别代表什么？
+
+实验首先对全部 8 个位置执行 LM Head：
+
+```python
+logits_all = model.lm_head(h)
+
+# h.shape          = [1, 8, 768]
+# logits_all.shape = [1, 8, 50257]
+```
+
+这个张量包含了 8 组概率预测所需的分数，每组都有 50257 个 logits。
+
+关键在于：**位置 $t$ 的 logits 用来预测位置 $t+1$ 的 token，而不是位置 $t$ 自身的 token。**
+
+![ChatGPT 生成的示意图：8 个位置输出 z0 到 z7，前 7 个对应已知的下一个 token，只有 z7 预测新 token](/lessons/logits-sampling/l2-visual-7.png)
+
+真实运行输出也验证了这一点：
+
+| 位置 | 当前 token | 模型 Top-1 预测 | 实际下一个 token |
+|---:|---|---|---|
+| 0 | `Hello` | `,` | `,` |
+| 1 | `,` | ` I` | ` I` |
+| 2 | ` I` | `'m` | `'m` |
+| 3 | `'m` | ` sorry` | ` a` |
+| 4 | ` a` | ` little` | ` language` |
+| 5 | ` language` | ` expert` | ` model` |
+| 6 | ` model` | `er` | `,` |
+| 7 | `,` | ` not` | **未知，需要生成** |
+
+前 7 行在预测 prompt 中已经存在的 token，只有最后一行在预测尚未出现的新 token。
+
+这里也能看出 Causal Attention 的作用。例如，位置 3 的 `'m` 只能使用之前的上下文，因此模型预测 ` sorry`，而不是直接看到后面的真实 token ` a`。
+
+##### 5.2 视频实现与 nanoGPT 实现的区别
+
+第一张视频截图（0:37:58）中的代码：
+
+```python
+logits = model(x)          # [B, T, 50257]
+logits = logits[:, -1, :]  # [B, 50257]
+```
+
+先计算所有位置的 logits，再丢弃不需要的结果。
+
+nanoGPT 第 189—190 行则提前完成了切片：
+
+```python
+logits = self.lm_head(x[:, [-1], :])
+```
+
+先选择最后一个 Hidden State，然后才执行 LM Head。
+
+![ChatGPT 生成的示意图：视频对 8 行都算 LM Head 再丢弃前 7 行，nanoGPT 先取最后一行只算一次](/lessons/logits-sampling/l2-visual-8.png)
+
+实验验证了两种实现的结果：
+
+```python
+diff_last = (
+    logits_all[:, -1, :]
+    - logits_model[:, -1, :]
+).abs().max().item()
+```
+
+```text
+max abs difference = 1.8e-04
+```
+
+误差来自 float32 在不同矩阵乘法形状下的舍入差异，而不是算法本质不同。
+
+另外，注意两种 PyTorch 索引写法：
+
+```python
+x[:, -1, :]     # [B, 768]
+x[:, [-1], :]   # [B, 1, 768]
+```
+
+使用列表 `[-1]` 可以保留时间维度。
+
+**这是推理阶段的 LM Head 优化，不是 KV Cache 优化。** 本节代码仍然会对整条输入序列执行 Transformer Blocks，只是减少了最后输出层的计算。
+
+---
+
+#### 6. Softmax：将 Logits 转换成概率分布
+
+现在已经得到了最后一个位置的 logits：
+
+```python
+z = logits_all[0, -1, :]
+
+# z.shape = [50257]
+```
+
+但是 logits 只是模型输出的未归一化分数，不能直接当作概率。
+
+```python
+probs = F.softmax(z, dim=-1)
+```
+
+Softmax 的数学公式：
+
+$$
+p_i=\frac{e^{z_i}}{\sum_{j=1}^{50257}e^{z_j}}
+$$
+
+它将所有 logits 转换成非负、总和为 1 的概率。
+
+##### 6.1 真实 GPT-2 输出的 Top 10
+
+![ChatGPT 生成的示意图：温度 1.0 下 Top 10 候选的 logit 与概率，' not' 16.47% 最高，合计 68.07%](/lessons/logits-sampling/l2-visual-9.png)
+
+##### 6.2 为什么所有 Top 10 Logits 都是负数？
+
+因为 logits 的绝对大小不直接代表概率，真正重要的是它们之间的相对差值。
+
+例如：
+
+```text
+' not' = -94.6812
+' and' = -94.7665
+```
+
+尽管两个 logits 都是负数，`-94.6812` 仍然更大，因此 `' not'` 的概率更高。
+
+两者的概率比为：
+
+$$
+\frac{p_{\text{not}}}{p_{\text{and}}}
+=e^{-94.6812-(-94.7665)}
+=e^{0.0853}
+\approx1.089
+$$
+
+Softmax 还有一个重要性质：
+
+$$
+\operatorname{softmax}(z+c)
+=\operatorname{softmax}(z)
+$$
+
+所有 logits 同时增加或减少同一个常数，不会改变最终概率。
+
+实际 Softmax 的稳定实现通常会利用这个性质减去最大 logit，从而避免指数运算造成数值问题。
+
+##### 6.3 模型最可能预测什么？
+
+答案是 `' not'`，但它只有 16.47% 的原始概率。
+
+这说明模型并不是对下一个 token 有一个唯一、确定的答案，而是给出了整个候选词表上的概率分布。
+
+接下来，生成策略就需要决定如何使用这个分布。
+
+---
+
+#### 7. Temperature：控制概率分布的集中程度
+
+代码：
+
+```python
+p = F.softmax(z / temp, dim=-1)
+```
+
+加入 Temperature 后：
+
+$$
+p_i(\tau)=
+\frac{e^{z_i/\tau}}
+{\sum_j e^{z_j/\tau}}
+$$
+
+这里使用 $\tau$ 表示 Temperature，以避免与序列长度 $T$ 混淆。
+
+Temperature 改变的是 logits 之间的差距，而不是它们的排序。
+
+##### 7.1 真实输出对比
+
+![ChatGPT 生成的交互图 (截图)：切换 τ = 0.5/1.0/1.5 看 Top 5 概率与熵，τ = 1.0 时熵 4.1255](/lessons/logits-sampling/l2-visual-10.png)
+
+以上交互控件使用的是材料中的三组真实实验数据，不是模拟生成的数据。
+
+| Token | $\tau=0.5$ | $\tau=1.0$ | $\tau=1.5$ |
+|---|---:|---:|---:|
+| ` not` | 35.36% | 16.47% | 3.64% |
+| ` and` | 29.82% | 15.12% | 3.44% |
+| ` I` | 15.12% | 10.77% | 2.74% |
+| ` so` | 7.15% | 7.40% | 2.14% |
+| ` but` | 6.82% | 7.23% | 2.10% |
+| **Top 5 总和** | **94.26%** | **56.99%** | **14.05%** |
+
+##### 7.2 为什么降低 Temperature 会让分布更加尖锐？
+
+任意两个 token 的概率比为：
+
+$$
+\frac{p_i}{p_j}
+=e^{(z_i-z_j)/\tau}
+$$
+
+以 `' not'` 和 `' and'` 为例，原始 logit 差值为 0.0853。
+
+| Temperature | 缩放后的差值 | 概率比 |
+|---:|---:|---:|
+| 0.5 | 0.1706 | 1.186 |
+| 1.0 | 0.0853 | 1.089 |
+| 1.5 | 0.0569 | 1.059 |
+
+低温放大分数差异，高温缩小分数差异。
+
+因此：
+
+- $\tau\to0^+$：概率集中到最大 logit 对应的 token（最大值唯一时趋近 greedy）。
+- $\tau=1$：原始分布。
+- $\tau\to\infty$：趋近均匀分布。
+
+只要 Temperature 大于 0，数学上的 logits 排序就不会改变。
+
+注意，降低温度并不意味着每一个排名靠前的 token 概率都必然上升。例如实验中的 `' so'` 就从 7.40% 略微下降到 7.15%。因为它还需要与排名更高的 token 竞争。
+
+##### 7.3 Entropy 说明了什么？
+
+代码中还计算了 Shannon Entropy：
+
+```python
+entropy = -(probs * torch.log(
+    probs.clamp_min(1e-30)
+)).sum().item()
+```
+
+$$
+H(p)=-\sum_i p_i\ln p_i
+$$
+
+它衡量概率分布的不确定程度。
+
+![ChatGPT 生成的示意图：τ 为 0.5、1.0、1.5 时熵分别为 1.6399、4.1255、8.1510 nats](/lessons/logits-sampling/l2-visual-11.png)
+
+Temperature 只是在调整已有预测分布，不会改变模型参数，也不需要重新执行 Transformer。
+
+实际使用时不应该直接计算 `logits / 0`。如果需要完全确定性的选择，应直接使用 `argmax`。
+
+---
+
+#### 8. Top-k：限制采样的候选范围
+
+Temperature 改变了概率分布的集中程度，但没有在数学上彻底排除某个有限 logit 对应的 token。
+
+Top-k 则直接将候选范围限制在得分最高的 $k$ 个 token 内。
+
+##### 8.1 nanoGPT 的代码实现
+
+```python
+v, _ = torch.topk(
+    logits,
+    min(top_k, logits.size(-1))
+)
+
+logits[logits < v[:, [-1]]] = -float("Inf")
+
+probs = F.softmax(logits, dim=-1)
+```
+
+逐行分析：
+
+**第一步：找出最大的 k 个 logits。**
+
+```python
+v, _ = torch.topk(logits, k)
+
+# logits.shape = [1, 50257]
+# v.shape      = [1, k]
+```
+
+**第二步：找到第 k 大的 logit，作为阈值。**
+
+```python
+threshold = v[:, [-1]]
+
+# threshold.shape = [1, 1]
+```
+
+当 `k=5` 时，真实阈值是约 `-95.5044`，即 `' but'` 对应的 logit。
+
+**第三步：将低于阈值的 logits 设置为负无穷。**
+
+```python
+logits[logits < threshold] = -float("Inf")
+```
+
+为什么使用负无穷，而不是 0？
+
+因为：
+
+$$
+e^{-\infty}=0
+$$
+
+经过 Softmax 后，这些 token 的概率就精确变成 0。
+
+如果错误地设置为 0，那么它们反而比本例中约为 -95 的有效 logits 更大，会严重破坏概率分布。
+
+**第四步：Softmax 自动完成重新归一化。**
+
+```python
+probs = F.softmax(logits, dim=-1)
+
+# probs.shape = [1, 50257]
+```
+
+形状没有变化，只是绝大部分元素变成了 0。
+
+##### 8.2 真实运行：Top-k = 5
+
+![ChatGPT 生成的示意图：k = 5 截断后 5 个候选重新归一化，' not' 从 16.47% 升到 28.90%](/lessons/logits-sampling/l2-visual-12.png)
+
+原来这 5 个 token 的概率总和只有 0.5699。
+
+去掉其他 50252 个 token 后，需要将这 5 个 token 的概率重新归一化：
+
+$$
+p_i'=\frac{p_i}{0.5699}
+$$
+
+例如 `' not'`：
+
+$$
+\frac{0.1647}{0.5699}\approx0.2890
+$$
+
+因此它的采样概率从 16.47% 增加到 28.90%。
+
+##### 8.3 Top-k = 50 又意味着什么？
+
+真实实验结果：
+
+![ChatGPT 生成的示意图：Top 5 保留 56.99% 原始概率质量，Top 50 保留 80.61%](/lessons/logits-sampling/l2-visual-13.png)
+
+Top-50 将词表范围从 50257 个 token 缩小到 50 个，同时保留了原始分布中 80.61% 的概率质量。
+
+这就是视频中 Karpathy 采用 Top-50 的动机：尽量避免在生成过程中选中概率极低的 token，同时保持一定随机性。
+
+但 Top-k 不保证生成内容正确，它只是限制每一步的候选范围。
+
+##### 8.4 Temperature 与 Top-k 的本质区别
+
+| | Temperature | Top-k |
+|---|---|---|
+| 操作对象 | Logits 的差距 | 候选 token 范围 |
+| 是否改变排序 | 否 | 保留候选的排序不变 |
+| 是否排除候选 | 通常不排除 | 排除低排名候选 |
+| 是否改变概率比例 | 是 | 保留候选之间的比例不变 |
+| 作用 | 控制随机性程度 | 限制随机性的范围 |
+
+*以上性质针对正温度、精确数学运算以及常规 Top-k 截断。*
+
+\< FileCite ref="turn0file0" line_range_start=\{234\} line_range_end=\{247\}/>
+
+---
+
+#### 9. 视频和 nanoGPT 的 Top-k 实现为什么等价？
+
+这是理解第一张视频截图的关键。
+
+##### 9.1 视频实现：先 Softmax，再 Top-k，再 Gather
+
+截图中的代码：
+
+```python
+logits = model(x)
+logits = logits[:, -1, :]
+
+probs = F.softmax(logits, dim=-1)
+
+topk_probs, topk_indices = torch.topk(
+    probs, 50, dim=-1
+)
+
+ix = torch.multinomial(topk_probs, 1)
+
+xcol = torch.gather(topk_indices, -1, ix)
+
+x = torch.cat((x, xcol), dim=1)
+```
+
+视频一次并行生成 5 条序列，因此张量形状为：
+
+| 变量 | Shape | 含义 |
+|---|---|---|
+| `x` | `[5, 8]` | 5 条输入序列 |
+| `logits` | `[5, 8, 50257]` | 所有位置的 logits |
+| `logits[:, -1, :]` | `[5, 50257]` | 最后位置的 logits |
+| `probs` | `[5, 50257]` | 完整概率分布 |
+| `topk_probs` | `[5, 50]` | 最大的 50 个概率 |
+| `topk_indices` | `[5, 50]` | 对应的原始 token ID |
+| `ix` | `[5, 1]` | 在 50 个候选中的采样索引 |
+| `xcol` | `[5, 1]` | 转换后的真实 token ID |
+| `cat` 后的 `x` | `[5, 9]` | 增加一个 token 的序列 |
+
+其中最容易困惑的是 `gather`。
+
+假设为了便于理解，将视频中的 `k=50` 简化为 `k=5`，使用材料中的真实前五个候选：
+
+![ChatGPT 生成的交互图 (截图)：点选 Top-5 候选，torch.gather 把位置索引 2 换成词表 ID 314 (' I')](/lessons/logits-sampling/l2-visual-14.png)
+
+假如 `torch.multinomial()` 返回的是 `2`，这个 `2` 表示候选列表中的第 3 个元素，并不是词表中的 token ID 2。
+
+所以必须通过：
+
+```python
+torch.gather(topk_indices, -1, ix)
+```
+
+将局部索引 `2` 映射回原始 token ID `314`，也就是 `' I'`。
+
+还有一个容易忽略的细节：`topk_probs` 的总和不是 1，但 `torch.multinomial` 接受非负权重，不要求它们事先归一化到 1。因此视频不需要显式地再除以概率总和。
+
+##### 9.2 nanoGPT 实现：先屏蔽 Logits，再 Softmax
+
+```python
+logits = logits[:, -1, :] / temperature
+
+v, _ = torch.topk(logits, top_k)
+
+logits[logits < v[:, [-1]]] = -float("Inf")
+
+probs = F.softmax(logits, dim=-1)
+
+idx_next = torch.multinomial(probs, num_samples=1)
+```
+
+这里的 `probs` 仍然是 `[B, 50257]`。
+
+因此 `torch.multinomial()` 返回的索引直接对应完整词表中的 token ID，不需要 `gather`。
+
+##### 9.3 两种实现的数学关系
+
+![ChatGPT 生成的示意图：视频先 softmax 再 top-k 和 gather，nanoGPT 先 -inf 屏蔽再 softmax，分布相同](/lessons/logits-sampling/l2-visual-15.png)
+
+Softmax 不改变 logits 的排序，因此：
+
+$$
+\operatorname{TopK}(z)
+=
+\operatorname{TopK}(\operatorname{softmax}(z))
+$$
+
+这里的等号指选出的 token 集合相同，而不是返回的分数数值相同。
+
+设候选集合为 $S$，视频先计算原始概率：
+
+$$
+p_i=\frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+再从候选集合中按照相对权重采样，实际采样概率为：
+
+$$
+q_i=\frac{p_i}{\sum_{j\in S}p_j}
+=\frac{e^{z_i}}{\sum_{j\in S}e^{z_j}}
+$$
+
+而 nanoGPT 直接将集合外的 logits 设置为负无穷：
+
+$$
+q_i=
+\begin{cases}
+\frac{e^{z_i}}{\sum_{j\in S}e^{z_j}}, & i\in S\\
+0, & i\notin S
+\end{cases}
+$$
+
+两者得到了相同的目标概率分布。
+
+严格来说，这个等价关系要求相同 Temperature、相同候选集合，并忽略浮点舍入差异。nanoGPT 的阈值写法在第 $k$ 大的 logit 出现并列时可能保留超过 $k$ 个候选。另外，即便概率分布相同，不同采样实现使用同一个随机种子也不保证逐 token 输出一致。
+
+---
+
+#### 10. Greedy 与 Sampling：为什么会生成不同的文本？
+
+概率分布构造完毕之后，真正决定下一个 token 的是 decoding 策略。
+
+##### 10.1 Greedy Decoding
+
+```python
+probs = F.softmax(logits, dim=-1)
+
+idx_next = torch.argmax(
+    logits,
+    dim=-1,
+    keepdim=True
+)
+```
+
+Greedy 每一步都选择当前 logit 最大的 token。
+
+$$
+x_{\text{next}}=\arg\max_i z_i
+$$
+
+由于 Softmax 不改变排序，所以 Greedy 实际上不需要计算 Softmax。
+
+本节代码计算 Softmax，只是为了记录被选中 token 的原始概率。
+
+Greedy 分支也没有执行 Temperature 缩放和 Top-k 截断。
+
+##### 10.2 Sampling
+
+```python
+logits = logits / temperature
+
+# Top-k masking
+...
+
+probs = F.softmax(logits, dim=-1)
+
+idx_next = torch.multinomial(
+    probs,
+    num_samples=1,
+    generator=generator
+)
+```
+
+Sampling 不是直接取最大值，而是按照概率分布随机抽取一个 token。
+
+![ChatGPT 生成的交互图 (截图)：Greedy 总选 ' not' (28.90%)，点按钮按 Top-5 概率随机采样并计数](/lessons/logits-sampling/l2-visual-16.png)
+
+可以看到，即便 `' not'` 是最可能的 token，Sampling 仍然有可能选择 `' and'`、`' I'` 或其他候选。
+
+Greedy 选择的是局部概率最大值，也不保证最终整段序列的联合概率最大。
+
+---
+
+#### 11. Autoregressive Generation：完整的生成循环
+
+现在把前面所有知识组合起来，就是 `generate()` 函数的核心逻辑。
+
+省略实验记录代码后，可以简化为：
+
+```python
+for _ in range(steps):
+
+    # 1. Forward
+    logits = last_logits(model, idx)
+    # [1, 1, 50257]
+
+    # 2. Select last position
+    logits = logits[:, -1, :]
+    # [1, 50257]
+
+    # 3. Temperature
+    logits = logits / temperature
+
+    # 4. Top-k
+    v, _ = torch.topk(logits, top_k)
+    logits[logits < v[:, [-1]]] = -float("Inf")
+
+    # 5. Softmax
+    probs = F.softmax(logits, dim=-1)
+
+    # 6. Sampling
+    idx_next = torch.multinomial(
+        probs, num_samples=1
+    )
+    # [1, 1]
+
+    # 7. Append
+    idx = torch.cat((idx, idx_next), dim=1)
+```
+
+##### 11.1 每次循环都增加一个 Token
+
+![ChatGPT 生成的示意图：每步追加一个生成 token，idx.shape 从 \[1, 8\] 增长到 \[1, 12\]](/lessons/logits-sampling/l2-visual-17.png)
+
+每次迭代：
+
+$$
+[1,T]+[1,1]\longrightarrow[1,T+1]
+$$
+
+但每次用于生成新 token 的 logits 始终是：
+
+$$
+[1,1,50257]
+$$
+
+因此，自回归生成不是一次 forward 就产生整段输出，而是不断重复：
+
+**Forward → Sampling → Append → Forward。**
+
+##### 11.2 真实实验：生成 8 个新 Token
+
+材料给出了 Greedy 和 Sampling 的完整运行记录。
+
+| Step | 输入长度 | Greedy | 原始概率 | Sampled | 截断后概率 |
+|---:|---:|---|---:|---|---:|
+| 1 | 8 | ` not` | 16.47% | ` not` | 20.43% |
+| 2 | 9 | ` a` | 71.59% | ` an` | 10.36% |
+| 3 | 10 | ` programming` | 8.61% | ` object` | 15.23% |
+| 4 | 11 | ` language` | 58.70% | `.` | 10.81% |
+| 5 | 12 | `.` | 58.83% | `\n\n` | 0.87% |
+| 6 | 13 | ` I` | 24.47% | `\n` | 99.97% |
+| 7 | 14 | `'m` | 32.48% | `"` | 3.35% |
+| 8 | 15 | ` a` | 20.50% | `Well` | 3.29% |
+
+注意，两列概率不一定来自同一个分布：
+
+Greedy 记录的是完整词表 Softmax 概率，而 Sampling 记录的是 Top-50 重新归一化后的概率。
+
+例如第一步，两种策略都选择了 `' not'`：
+
+$$
+p_{\text{greedy}}=0.1647
+$$
+
+$$
+p_{\text{sampled}}
+=\frac{0.1647}{0.8061}
+\approx0.2043
+$$
+
+正好与实验中的 20.43% 一致。
+
+##### 11.3 最终生成结果
+
+![ChatGPT 生成的示意图：Greedy 续写 not a programming language，种子 1337 采样续写 not an object](/lessons/logits-sampling/l2-visual-18.png)
+
+##### 11.4 为什么只改变一个 Token，后续文本就会完全不同？
+
+![ChatGPT 生成的示意图：两条路径先都生成 ' not'，第 2 步分叉为 a programming language 与 an object.](/lessons/logits-sampling/l2-visual-19.png)
+
+第一步，两者的输入完全相同，也都选择了 `' not'`。
+
+第二步，Greedy 选择 `' a'`，而 Sampling 选择 `' an'`。
+
+从第三步开始，模型处理的上下文已经不同了，因此后续差异不仅是随机抽样的结果，还来自模型本身对不同上下文产生的不同预测分布。
+
+这正是自回归生成的核心特性。
+
+最后，实验通过 `tokenizer.decode()` 将生成的 token ID 还原成文本，并将形状、概率、采样记录、模型版本等信息分别写入 `output.txt` 和 `output.json`，方便阅读和程序化验证。
+
+---
+
+#### 12. 本节实验与视频的对应关系
+
+| 内容 | 视频实现 | 本节 `run.py` |
+|---|---|---|
+| 模型 | GPT-2 small | 相同架构，固定 revision 权重 |
+| Prompt | `Hello, I'm a language model,` | 相同 |
+| Device | CUDA | CPU |
+| Batch Size | 5 | 1 |
+| Random Seed | 42 | 1337 |
+| LM Head | 所有位置计算后切片 | 先切片再计算 |
+| Top-k | 概率上截断 | Logits 上屏蔽 |
+| Sampling | `multinomial` + `gather` | `multinomial` |
+| 生成长度 | 总长度 30 | 新增 8 tokens |
+| Temperature | 截图中未显式缩放 | 对比 0.5、1.0、1.5 |
+| Weight Tying | 检查 shape、数值及指针 | 检查 Parameter 对象 |
+| KV Cache | 无 | 无 |
+
+视频中 Karpathy 还发现手写 sampling loop 和 Hugging Face Pipeline 的生成结果不完全一致。但将同样的手写采样逻辑应用于 Hugging Face 模型之后，得到了与自己模型一致的结果。
+
+这说明验证模型实现时，应当区分两个问题：
+
+**模型的 forward 是否正确，以及 decoding 策略是否完全一致。**
+
+视频没有确定 Pipeline 产生不同结果的具体原因，因此不能直接认定是某个特定采样参数导致的。
+
+---
+
+#### 13. 与后续 LLM Inference 学习的连接
+
+##### 13.1 KV Cache
+
+目前每生成一个 token，都重新计算整条序列：
+
+```text
+Step 1: forward 8 tokens
+Step 2: forward 9 tokens
+Step 3: forward 10 tokens
+...
+Step 8: forward 15 tokens
+```
+
+之前已经处理过的上下文被重复计算。
+
+后续的 KV Cache 将解决 Attention 中历史 Key 和 Value 的重复计算问题。
+
+##### 13.2 LM Head 与 GEMV
+
+本节最后一个位置的 LM Head：
+
+$$
+[1,768]\times[768,50257]
+$$
+
+当 Batch Size 为 1、每次只处理一个新位置时，这属于矩阵向量乘法（GEMV）的计算形式。
+
+LM Head 权重共有：
+
+$$
+50257\times768=38,597,376
+$$
+
+个元素。
+
+| 权重精度 | LM Head 权重大小（约） |
+|---|---:|
+| FP32 | 154.4 MB |
+| FP16 / BF16 | 77.2 MB |
+| INT8 | 38.6 MB |
+
+以上是仅按元素存储大小计算的理论值，不包含量化元数据等开销。
+
+虽然每次只生成一个 token，但仍需要与整个词表的权重进行计算。在 Batch Size 较小的 GPU Decode 阶段，这类运算通常容易受到显存带宽限制。
+
+这也是为什么推理系统需要研究权重量化、内存带宽、Batching 和算子优化。不过，本节 CPU 实验并没有直接测量或证明 GPU 的带宽瓶颈。
+
+##### 13.3 Speculative Decoding
+
+Speculative Decoding 不只是比较两个模型的 Top-1 token 是否一致，还需要使用 Draft Model 与 Target Model 的概率分布执行接受或拒绝等操作。
+
+因此，理解 logits 如何变成概率，以及 Temperature 和 Top-k 如何改变分布，是学习 Speculative Decoding 的数学基础。
+
+---
+
+#### 14. Implementation 层知识总结
+
+![ChatGPT 生成的示意图：Hidden State 到 LM Head、Temperature、Top-k、采样、拼接的 8 步流程及 shape](/lessons/logits-sampling/l2-visual-20.png)
+
+最需要记住的三个公式：
+
+**LM Head：**
+
+$$
+z=hW^\top
+$$
+
+**Temperature + Softmax：**
+
+$$
+p=\operatorname{softmax}(z/\tau)
+$$
+
+**Autoregressive Generation：**
+
+$$
+x_{t+1}\sim P_\theta(x\mid x_1,\ldots,x_t)
+$$
+
+---
+
+#### 15. 自测：是否真正理解了这段代码？
+
+![ChatGPT 生成的交互图 (截图)：可展开的 7 道核心知识检查题，如为何推理只需最后一个位置的 logits](/lessons/logits-sampling/l2-visual-21.png)
+
+如果能够独立解释这七个问题，就基本掌握了 Logits 与 Sampling 的 Implementation 层。
+
+本节最核心的认知是：**Transformer 负责计算下一个 token 的预测分数，Decoding 策略负责将预测分数转换成实际生成的 token，自回归循环负责将一次预测扩展成完整文本。**
+
+说明：本文依据你提供的真实运行输出、源码和视频材料进行分析，没有独立重新下载权重并运行 GPT-2。交互示意中的随机采样仅用于解释算法，真实实验数据均来自所提供的材料。
+{/* chatgpt:end l2 */}
 
 ## L3 Frontier · 前沿研究与生产实现 [#l3]
 
-本节课还在制作中。
+- **原始论文**：Holtzman, Buys, Du, Forbes, Choi, 2019 (ICLR 2020)，*The Curious Case of Neural Text Degeneration*，§3.1 Nucleus Sampling (公式 2、3)、§3.2 Top-k Sampling、§3.3 Sampling with Temperature (公式 4)。[arXiv:1904.09751](https://arxiv.org/abs/1904.09751)
+- **生产实现**：vLLM V1 sampler，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
+  - 每个请求只取最后一个位置的下标 `logits_indices` (没有 speculative decoding 时每个请求 1 个)：[`v1/worker/gpu/input_batch.py` L438-L446](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/input_batch.py#L438-L446)
+  - 按 `logits_indices` 取出 hidden state 再算 logits：[`v1/worker/gpu/model_runner.py` L1764-L1766](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/model_runner.py#L1764-L1766)
+  - 采样参数的处理顺序 (logits processor、temperature、min-p、top-k/top-p)：[`v1/worker/gpu/sample/sampler.py` L251-L273](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/sample/sampler.py#L251-L273)
+  - 判断能否用融合的 FlashInfer / XPU 采样 kernel：[`sampler.py` L298-L323](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/sample/sampler.py#L298-L323)；不融合时先做 top-k/top-p 掩码再 Gumbel 采样：[L343-L356](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/sample/sampler.py#L343-L356)
+  - 每个请求的采样参数 (top_k 小于等于 0 或大于词表时按词表大小处理，等于关闭；没给 seed 时随机生成一个；temperature 为 0 即 greedy，此时返回 False，表示 temperature、min-p、top-k、top-p 对这个请求都不需要处理；logit bias 等 logits processor 仍可能处理它)：[`v1/worker/gpu/sample/states.py` L49-L72](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/sample/states.py#L49-L72)
+  - temperature kernel (每行除以该请求的 temperature，0 和 1 直接返回)：[`v1/worker/gpu/sample/gumbel.py` L31-L45](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/sample/gumbel.py#L31-L45)
+  - top-k/top-p 的分派 (Triton、CPU C++ kernel 或 PyTorch)：[`v1/sample/ops/topk_topp_sampler.py` L209-L225](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/sample/ops/topk_topp_sampler.py#L209-L225)；PyTorch 参考实现 (排序后掩码再 scatter 回去)：[L241-L269](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/sample/ops/topk_topp_sampler.py#L241-L269)；只有 top-k 时不排序整个词表：[L281-L291](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/sample/ops/topk_topp_sampler.py#L281-L291)
+  - Gumbel-max 采样 (logits 加上由 seed、位置和 token id 决定的噪声后取 argmax，temperature 为 0 时不加噪声)：[`gumbel.py` L183-L212](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/sample/gumbel.py#L183-L212)
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：论文第 3 节原文和上面这些 vLLM 源码摘录；要求它讲清楚生产引擎相对论文公式和 nanoGPT 写法做了哪些设计取舍，并标出论文小节和源码行号。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l3 */}
+我会沿着 hidden state → logits → 分布截断 → token 采样这条链路，对照论文公式、nanoGPT 和给定版本的 vLLM 源码，区分数学等价性与工程优化。
+
+### Logits & Sampling · Frontier：从论文到 vLLM 生产推理引擎
+
+这一层的核心，不是重新学习 softmax 或 sampling 的数学定义，而是理解：
+
+**在保持目标采样分布的前提下，生产推理引擎如何减少不必要的计算、显存访问、GPU kernel 调用，并同时支持大量具有不同采样参数的请求。**
+
+三个层次分别解决不同的问题：
+
+| 层次 | 核心问题 |
+|---|---|
+| Holtzman et al. 论文 | 应该从怎样的概率分布中采样？ |
+| nanoGPT | 如何用最简单的 PyTorch 代码实现采样？ |
+| vLLM V1 | 如何在高并发、低延迟的 GPU 推理环境下实现采样？ |
+
+以下以你提供的论文第 3 节及 vLLM commit `aee626948eb7ed4f6accc61b4dc73d7ca2ca583e` 的源码摘录为依据。
+
+#### 1. 全局架构：三种实现的对应关系
+
+![ChatGPT 生成的示意图：上方是论文的采样目标，下方并排对比 nanoGPT 与 vLLM V1 的采样流水线](/lessons/logits-sampling/l3-visual-1.png)
+
+vLLM 的主要优化可以归纳为五类：
+
+- **计算裁剪**：只计算需要的 logits。
+- **批处理**：合并多个请求的计算，同时保留独立参数。
+- **分布控制**：支持更加灵活的概率分布截断和修改。
+- **算子优化**：减少排序、显存访问和中间张量。
+- **随机状态管理**：让随机采样适应动态批处理和 speculative decoding。
+
+#### 2. Logits 计算：从最后一个位置到 Packed Batch
+
+##### 2.1 论文中的数学基础
+
+论文第 3 节，公式 (1)：
+
+$$
+P(x_{1:m+n})=
+\prod_{i=1}^{m+n}
+P(x_i\mid x_1,\ldots,x_{i-1})
+$$
+
+这就是自回归生成（Autoregressive Generation）的概率基础。
+
+对于普通的单步 decode，已经知道前面的所有 token，只需要计算下一个 token 的条件概率分布：
+
+$$
+P(x_{t+1}\mid x_1,\ldots,x_t)
+$$
+
+因此，采样时不需要对所有历史位置再次计算词表 logits。
+
+##### 2.2 nanoGPT：只取最后一个 hidden state
+
+```python
+logits = self.lm_head(x[:, [-1], :])
+```
+
+以 GPT-2 small 为例：
+
+![ChatGPT 生成的示意图：\[1, T, 768\] 的 hidden states 只取最后一行过 lm_head，得到 \[1,1,V\] logits](/lessons/logits-sampling/l3-visual-2.png)
+
+张量变化：
+
+$$
+[1,T,768]
+\longrightarrow [1,1,768]
+\longrightarrow [1,1,50257]
+$$
+
+由于 GPT-2 的 lm_head 与 token embedding 共享权重：
+
+$$
+z_j=h_t^\top e_j
+$$
+
+每个 logit 都是最后一个 hidden state 与对应 token embedding 的点积。
+
+##### 2.3 vLLM：通过 logits_indices 选择多个请求的位置
+
+生产环境中，GPU 同时处理多个请求，并且这些请求的输入长度可能不同。
+
+假设一次调度包含三个请求，分别有 4、3、2 个待计算位置。
+
+![ChatGPT 生成的示意图：打包批次按 logits_indices = \[3, 6, 8\] 取三个请求的末位，再过 lm_head](/lessons/logits-sampling/l3-visual-3.png)
+
+源码：
+
+```python
+query_end = tl.load(query_start_loc_ptr + batch_idx + 1)
+logits_start = query_end - num_logits
+
+tl.store(
+    logits_indices_ptr + cu_num_logits_start + block,
+    logits_start + block,
+    mask=block < num_logits,
+)
+```
+
+来源：`vllm/v1/worker/gpu/input_batch.py`，L438–446。
+
+随后 model runner 执行：
+
+```python
+sample_hidden_states = hidden_states[input_batch.logits_indices]
+
+logits = self.model_state.compute_sample_logits(
+    sample_hidden_states
+)
+```
+
+来源：`vllm/v1/worker/gpu/model_runner.py`，L1764–1766。
+
+##### 2.4 为什么这样设计？
+
+GPT-2 small 的 lm_head 权重矩阵包含：
+
+$$
+768\times50257=38,597,376
+$$
+
+约 3860 万个参数。
+
+如果以 FP16 存储，仅权重就约为 77.2 MB。
+
+| 计算方式 | 矩阵运算 | 特点 |
+|---|---|---|
+| 单请求 decode | GEMV | 通常受显存带宽限制 |
+| 多请求 decode | GEMM | 有机会复用权重，提高计算效率 |
+| 所有位置都计算 logits | 更大的 GEMM | 产生许多采样不需要的结果 |
+| Gather 后计算 logits | 精简后的 GEMM | 减少无效投影与输出张量 |
+
+单请求时：
+
+$$
+[1,768]\times[768,50257]
+$$
+
+批处理时：
+
+$$
+[B,768]\times[768,50257]
+$$
+
+vLLM 的设计把 nanoGPT 固定的最后位置选择，推广成了适应动态批处理的索引选择机制。
+
+另外，`num_logits` 并没有硬编码为 1，这是为需要多个位置 logits 的场景保留的扩展能力，例如 speculative decoding 中一次验证多个候选位置。
+
+**设计取舍：增加索引管理与 gather 的复杂度，换取更少的 lm_head 计算、更好的 GPU 利用率，以及对多位置验证的支持。**
+
+---
+
+#### 3. Temperature：从统一参数到 Per-request Kernel
+
+##### 3.1 论文：通过 temperature 改变分布形状
+
+论文第 3.3 节，公式 (4)：
+
+$$
+P(x=V_j\mid x_{1:i-1})=
+\frac{\exp(z_j/T)}
+{\sum_l\exp(z_l/T)}
+$$
+
+其中 $z_j$ 是 logit，$T$ 是 temperature。
+
+Temperature 不改变正温度下 logits 的大小排序，只改变它们之间的相对差距。
+
+![ChatGPT 生成的交互图 (截图)：温度滑块为 1.0 时 logits \[4, 3, 2, 1, 0\] 的概率条，最大 63.6%](/lessons/logits-sampling/l3-visual-4.png)
+
+论文强调，降低 temperature 可以减少尾部概率质量，但也会降低生成多样性。
+
+##### 3.2 nanoGPT：整个 batch 使用同一个 temperature
+
+```python
+logits = logits[:, -1, :] / temperature
+```
+
+这里的 `temperature` 是一个标量，依靠 PyTorch broadcasting 应用到所有 logits。
+
+但生产环境可能同时存在：
+
+| 请求 | Temperature | Top-k | Top-p |
+|---|---:|---:|---:|
+| A：代码生成 | 0.0 | 关闭 | 1.0 |
+| B：问答 | 0.5 | 20 | 0.9 |
+| C：创意写作 | 1.2 | 50 | 0.95 |
+| D：普通对话 | 1.0 | 关闭 | 1.0 |
+
+不同请求必须独立执行自己的采样策略，而不是共享一套参数。
+
+##### 3.3 vLLM：通过映射读取每个请求的 temperature
+
+```python
+token_idx = tl.program_id(0).to(tl.int64)
+
+req_state_idx = tl.load(
+    expanded_idx_mapping_ptr + token_idx
+)
+
+temperature = tl.load(
+    temperature_ptr + req_state_idx
+).to(tl.float32)
+
+if temperature == 0.0 or temperature == 1.0:
+    return
+```
+
+实际计算：
+
+```python
+logits = tl.load(
+    logits_ptr + token_idx * logits_stride + block,
+    mask=mask
+)
+
+logits = logits.to(tl.float32)
+logits = logits / temperature
+
+tl.store(
+    logits_ptr + token_idx * logits_stride + block,
+    logits,
+    mask=mask
+)
+```
+
+来源：`vllm/v1/worker/gpu/sample/gumbel.py`，L31–45。
+
+![ChatGPT 生成的示意图：同一批次四行 logits 各配温度 0.0、0.5、1.2、1.0，对应跳过、×2、÷1.2、跳过的原地更新](/lessons/logits-sampling/l3-visual-5.png)
+
+这里体现了四个工程设计：
+
+| 设计 | 原因 |
+|---|---|
+| Per-request 参数 | 支持异构请求混合批处理 |
+| Triton 分块处理 | 并行处理词表维度 |
+| In-place 更新 | 减少额外中间张量 |
+| Early return | T=0 或 1 时避免无意义的 logits 读写 |
+
+特别注意：
+
+- `temperature=1`：不需要修改 logits。
+- `temperature=0`：进入 greedy 语义，不执行除零操作。
+- 其他正温度：执行 logits 缩放。
+
+数学上的公式 (4) 要求 $T>0$。工程中将 0 作为 greedy decoding 的特殊参数，是一种接口设计，而不是直接将 0 代入公式。
+
+---
+
+#### 4. Top-k 与 Top-p：从概率定义到 GPU Masking
+
+##### 4.1 论文：为什么需要截断概率分布？
+
+Holtzman et al. 在第 3 节指出，单纯追求高概率序列的 maximization-based decoding，并不一定能够生成高质量的开放式文本。Figure 4 的说明还指出，重复短语可能产生正反馈。
+
+另一方面，直接从完整概率分布采样，又可能选中不可靠的低概率 token。
+
+因此，第 3.1 和 3.2 节的共同思想是：**确定模型预测中相对可信的候选区域，再从该区域重新归一化并采样。**
+
+Top-k 固定候选数量：
+
+$$
+|V^{(k)}|=k
+$$
+
+Top-p 固定最低累计概率质量。论文第 3.1 节，公式 (2)：
+
+$$
+\sum_{x\in V^{(p)}}P(x\mid x_{1:i-1})\geq p
+$$
+
+其中 $V^{(p)}$ 是满足条件的最小高概率候选集合。
+
+区别在于，top-p 可以根据当前分布的形状动态决定候选数量。
+
+##### 4.2 为什么 vLLM 同时支持 top-k 和 top-p？
+
+下面用两种不同形状的概率分布，重现论文 Figure 5 所讨论的问题。数值为教学示例，并非论文原图数据。
+
+![ChatGPT 生成的交互图 (截图)：Top-p 设为 0.90，尖锐分布只保留 A、B 两个 token，平坦分布五个全保留](/lessons/logits-sampling/l3-visual-6.png)
+
+固定 top-k=3 时，尖锐分布保留 96% 的概率质量，平坦分布却只保留 66%。
+
+固定 top-p=0.9 时，尖锐分布只需要 2 个 token，平坦分布则需要 5 个 token。
+
+这正是论文第 3.2 节指出的固定 k 的局限性。
+
+##### 4.3 为什么实际实现是在 logits 上进行 mask？
+
+论文第 3.1 节，公式 (3) 定义了重新归一化：
+
+$$
+P'(x)=
+\begin{cases}
+P(x)/p' & x\in S\\
+0 & x\notin S
+\end{cases}
+$$
+
+其中 $S$ 是保留的候选集合，$p'$ 是其原始概率质量。
+
+但 nanoGPT 并没有直接修改概率，而是修改 logits：
+
+```python
+v, _ = torch.topk(logits, top_k)
+
+logits[logits < v[:, [-1]]] = -float("Inf")
+
+probs = F.softmax(logits, dim=-1)
+```
+
+这是因为：
+
+$$
+e^{-\infty}=0
+$$
+
+假设将候选集合外的 logits 设置为负无穷：
+
+$$
+z'_j=
+\begin{cases}
+z_j & j\in S\\
+-\infty & j\notin S
+\end{cases}
+$$
+
+那么：
+
+$$
+\operatorname{softmax}(z')_j
+=
+\frac{e^{z_j}}{\sum_{l\in S}e^{z_l}}
+$$
+
+对于集合内 token，这恰好等于：
+
+$$
+\frac{P_j}{\sum_{l\in S}P_l}
+$$
+
+因此，**logits masking + softmax 在数学上实现了论文公式 (3) 的概率截断和重新归一化。**
+
+##### 4.4 vLLM：Top-k 与 Top-p 的 PyTorch 参考实现
+
+首先对 logits 升序排列：
+
+```python
+logits_sort, logits_idx = logits.sort(
+    dim=-1,
+    descending=False
+)
+```
+
+Top-k：
+
+```python
+top_k_mask = logits_sort.size(1) - k.to(torch.long)
+
+top_k_mask = logits_sort.gather(
+    1, top_k_mask.unsqueeze(dim=1)
+)
+
+top_k_mask = logits_sort < top_k_mask
+
+logits_sort.masked_fill_(
+    top_k_mask, -float("inf")
+)
+```
+
+Top-p：
+
+```python
+probs_sort = logits_sort.softmax(dim=-1)
+
+probs_sum = torch.cumsum(
+    probs_sort, dim=-1, out=probs_sort
+)
+
+top_p_mask = probs_sum <= 1 - p.unsqueeze(dim=1)
+
+top_p_mask[:, -1] = False
+
+logits_sort.masked_fill_(
+    top_p_mask, -float("inf")
+)
+```
+
+最后恢复原始 token ID 对应的顺序：
+
+```python
+return logits.scatter_(
+    dim=-1,
+    index=logits_idx,
+    src=logits_sort
+)
+```
+
+来源：`vllm/v1/sample/ops/topk_topp_sampler.py`，L241–269。
+
+论文采用从高概率向低概率累计的定义，而这段代码采用从低概率向高概率累计并删除尾部的方式。
+
+![ChatGPT 生成的示意图：Top-p 0.9 的升序累计实现，E、D、C 累计 8% 被设为负无穷，保留 B、A 共 92%](/lessons/logits-sampling/l3-visual-7.png)
+
+这里还存在两个重要的工程细节。
+
+第一，top-k 和 top-p 同时开启时，这段参考实现先执行 top-k，再对截断后的 logits 执行 softmax 和 top-p。因此，top-p 使用的是 top-k 截断并重新归一化后的概率分布，而不是原始完整分布。
+
+第二，`top_p_mask[:, -1] = False` 强制保留最大 logit，避免截断操作把整行候选全部屏蔽。top-k 使用严格小于阈值的比较，所以如果边界 logits 存在并列，实际保留数量可能大于 k。
+
+##### 4.5 Top-k only：为什么不需要完整排序？
+
+vLLM 还提供专门的 top-k-only 实现：
+
+```python
+max_top_k = k.max()
+
+k_index = k.sub_(1).unsqueeze(1)
+
+top_k_mask = logits.topk(
+    max_top_k, dim=1
+).values.gather(1, k_index.long())
+
+return logits.masked_fill_(
+    logits < top_k_mask,
+    -float("inf")
+)
+```
+
+来源：`vllm/v1/sample/ops/topk_topp_sampler.py`，L281–291。此处省略了处理未开启 top-k 的行的代码。
+
+假设三个请求的 k 分别是 5、20 和 50：
+
+- 先批量计算 top-50。
+- 再分别取得第 5、第 20、第 50 大的 logit 作为阈值。
+- 最后进行逐行 masking。
+
+这样就不需要对整个 50257 大小的词表进行完整排序。具体 GPU 选择算法和性能仍取决于 backend。
+
+**设计取舍：保留论文定义的候选截断语义，同时利用 logits 的排序关系、批处理和特殊路径减少排序与显存开销。**
+
+---
+
+#### 5. Gumbel-max：为什么 vLLM 可以跳过最终的 Softmax？
+
+这是本节最重要的生产实现差异之一。
+
+##### 5.1 nanoGPT：显式构造概率分布
+
+```python
+probs = F.softmax(logits, dim=-1)
+
+idx_next = torch.multinomial(
+    probs,
+    num_samples=1
+)
+```
+
+数学上是：
+
+$$
+P_j=\frac{e^{z_j}}{\sum_l e^{z_l}}
+$$
+
+$$
+x_{\text{next}}\sim
+\operatorname{Categorical}(P)
+$$
+
+这个实现非常直观，但采样之前需要生成一个完整的概率张量。
+
+生产引擎通常只需要一个最终结果：**下一个 token ID**。
+
+那么是否可以不显式计算完整的归一化概率，直接从 logits 采样？
+
+可以，方法就是 Gumbel-max trick。
+
+##### 5.2 Gumbel-max 的数学原理
+
+对每个 token 独立生成一个均匀随机数：
+
+$$
+U_j\sim\operatorname{Uniform}(0,1)
+$$
+
+将其转换为 Gumbel 随机噪声：
+
+$$
+G_j=-\log(-\log U_j)
+$$
+
+然后：
+
+$$
+x_{\text{next}}
+=
+\arg\max_j(z_j+G_j)
+$$
+
+Gumbel-max 的数学性质是：
+
+$$
+\boxed{
+P\left(\arg\max_j(z_j+G_j)=i\right)
+=
+\frac{e^{z_i}}{\sum_j e^{z_j}}
+}
+$$
+
+因此，从 softmax 分布进行 multinomial sampling，与在 logits 上加入独立 Gumbel 噪声再取 argmax，在理想数学条件下是分布等价的。
+
+下面是一个可重复操作的示例。
+
+![ChatGPT 生成的交互图 (截图)：四个 token 的 logit 加 Gumbel 噪声后 argmax 选中 B，附理论与实测频率](/lessons/logits-sampling/l3-visual-8.png)
+
+不断增加采样次数，可以观察到 Gumbel-max 的采样频率趋近于 softmax 的理论概率。
+
+##### 5.3 为什么二者等价？
+
+可以从指数分布竞争（Exponential Race）的角度理解。
+
+假设：
+
+$$
+E_j=-\log U_j\sim\operatorname{Exp}(1)
+$$
+
+那么：
+
+$$
+z_j+G_j
+=
+z_j-\log E_j
+=
+-\log\left(\frac{E_j}{e^{z_j}}\right)
+$$
+
+因为负对数是严格递减函数：
+
+$$
+\arg\max_j(z_j+G_j)
+=
+\arg\min_j\frac{E_j}{e^{z_j}}
+$$
+
+而：
+
+$$
+\frac{E_j}{e^{z_j}}
+\sim\operatorname{Exp}(e^{z_j})
+$$
+
+对于一组独立的指数分布随机变量，第 $i$ 个变量最先发生的概率为：
+
+$$
+\frac{\lambda_i}{\sum_j\lambda_j}
+$$
+
+将 $\lambda_j=e^{z_j}$ 代入：
+
+$$
+P(i\text{ wins})
+=
+\frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+这正是 softmax。
+
+这部分是对源码所采用算法的数学补充，不是 Holtzman 论文第 3 节提出的新采样方法。
+
+##### 5.4 vLLM 源码实现
+
+下面是 Gumbel kernel 的核心逻辑，省略了部分注释：
+
+```python
+if temp != 0.0 and APPLY_TEMPERATURE:
+    logits = logits / temp
+
+if USE_FP64:
+    logits = logits.to(tl.float64)
+
+if temp != 0.0:
+    if IS_DRAFTING:
+        pos = pos + _DRAFT_NOISE_SALT
+
+    if USE_FP64:
+        u = murmur3_uniform64(seed, pos, keys)
+        gumbel_noise = -tl.log(-tl.log(u))
+    else:
+        u = murmur3_uniform32(seed, pos, keys)
+        gumbel_noise = -tl.log(
+            -_log1p_neg_stable(u)
+        )
+
+    logits = tl.where(
+        mask,
+        logits + gumbel_noise,
+        float("-inf")
+    )
+
+return tl.max(
+    logits,
+    axis=0,
+    return_indices=True
+)
+```
+
+来源：`vllm/v1/worker/gpu/sample/gumbel.py`，L183–212。
+
+注意这里 FP32 和 FP64 使用了不同的数值实现形式。
+
+FP64 使用：
+
+$$
+-\log(-\log u)
+$$
+
+FP32 使用稳定形式计算与下面表达式对应的噪声：
+
+$$
+-\log(-\log(1-u))
+$$
+
+由于 $U$ 和 $1-U$ 都服从均匀分布，因此二者生成的 Gumbel 分布在理想数学上相同。源码使用这种形式是为了改善决定 argmax 胜者的大噪声尾部的浮点精度。
+
+##### 5.5 GPU 上的工程价值
+
+![ChatGPT 生成的示意图：左为 softmax 加 multinomial 需要概率张量，右为 Gumbel-max 生成噪声加到 logits 后直接取最大值](/lessons/logits-sampling/l3-visual-9.png)
+
+对于 GPT-2 small，每个请求的完整 FP32 概率向量约占 201 KB。如果同时有大量请求，每一步 decode 都可能产生相当规模的中间数据读写。
+
+Gumbel-max 可以将随机噪声生成、加法和最大值归约组织在 kernel 中，避免显式生成用于最终采样的完整 softmax 概率张量。
+
+代价是必须对候选 logits 生成随机噪声，并执行对数等运算，因此不能仅凭数学形式就断言在所有硬件和 workload 下都更快。
+
+还有一个关键区别：
+
+**vLLM 不是完全不需要 softmax，而是在 Gumbel-max 最终抽样阶段不需要显式计算 softmax。**
+
+例如，前面的 top-p PyTorch 参考实现仍然需要 softmax 计算累计概率质量；请求返回 logprobs 时，也可能需要额外的概率计算。
+
+---
+
+#### 6. 随机数管理：从 Global RNG 到 Per-request RNG
+
+##### 6.1 nanoGPT 的问题
+
+在最小实现中，可以通过设置全局随机种子来复现生成结果：
+
+```python
+torch.manual_seed(42)
+
+idx_next = torch.multinomial(
+    probs,
+    num_samples=1
+)
+```
+
+对于单请求实验，这已经足够。
+
+但在生产推理引擎的 continuous batching 中，请求会动态加入、退出或重新调度。
+
+假设使用同一个全局 RNG：
+
+![ChatGPT 生成的示意图：全局 RNG 下两种调度方案，加入请求 C 后请求 A 的第二次抽样从 R3 变为 R4](/lessons/logits-sampling/l3-visual-10.png)
+
+这会造成随机数分配依赖于调度顺序，不利于请求级别的可复现性。
+
+##### 6.2 vLLM：为每个请求保存独立 seed
+
+```python
+seed = sampling_params.seed
+
+self.seeds_set[req_idx] = seed is not None
+
+if seed is None:
+    seed = np.random.randint(
+        _NP_INT64_MIN,
+        _NP_INT64_MAX
+    )
+
+self.seeds.np[req_idx] = seed
+```
+
+来源：`vllm/v1/worker/gpu/sample/states.py`，L54–58。
+
+实际产生随机数时：
+
+```python
+u = murmur3_uniform32(seed, pos, keys)
+```
+
+来源：`vllm/v1/worker/gpu/sample/gumbel.py`，L185–209。
+
+可以抽象为：
+
+$$
+U_j=\operatorname{Hash}
+(\text{seed},\text{position},\text{token ID}_j)
+$$
+
+![ChatGPT 生成的示意图：seed 42、位置 128、token ID 502 经 Murmur3 哈希变为 Gumbel 噪声](/lessons/logits-sampling/l3-visual-11.png)
+
+这种设计不需要依赖一个全局的、按调用顺序推进的 RNG 流来为每个候选 token 分配噪声。
+
+同一个 seed、position 和 token ID，在相同的随机数实现下，可以对应相同的随机噪声。
+
+##### 6.3 与 Speculative Decoding 的关系
+
+Speculative decoding 会涉及 draft token、多个候选位置和 target model 的验证。
+
+源码特意使用：
+
+```python
+if IS_DRAFTING:
+    pos = pos + _DRAFT_NOISE_SALT
+```
+
+说明采样过程需要明确管理 draft 与其他采样阶段的随机流。
+
+这与普通单请求生成不同：随机性不仅影响生成结果，还需要配合验证算法的正确性。
+
+不过，这段摘录并不足以说明完整的 speculative decoding 验证和接受规则。这里只能确认 vLLM 已经在 sampler 层面为随机流的管理做了专门设计。
+
+同样，独立随机流不意味着跨 GPU、跨精度或跨 backend 的生成文本必然完全一致，因为 logits 本身还可能受到浮点计算差异的影响。
+
+**设计取舍：增加请求状态管理及基于哈希的随机数生成逻辑，换取随机性与动态调度顺序之间更好的解耦。**
+
+---
+
+#### 7. Kernel Fusion：从通用算子到专用执行路径
+
+##### 7.1 为什么生产引擎要关注 kernel 数量？
+
+nanoGPT 的代码：
+
+```python
+logits = logits / temperature
+v, _ = torch.topk(logits, top_k)
+logits[logits < v[:, [-1]]] = -float("Inf")
+probs = F.softmax(logits, dim=-1)
+idx_next = torch.multinomial(probs, num_samples=1)
+```
+
+每一行代码背后可能对应一个或多个 GPU kernel。
+
+对于 GPU 推理，成本不仅来自浮点计算，还包括 kernel launch overhead、中间张量写回显存、下一算子重新读取张量以及可能的同步操作。
+
+在 decode 阶段，每生成一个 token 都要重复执行这条路径，因此这些开销会持续累积。
+
+![ChatGPT 生成的示意图：Truncate、Softmax、Sample 三个 kernel 各自往返 HBM，对比单个融合 kernel](/lessons/logits-sampling/l3-visual-12.png)
+
+##### 7.2 vLLM：根据请求状态选择是否使用 fused sampler
+
+源码：
+
+```python
+fused_sampler_eligible = not (
+    (top_k is None and top_p is None)
+    or (
+        return_logprobs
+        and self.logprobs_mode in PROCESSED_LOGPROBS_MODES
+    )
+    or self.sampling_states.any_greedy(idx_mapping_np)
+    or self.sampling_states.any_explicit_seed(idx_mapping_np)
+)
+
+use_fused_sampler = (
+    self.use_flashinfer or self.use_xpu_sampler
+) and fused_sampler_eligible
+```
+
+来源：`vllm/v1/worker/gpu/sample/sampler.py`，L298–323。
+
+这是非常典型的生产推理设计：Fast Path + Fallback Path。
+
+![ChatGPT 生成的示意图：融合采样器资格检查，符合走 FlashInfer / XPU，否则先掩码再 Gumbel-max](/lessons/logits-sampling/l3-visual-13.png)
+
+##### 7.3 为什么不是所有请求都使用 fused kernel？
+
+| 不能使用 fused path 的条件 | 工程含义 |
+|---|---|
+| 没有开启 top-k/top-p | 不需要执行融合截断路径 |
+| 请求 processed logprobs | 需要保留或重建处理后的分布信息 |
+| 存在 greedy 请求 | 需要支持确定性的 argmax 语义 |
+| 存在显式 seed | 需要满足请求级随机流语义 |
+| 不支持对应 backend | 必须使用可用的通用实现 |
+
+这些原因是结合 eligibility 判断推导出的工程解释，不代表融合采样算法在理论上无法支持这些能力，而是该版本选择不在这类条件下使用该路径。
+
+材料末尾还提到 FlashInfer 可以采用 rejection sampling 避免排序，但实际融合 kernel 的完整实现没有出现在摘录中，所以这里不进一步推断它的内部算法和性能数据。
+
+##### 7.4 多种硬件 backend 的分派
+
+除了 fused sampler，普通 top-k/top-p masking 也有多个执行 backend：
+
+```python
+if HAS_TRITON:
+    return apply_top_k_top_p_triton(...)
+
+if current_platform.is_cpu() and ...:
+    return apply_top_k_top_p_cpu(...)
+
+return apply_top_k_top_p_pytorch(...)
+```
+
+来源：`vllm/v1/sample/ops/topk_topp_sampler.py`，L209–225。
+
+这体现了生产系统中数学语义与底层实现的分离：
+
+$$
+\text{Sampling semantics}
+\neq
+\text{Kernel implementation}
+$$
+
+同一种 top-k/top-p 策略，可以在不同平台上通过不同 kernel 实现。
+
+---
+
+#### 8. 完整 Sampling Pipeline：为什么执行顺序很重要？
+
+vLLM 不只是实现 temperature、top-k 和 softmax，而是将 sampling 组织为一个可扩展的 logits 处理系统。
+
+来源：`vllm/v1/worker/gpu/sample/sampler.py`，L251–273、L343–356。
+
+![ChatGPT 生成的示意图：raw logits 依次经 processors、温度、min-p、top-k / top-p 到 Gumbel-max](/lessons/logits-sampling/l3-visual-14.png)
+
+##### 为什么 Temperature 必须在 Top-p 之前？
+
+因为 temperature 会改变概率分布的形状，而 top-p 的候选集合取决于概率质量。
+
+假设原始 logits：
+
+$$
+z=[3,2,1,0]
+$$
+
+![ChatGPT 生成的交互图 (截图)：温度 0.5、top-p 0.9 时，先温度后截断保留 2 个候选，先截断后温度保留 3 个](/lessons/logits-sampling/l3-visual-15.png)
+
+因此：
+
+$$
+\operatorname{TopP}(\operatorname{Temperature}(z))
+$$
+
+通常不等于：
+
+$$
+\operatorname{Temperature}(\operatorname{TopP}(z))
+$$
+
+对于固定的 top-k，正温度缩放不改变 logits 排名，所以单独考虑二者时，其候选选择可以交换。但 top-p 依赖累计概率，情况不同。
+
+这也是论文第 3.3 节所讨论的先塑造概率分布，再执行截断采样的工程体现。
+
+另外，vLLM 在非融合路径中已经提前应用 temperature，因此调用 Gumbel sampler 时明确传入：
+
+```python
+apply_temperature=False
+```
+
+来源：`vllm/v1/worker/gpu/sample/sampler.py`，L347–356。
+
+这样可以避免重复缩放 logits。
+
+---
+
+#### 9. 三层实现的完整对照
+
+| 维度 | 论文 | nanoGPT | vLLM V1 |
+|---|---|---|---|
+| 自回归生成 | 公式 (1) | Python generate 循环 | 多请求调度 |
+| Logits 计算 | 抽象概率分布 | Last hidden state | Packed batch + Gather |
+| Temperature | 公式 (4) | 标量除法 | Per-request Triton kernel |
+| Top-k | §3.2 | `torch.topk` | 多 backend、特殊路径 |
+| Top-p | §3.1，公式 (2) | 给定实现未包含 | Sort、累计概率或融合路径 |
+| 重新归一化 | 公式 (3) | Mask + Softmax | Logits masking |
+| 随机采样 | 从分布抽样 | Multinomial | Gumbel-max / Fused |
+| Greedy | 最大化思想 | Argmax 可单独实现 | Temperature=0，不添加噪声 |
+| 随机数 | 抽象随机变量 | Global RNG | Seed + Position + Token ID |
+| 数值精度 | 实数数学模型 | PyTorch dtype | FP32 / 可选 FP64 |
+| 硬件优化 | 不涉及 | 通用 PyTorch 算子 | Triton、FlashInfer、XPU、CPU |
+| 优化目标 | 生成质量、多样性 | 简洁、可理解 | 延迟、吞吐、功能与正确性 |
+
+#### 10. 如何衔接后面的 LLM Inference 知识？
+
+![ChatGPT 生成的示意图：从 Logits & Sampling 延伸到自回归解码、连续批处理、GPU 显存带宽、推测解码四个后续主题](/lessons/logits-sampling/l3-visual-16.png)
+
+#### 11. Frontier 层需要掌握的核心心智模型
+
+首先区分三个概念：
+
+$$
+\underbrace{z=hW^\top}_{\text{模型预测}}
+$$
+
+$$
+\underbrace{z'=f(z,T,k,p,\ldots)}_{\text{采样策略}}
+$$
+
+$$
+\underbrace{x_{\text{next}}\sim
+\operatorname{softmax}(z')}_{\text{随机抽样}}
+$$
+
+论文主要研究第二层，即如何构造适合生成文本的目标分布。
+
+nanoGPT 将三个层次用最直接的 PyTorch 算子串联起来。
+
+vLLM 则对三个层次分别进行工程优化。
+
+在这个心智模型中，需要特别区分两类优化：
+
+| 类型 | 例子 | 是否改变目标采样分布 |
+|---|---|---|
+| 算法策略 | Temperature、Top-k、Top-p、Penalty | 会改变 |
+| 工程优化 | Gather、Batching、Gumbel-max、Kernel Fusion | 目标是不改变既定采样语义 |
+
+这两类优化的区别，在后面学习 speculative decoding、量化推理和 GPU kernel 优化时非常重要。
+
+---
+
+#### 12. 自测：确认是否掌握 Frontier 层
+
+![ChatGPT 生成的交互图 (截图)：五道单选题的 Frontier 知识检查，含 gather、Gumbel-max、种子噪声](/lessons/logits-sampling/l3-visual-17.png)
+
+**材料范围说明：** 本节分析基于你提供的固定 commit 源码摘录，没有将其他版本的 vLLM 实现混入，也没有执行实际 GPU 性能 benchmark。材料中关于 greedy 跳过所有 logits processing 的描述，不能仅凭所给代码推导为所有 logits processors 都会被跳过；可以明确确认的是 temperature=0 不执行温度除法，也不添加 Gumbel 噪声。
+
+---
+
+**本节最终结论：**
+
+nanoGPT 的实现是：
+
+> 先计算概率，再从概率分布中抽样。
+
+vLLM 的非融合 Gumbel-max 路径是：
+
+> 在 logits 空间中完成必要的分布修改，直接从等价的目标分布中抽样。
+
+生产推理引擎的关键不是改变语言模型的数学基础，而是通过计算裁剪、动态批处理、专用 kernel 和随机流管理，以更低的执行成本实现既定的采样语义。
+{/* chatgpt:end l3 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "解释 lm_head 输出的 logits 是怎样变成下一个 token 的。",
-    "temperature 调高和调低分别怎样改变概率分布？top-k 做了什么？",
+    "prompt \"Hello, I'm a language model,\" 有 8 个 token。推导 GPT-2 small 里 ln_f 的输出、lm_head 的权重和所有位置的 logits 的形状，并说明 nanoGPT 的 forward 在没有 targets 时为什么只返回 [1, 1, 50257]，生成下一个 token 为什么只需要最后一行。",
+    "GPT-2 的 lm_head 和 token embedding 共享同一个 [50257, 768] 矩阵。解释为什么每个词的 logit 就是最后的 hidden state 和这个词的 embedding 的点积，以及 logit 本身为什么不是概率。",
+    "T = 1.0 时 ' not' 的概率是 0.1647，T = 0.5 时变成 0.3536，T = 1.5 时变成 0.0364。解释 softmax(z / T) 为什么会这样变化、为什么前 5 名的排序不变，以及 T 趋近 0 时采样为什么等于 greedy。",
+    "top-k 取 5 时，保留的 5 个词原来的概率总和是 0.5699。算出 ' not' 截断后的概率 (0.1647 / 0.5699)，并说明固定的 k 在分布很平和分布很尖的两种位置分别会出什么问题，nucleus (top-p) 怎样避免。",
   ]}
-  transfer="为什么生成时每一步只需要最后一个位置的 logits？"
+  transfer="decode 时每生成一个 token，lm_head 都要做一次 [1, 768] 乘 [768, 50257] 的矩阵向量乘。按 fp16 估算这一步要读多少字节的权重、做多少次浮点运算，说明它为什么受显存带宽限制而不是受算力限制，以及推理引擎把很多请求的最后一个位置拼成一批 (vLLM 的 logits_indices) 为什么能缓解这个问题。(提示：联系 GEMM 和 Roofline)"
 />
+
+**实验**：在 `examples/logits-sampling/run.py` 里把 `SAMPLE_TEMPERATURE` 改成 0.5，再把 `SEED` 换成几个不同的值，运行 `uv run python examples/logits-sampling/run.py`。观察采样出来的 8 个 token 和 greedy 的结果相比怎么变，每一步被选中 token 的概率怎么变，并用 temperature 对分布的作用解释你看到的现象；再把 `TOP_K` 改成 1，解释为什么这时采样结果和 greedy 完全一样。做完后运行 `git checkout examples/logits-sampling/` 恢复原始的 run.py 和输出文件，页面上嵌入的是仓库里的 output.txt。
