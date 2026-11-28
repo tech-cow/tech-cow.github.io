@@ -1,0 +1,114 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：\" tokenization\" 从 13 个字符到 13 个 UTF-8 字节、13 个初始 BPE 符号，经 11 轮合并成两个 token，ID 11241 和 1634，再查 wte 得到 [1, 2, 768]"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：A、你、好和一个表情符号的 UTF-8 编码，分别占 1、3、3、4 个字节"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：BPE 的两个阶段对比：训练阶段统计最高频 pair 产生 merges 和 vocab，编码阶段按 rank 最小的 pair 合并产生 token ID"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：视频里的 BPE 例子：aaabdaaabac 依次合并出 Z、Y、X，序列长度从 11 降到 5，词表从 4 增到 7"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：合并形成的树：116 t 和 104 h 合成 259 'th'，101 e 和 32 空格合成 256 'e '，两者再合成 275 'the '"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：从左到右扫描合并 pair：a b c a b 合并 ab 后变成 ab c ab，长度从 5 变为 3"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：\" tokenization\" 的 BPE 合并过程，从 13 个初始 UTF-8 字节开始，带 11 步的进度条和上一步、下一步、重置按钮"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：\"Hello world!\" 先被正则切成 'Hello'、' world'、'!' 三块，每块独立做 BPE，得到 15496、995、0"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：英文样本的 10 个 token 和各自的 ID：48 个字符变成 10 个 token"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：数字样本 1234 + 5678 = 6912 被切成 8 个 token 和各自的 ID"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：代码缩进：7 个空格各是 token 220，最后一个空格和 return 合成 token 1441"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：你好，世界！ 每个字符的 UTF-8 字节和对应 token：6 个字符、18 个字节、14 个 token"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：天气 的 6 个 UTF-8 字节经 rank 13527、25209、36109 三次合并，得到 token 25465、36365、242"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：最小 BPE 实现和 Hugging Face tokenizer 的对照：9 段文本中 9 段的 token ID 完全一致"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：1 个 token 在 GPT-2 small 每层各存一个 768 维的 K 和 V，共 18432 个元素，FP16 下 36 KiB"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：两组相同语义的中英文句子的 token 数：17 对 30 (1.76 倍)，10 对 33 (3.30 倍)"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：KV Cache 计算器：调节 prompt token 数、生成 token 数和 batch size，显示 GPT-2 small 的缓存数据量和上下文窗口使用率"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：字符串前缀也是 token 前缀的例子：'The capital of France is' 的 5 个 token 全部是更长句子的前缀"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：'Hello wor' 和 'Hello world' 只共享第一个 token 15496，第二个 token 不同 (476 对 995)"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的示意图：前缀树：两个请求共享 Hello (15496) 的缓存位置，在第二个 token 476 和 995 处分叉"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：逐 token 生成 模型 两个字的 6 个字节 token，对比直接解码累积字节 (出现替换字符) 和等待完整字符再输出，带滑块和按钮"
+  },
+  "22": {
+    "file": "l2-visual-22.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 词表构成：256 个基础字节 token (ID 0 到 255)、50000 个合并 token (ID 256 到 50255)、1 个特殊 token (ID 50256)"
+  },
+  "23": {
+    "file": "l2-visual-23.png",
+    "alt": "ChatGPT 生成的示意图：Embedding 表 [50257, 768]：token ID 11241 和 1634 各取出对应的一行 768 维向量"
+  },
+  "24": {
+    "file": "l2-visual-24.png",
+    "alt": "ChatGPT 生成的示意图：真实词表 50257 加 47 个填充，补齐到 64 的整数倍 50304"
+  },
+  "25": {
+    "file": "l2-visual-25.png",
+    "alt": "ChatGPT 生成的示意图：vocab_size 影响的两个位置：Token Embedding 的权重 [V, C] 和 LM Head 的权重 [V, C] 及输出 [B, T, V]"
+  },
+  "26": {
+    "file": "l2-visual-26.png",
+    "alt": "ChatGPT 生成的示意图：词表大小的取舍曲线：词表越大，序列相关成本越低，词表相关成本越高"
+  },
+  "27": {
+    "file": "l2-visual-27.png",
+    "alt": "ChatGPT 生成的示意图：本节五个要点：UTF-8 基础表示、BPE 合并规则、token ID 是 embedding 表的行号、token 数决定推理资源、token 边界不同于字符边界"
+  },
+  "28": {
+    "file": "l2-visual-28.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Tokenizer L2 知识检查：6 道单选题 (编码时选哪个 pair、embedding 输出形状、KV Cache 大小、前缀和流式输出)"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "1": {
+    "file": "l1-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：「I love machine learning」先切成 4 个 token，再映射成 token ID，最后送进 Embedding 层 (ID 为示意)"
+  },
+  "2": {
+    "file": "l1-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：Hello、unbelievable、Transformer、我喜欢人工智能、Hello, world! 各自切成几个 token (示意性切分)"
+  },
+  "3": {
+    "file": "l1-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：unbelievable 按单词级、字符级、子词级切分时的序列长度对比：1、12、3 个 token"
+  },
+  "4": {
+    "file": "l1-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：BPE 合并过程，low、lower、lowest 从单个字符开始逐步合并，带步骤按钮和进度条"
+  },
+  "5": {
+    "file": "l1-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：「I love AI」经 Tokenizer 得到 3 个 token ID，再查 Embedding 表得到每个 token 的 4 维向量"
+  },
+  "6": {
+    "file": "l1-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：从输入文本到输出文本的完整流程：Encode、Embedding、Transformer Blocks、LM Head、选出下一个 token、Decode"
+  },
+  "7": {
+    "file": "l1-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：相对 Attention 计算量随 token 数增长的折线图：256 个 token 为 1 倍，2048 个 token 为 64 倍"
+  }
+}

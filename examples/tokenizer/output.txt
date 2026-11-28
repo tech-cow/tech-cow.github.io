@@ -1,0 +1,170 @@
+The GPT-2 tokenizer: text -> bytes -> BPE merges -> token ids
+
+1. Cutting text into tokens (GPT-2 tokenizer, Hugging Face 'gpt2')
+  [english] 'Hello world! Tokenizers turn text into integers.'
+  48 characters, 48 UTF-8 bytes, 10 tokens
+     15496  'Hello'
+       995  ' world'
+         0  '!'
+     29130  ' Token'
+     11341  'izers'
+      1210  ' turn'
+      2420  ' text'
+       656  ' into'
+     37014  ' integers'
+        13  '.'
+
+  [case and leading space] 'egg Egg EGG I have an egg.'
+  26 characters, 26 UTF-8 bytes, 9 tokens
+     33856  'egg'
+     14562  ' Egg'
+       412  ' E'
+     11190  'GG'
+       314  ' I'
+       423  ' have'
+       281  ' an'
+      5935  ' egg'
+        13  '.'
+
+  [numbers] '1234 + 5678 = 6912'
+  18 characters, 18 UTF-8 bytes, 8 tokens
+      1065  '12'
+      2682  '34'
+      1343  ' +'
+       642  ' 5'
+     30924  '678'
+       796  ' ='
+      8644  ' 69'
+      1065  '12'
+
+  [code indentation] 'def f(x):\n        return x'
+  26 characters, 26 UTF-8 bytes, 15 tokens
+      4299  'def'
+       277  ' f'
+         7  '('
+        87  'x'
+      2599  '):'
+       198  '\n'
+       220  ' '
+       220  ' '
+       220  ' '
+       220  ' '
+       220  ' '
+       220  ' '
+       220  ' '
+      1441  ' return'
+      2124  ' x'
+
+  [chinese] '你好，世界！'
+  6 characters, 18 UTF-8 bytes, 14 tokens
+     19526  <e4 bd>
+       254  <a0>
+     25001  <e5 a5>
+       121  <bd>
+       171  <ef>
+       120  <bc>
+       234  <8c>
+     10310  <e4 b8>
+       244  <96>
+     45911  <e7 95>
+       234  <8c>
+       171  <ef>
+       120  <bc>
+       223  <81>
+
+  A leading space is part of the token (' egg' is not 'egg'), case changes the id,
+  long numbers split into arbitrary chunks, indentation spaces are one token each (220)
+  with the last space joining ' return', and a Chinese character is 3 UTF-8 bytes that
+  end up as 1, 2 or 3 tokens (<e4 bd> means bytes that are not a whole character).
+
+2. BPE by hand from merges.txt (50000 merges, rank = line number - 2)
+  word ' tokenization': 13 bytes -> start with 13 symbols
+    start      ' ' 't' 'o' 'k' 'e' 'n' 'i' 'z' 'a' 't' 'i' 'o' 'n'
+    merge  1   rank     0  merges.txt line     2: 'Ġ t'
+               ' t' 'o' 'k' 'e' 'n' 'i' 'z' 'a' 't' 'i' 'o' 'n'
+    merge  2   rank     5  merges.txt line     7: 'o n'
+               ' t' 'o' 'k' 'e' 'n' 'i' 'z' 'a' 't' 'i' 'on'
+    merge  3   rank     9  merges.txt line    11: 'a t'
+               ' t' 'o' 'k' 'e' 'n' 'i' 'z' 'at' 'i' 'on'
+    merge  4   rank    12  merges.txt line    14: 'e n'
+               ' t' 'o' 'k' 'en' 'i' 'z' 'at' 'i' 'on'
+    merge  5   rank    28  merges.txt line    30: 'Ġt o'
+               ' to' 'k' 'en' 'i' 'z' 'at' 'i' 'on'
+    merge  6   rank    39  merges.txt line    41: 'i on'
+               ' to' 'k' 'en' 'i' 'z' 'at' 'ion'
+    merge  7   rank    85  merges.txt line    87: 'at ion'
+               ' to' 'k' 'en' 'i' 'z' 'ation'
+    merge  8   rank   272  merges.txt line   274: 'i z'
+               ' to' 'k' 'en' 'iz' 'ation'
+    merge  9   rank  1378  merges.txt line  1380: 'iz ation'
+               ' to' 'k' 'en' 'ization'
+    merge 10   rank  3208  merges.txt line  3210: 'k en'
+               ' to' 'ken' 'ization'
+    merge 11   rank 10985  merges.txt line 10987: 'Ġto ken'
+               ' token' 'ization'
+  minimal loop ids: [11241, 1634]   tokenizer ids: [11241, 1634]   same
+  In merges.txt a space byte is written as 'G' with a dot (U+0120), the byte to character
+  table of GPT-2's encoder.py, so ' token' appears as '\u0120token'.
+
+  word '天气': 6 bytes, 3 merges
+    start      <e5> <a4> <a9> <e6> <b0> <94>
+    merge  1   rank 13527  <e5 a4> <a9> <e6> <b0> <94>
+    merge  2   rank 25209  '天' <e6> <b0> <94>
+    merge  3   rank 36109  '天' <e6 b0> <94>
+  minimal loop ids: [25465, 36365, 242]   tokenizer ids: [25465, 36365, 242]
+
+  Check on all 9 texts in this script: minimal loop == tokenizer for 9 of 9
+
+3. The same sentence in English and Chinese
+  GPT-2 small: n_layer 12, n_embd 768, context 1024 tokens.
+  Prefill computes one position per prompt token in each of the 12 layers; the KV
+  cache keeps 2 x 12 x 768 = 18432 values per token (36864 bytes at 2 bytes per value).
+  pair 1
+    en "The weather is nice today, so let's go for a walk in the park."
+        62 chars   62 bytes   17 tokens  =  17 prefill positions  KV cache  626688 bytes  fits  60 times in 1024
+    zh '今天天气很好，我们去公园散步吧。'
+        16 chars   48 bytes   30 tokens  =  30 prefill positions  KV cache 1105920 bytes  fits  34 times in 1024
+    zh / en tokens = 1.76
+  pair 2
+    en 'Large language models read text in units of tokens.'
+        51 chars   51 bytes   10 tokens  =  10 prefill positions  KV cache  368640 bytes  fits 102 times in 1024
+    zh '大语言模型以词元为单位读取文本。'
+        16 chars   48 bytes   33 tokens  =  33 prefill positions  KV cache 1216512 bytes  fits  31 times in 1024
+    zh / en tokens = 3.30
+  GPT-2's merges were learned mostly from English web text, so Chinese keeps many raw
+  bytes as separate tokens: more positions to prefill, more KV cache, less text per context.
+
+4. Token boundaries
+  A string prefix is not always a token prefix (prefix caches match token ids):
+    A 'The capital of France is'         [464, 3139, 286, 4881, 318]
+    B 'The capital of France is Paris.'  [464, 3139, 286, 4881, 318, 6342, 13]
+      shared leading tokens: all of A
+    A 'Hello wor'                        [15496, 476]
+    B 'Hello world'                      [15496, 995]
+      shared leading tokens: only 1 of 2
+    A 'unbelievab'                       [403, 6667, 11203, 397]
+    B 'unbelievable'                     [403, 6667, 11203, 540]
+      shared leading tokens: only 3 of 4
+
+  Streaming '模型' = [162, 101, 94, 161, 252, 233]: decode after each new token
+    after 1 token(s): bytes e6                 -> '�'
+    after 2 token(s): bytes e6 a8              -> '�'
+    after 3 token(s): bytes e6 a8 a1           -> '模'
+    after 4 token(s): bytes e6 a8 a1 e5        -> '模�'
+    after 5 token(s): bytes e6 a8 a1 e5 9e     -> '模�'
+    after 6 token(s): bytes e6 a8 a1 e5 9e 8b  -> '模型'
+  U+FFFD (the replacement character) means the last token ended inside a character;
+  a streaming server has to hold those bytes back until the character is complete.
+
+5. vocab_size = 50257
+  len(tokenizer) = 50257, vocab.json entries = 50257, config.vocab_size = 50257
+  256 byte tokens (ids 0 to 255, every byte value once: True)
+  + 50000 merges (merge of rank r has id 256 + r for all of them: True)
+  + 1 special token: id 50256 = '<|endoftext|>'
+  = 50257
+  The space byte 0x20 is id 220; byte ids follow GPT-2's byte to character table, not byte values.
+  Token ids index the rows of the embedding table wte: shape [vocab_size, n_embd] = [50257, 768].
+  nanoGPT GPTConfig default vocab_size = 50304 = 50257 rounded up to a multiple of 64 (50304);
+  GPT.from_pretrained forces vocab_size = 50257 for the real checkpoints (model.py line 223).
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e
