@@ -226,6 +226,7 @@ def main():
         out("               " + " ".join(show_bytes(symbol_bytes(s)) for s in word))
     hand_ids = [vocab[s] for s in final]
     tok_ids = tokenizer.encode(BPE_WORD)
+    assert hand_ids == tok_ids, (hand_ids, tok_ids)
     out(f"  minimal loop ids: {hand_ids}   tokenizer ids: {tok_ids}   "
         f"{'same' if hand_ids == tok_ids else 'DIFFERENT'}")
     out("  In merges.txt a space byte is written as 'G' with a dot (U+0120), the byte to character")
@@ -235,6 +236,7 @@ def main():
     records.append({"name": "bpe.final", "type": "strings",
                     "value": [show_bytes(symbol_bytes(s)) for s in final]})
     records.append({"name": "bpe.ids", "type": "ints", "value": hand_ids})
+    records.append({"name": "bpe.tokenizer_ids", "type": "ints", "value": tok_ids})
 
     zh_steps = []
     zh_start = [BYTE_ENCODER[b] for b in BPE_WORD_ZH.encode("utf-8")]
@@ -246,9 +248,12 @@ def main():
         out(f"    merge {k:2d}   rank {rank:5d}  "
             + " ".join(show_bytes(symbol_bytes(s)) for s in word))
     zh_ids = [vocab[s] for s in zh_final]
-    out(f"  minimal loop ids: {zh_ids}   tokenizer ids: {tokenizer.encode(BPE_WORD_ZH)}")
+    zh_tok_ids = tokenizer.encode(BPE_WORD_ZH)
+    assert zh_ids == zh_tok_ids, (zh_ids, zh_tok_ids)
+    out(f"  minimal loop ids: {zh_ids}   tokenizer ids: {zh_tok_ids}")
     records.append({"name": "bpe_zh.ranks", "type": "ints", "value": [r for _, r, _ in zh_steps]})
     records.append({"name": "bpe_zh.ids", "type": "ints", "value": zh_ids})
+    records.append({"name": "bpe_zh.tokenizer_ids", "type": "ints", "value": zh_tok_ids})
 
     check_texts = [t for _, t in SAMPLES] + [t for pair in PAIRS for t in pair]
     n_same = sum(minimal_encode(t, ranks, vocab) == tokenizer.encode(t) for t in check_texts)
@@ -256,6 +261,7 @@ def main():
     out(f"  Check on all {len(check_texts)} texts in this script: minimal loop == tokenizer for "
         f"{n_same} of {len(check_texts)}")
     records.append({"name": "check.same", "type": "ints", "value": [n_same, len(check_texts)]})
+    assert n_same == len(check_texts), (n_same, len(check_texts))
     out("")
 
     # ---------- 3. English vs Chinese: tokens are the unit of cost ----------
@@ -266,7 +272,6 @@ def main():
     out(f"  Prefill computes one position per prompt token in each of the {n_layer} layers; the KV")
     out(f"  cache keeps 2 x {n_layer} x {n_embd} = {kv_per_token} values per token "
         f"({kv_per_token * KV_BYTES_PER_VALUE} bytes at {KV_BYTES_PER_VALUE} bytes per value).")
-    pair_records = []
     for k, (en, zh) in enumerate(PAIRS, 1):
         en_ids, zh_ids_ = tokenizer.encode(en), tokenizer.encode(zh)
         out(f"  pair {k}")
@@ -277,7 +282,6 @@ def main():
                 f"  fits {n_ctx // len(ids):3d} times in {n_ctx}")
         ratio = len(zh_ids_) / len(en_ids)
         out(f"    zh / en tokens = {ratio:.2f}")
-        pair_records.append((en_ids, zh_ids_, ratio))
         records.append({"name": f"pair{k}.en_tokens", "type": "int", "value": len(en_ids)})
         records.append({"name": f"pair{k}.zh_tokens", "type": "int", "value": len(zh_ids_)})
         records.append({"name": f"pair{k}.ratio", "type": "float", "decimals": 2, "value": round(ratio, 2)})
@@ -332,6 +336,7 @@ def main():
         {"name": "eot_id", "type": "int", "value": eot_id},
         {"name": "space_id", "type": "int", "value": vocab[BYTE_ENCODER[0x20]]},
         {"name": "merge_ids_ok", "type": "strings", "value": [str(merge_ids_ok)]},
+        {"name": "byte_ids_ok", "type": "strings", "value": [str(byte_ids_ok)]},
         {"name": "wte.shape", "type": "shape", "value": [config.vocab_size, n_embd]},
         {"name": "nanogpt.default_vocab_size", "type": "int", "value": gptconf.vocab_size},
     ]

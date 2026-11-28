@@ -1509,7 +1509,7 @@ $$
   - 编码入口，正则切块后整块查表，查不到才跑 BPE：[`src/lib.rs` L360-L372](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L360-L372)
   - BPE 核心循环，反复合并 rank 最小的相邻对：[`src/lib.rs` L140-L196](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L140-L196)
   - 把合并结果变成 token ID，100 字节以上的长块改走堆实现：[`src/lib.rs` L198-L211](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L198-L211)
-  - 解码成字节，不保证是合法 UTF-8：[`src/lib.rs` L343-L358](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L343-L358)
+  - 解码成字节，不保证是合法 UTF-8：[`src/lib.rs` L342-L358](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/src/lib.rs#L342-L358)
   - 把 GPT-2 的 merges 文件转成 rank 表 (第 r 个合并的 ID 是 256 + r)，并和 encoder.json 核对：[`tiktoken/load.py` L89-L144](https://github.com/openai/tiktoken/blob/79dc2c0533685b893616c78160b5d9e40876e724/tiktoken/load.py#L89-L144)
 - **生产实现：vLLM 的增量 detokenize**，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
   - 按 tokenizer 类型选择快路径或慢路径：[`v1/engine/detokenizer.py` L106-L112](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/engine/detokenizer.py#L106-L112)

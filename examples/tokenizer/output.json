@@ -214,6 +214,14 @@
       ]
     },
     {
+      "name": "bpe.tokenizer_ids",
+      "type": "ints",
+      "value": [
+        11241,
+        1634
+      ]
+    },
+    {
       "name": "bpe_zh.ranks",
       "type": "ints",
       "value": [
@@ -224,6 +232,15 @@
     },
     {
       "name": "bpe_zh.ids",
+      "type": "ints",
+      "value": [
+        25465,
+        36365,
+        242
+      ]
+    },
+    {
+      "name": "bpe_zh.tokenizer_ids",
       "type": "ints",
       "value": [
         25465,
@@ -339,6 +356,13 @@
     },
     {
       "name": "merge_ids_ok",
+      "type": "strings",
+      "value": [
+        "True"
+      ]
+    },
+    {
+      "name": "byte_ids_ok",
       "type": "strings",
       "value": [
         "True"

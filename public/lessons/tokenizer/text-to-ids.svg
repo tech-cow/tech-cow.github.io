@@ -77,8 +77,10 @@
     <text x="596.0" y="407.0" font-size="18" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">z</text>
     <rect x="616" y="380" width="40" height="40" rx="6" fill="#1f2937" fill-opacity="0.06" stroke="#1f2937" stroke-width="2"/>
     <text x="636.0" y="407.0" font-size="18" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">at</text>
-    <rect x="662" y="380" width="52" height="40" rx="6" fill="#1f2937" fill-opacity="0.06" stroke="#1f2937" stroke-width="2"/>
-    <text x="688.0" y="407.0" font-size="18" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">ion</text>
+    <rect x="662" y="380" width="28" height="40" rx="6" fill="#1f2937" fill-opacity="0.06" stroke="#1f2937" stroke-width="2"/>
+    <text x="676.0" y="407.0" font-size="18" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">i</text>
+    <rect x="696" y="380" width="40" height="40" rx="6" fill="#1f2937" fill-opacity="0.06" stroke="#1f2937" stroke-width="2"/>
+    <text x="716.0" y="407.0" font-size="18" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">on</text>
     <text x="50" y="463" font-size="20">merge 9</text>
     <text x="140" y="463" font-size="20" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">rank 1378</text>
     <text x="280" y="463" font-size="20" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" xml:space="preserve">"iz ation"</text>
