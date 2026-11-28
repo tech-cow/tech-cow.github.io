@@ -170,7 +170,7 @@ class JsxEscapeTest(unittest.TestCase):
         self.assertEqual(conv('a dict {"q": 1}'), 'a dict \\{"q": 1\\}')
 
     def test_angle_brackets(self):
-        self.assertEqual(conv("<div> </end> <!x> a < b <3"), r"\<div> \</end> \<!x> a \< b \<3")
+        self.assertEqual(conv("a <div> </end> <!x> a < b <3"), r"a \<div> \</end> \<!x> a \< b \<3")
 
     def test_angle_bracket_before_symbol_or_digit(self):
         # MDX reads any "<" not followed by whitespace as JSX; these would fail to compile.
@@ -396,7 +396,7 @@ class VisualBlockTest(unittest.TestCase):
 
     def test_indented_or_other_tags_are_not_visuals(self):
         self.assertEqual(conv("  <card>\n  </card>"), "  \\<card>\n  \\</card>")
-        self.assertEqual(conv("<cards>x</cards>"), "\\<cards>x\\</cards>")
+        self.assertEqual(conv("x <cards>y</cards>"), "x \\<cards>y\\</cards>")
 
     def test_missing_map_entry_is_error(self):
         with self.assertRaises(ic.VisualError):
@@ -430,6 +430,114 @@ class VisualBlockTest(unittest.TestCase):
         with self.assertRaises(ic.ImportError_):
             ic.load_visual_map({"1": "a.png"}, Path("."))
         self.assertEqual(ic.load_visual_map({"1": {"file": "a.png"}}, Path("."))[0], {"1": {"file": "a.png"}})
+
+
+DIL_DOC = """Intro with a claim.<FileCite ref="turn0file0" line_range_start={12} line_range_end={18}/>
+<grid columns={2} gap={3}>
+  <card gap={2}>
+    <text weight="medium">inner text never ends the grid</text>
+  </card>
+<box>
+column-0 nested box
+</box>
+</grid>
+Middle paragraph.
+<svg viewBox="0 0 120 40" width="100%">
+  <rect x="2" y="2" width="30" height="20"/>
+  <text x="40" y="20">Q K V</text>
+</svg>
+<LearningViz type_id="DEMO_VIZ" locale_override="zh-CN"/>
+<caption>Figure: weights per token, see `x_i`.<FileCite ref="turn0file0" line_range_start={3} line_range_end={9}/></caption>
+<caption><FileCite ref="turn0file0" line_range_start={20} line_range_end={22}/></caption>
+<FileCite ref="turn0file0" line_range_start={30} line_range_end={31}/>
+<text weight="medium">Link to GPU inference</text>
+Closing line with {braces}."""
+
+DIL_MAP = {str(k): {"file": f"chatgpt-visual-{k}.png", "alt": f"visual {k}"} for k in range(1, 4)}
+
+
+class DilTagTest(unittest.TestCase):
+    def test_whole_document(self):
+        r = ic.convert(DIL_DOC, lesson_id="demo", visual_map=DIL_MAP)
+        self.assertEqual(
+            r.body,
+            "Intro with a claim.\n\n"
+            "![visual 1](/lessons/demo/chatgpt-visual-1.png)\n\n"
+            "Middle paragraph.\n\n"
+            "![visual 2](/lessons/demo/chatgpt-visual-2.png)\n\n"
+            "![visual 3](/lessons/demo/chatgpt-visual-3.png)\n\n"
+            "*Figure: weights per token, see `x_i`.*\n\n"
+            "**Link to GPU inference**\n\n"
+            "Closing line with \\{braces\\}.",
+        )
+        self.assertEqual(r.visual_blocks, 3)
+        self.assertEqual(ic.lint_mdx(r.body), [])
+        self.assertEqual(ic.convert(r.body, lesson_id="demo").body, r.body)
+
+    def test_top_level_grid_and_multiline_svg_and_self_closing(self):
+        vm = {"1": {"file": "a.png"}}
+        for src in [
+            "<grid columns={2}>\n<card>x</card>\n</grid>",
+            '<svg viewBox="0 0 10 10">\n  <circle r="2"/>\n</svg>',
+            '<LearningViz type_id="DEMO_VIZ"/>',
+            '<LearningViz\n  type_id="DEMO_VIZ"\n  data={{a: 1}}\n/>',
+            "<Grid>\n</GRID>",
+        ]:
+            r = ic.convert(src + "\nafter", lesson_id="demo", visual_map=vm)
+            self.assertEqual(r.body, "![](/lessons/demo/a.png)\n\nafter", src)
+
+    def test_body_lines_and_shared_numbering(self):
+        src = "{@body const [n,setN]=DIL.useState(1)}\n<card gap={3}>\n{#each items as it}\n<box>{it}</box>\n{/each}\n</card>\ntext\n<grid>\n</grid>"
+        r = ic.convert(src, lesson_id="demo", visual_map={"1": {"file": "a.png"}, "2": {"file": "b.png"}})
+        self.assertEqual(r.body, "![](/lessons/demo/a.png)\n\ntext\n\n![](/lessons/demo/b.png)")
+
+    def test_caption_with_filecite_and_markdown(self):
+        r = ic.convert('<caption>Weights for **x**, {k}<FileCite ref="r" line_range_start={1}/></caption>', lesson_id="demo")
+        self.assertEqual(r.body, "*Weights for **x**, \\{k\\}*")
+
+    def test_caption_with_only_filecite_is_dropped(self):
+        self.assertEqual(conv('para\n<caption><FileCite ref="r" line_range_start={1} line_range_end={2}/></caption>\nnext'), "para\nnext")
+
+    def test_standalone_filecite_line_is_dropped(self):
+        self.assertEqual(conv('one\n<FileCite ref="r" line_range_start={1} line_range_end={2}/>\ntwo'), "one\ntwo")
+
+    def test_inline_filecite_removed_but_kept_in_code(self):
+        self.assertEqual(conv('A claim.<FileCite ref="r" line_range_start={5}/> More.'), "A claim. More.")
+        self.assertEqual(conv('see `<FileCite ref="r"/>` here'), 'see `<FileCite ref="r"/>` here')
+
+    def test_text_line_becomes_bold_paragraph(self):
+        self.assertEqual(conv('before\n<text weight="medium">Section title</text>\nafter'), "before\n\n**Section title**\n\nafter")
+
+    def test_dil_tag_in_code_block_untouched(self):
+        src = '```jsx\n<grid columns={2}>\n<caption>c</caption>\n<FileCite ref="r"/>\n```'
+        self.assertEqual(conv(src), src)
+
+    def test_text_after_visual_end_is_error_not_lost(self):
+        vm = {"1": {"file": "a.png"}}
+        for src in ['<LearningViz id="1" /> Here is the explanation.', "<card>widget</card> and the words after.", "<card>\nx\n</card> Trailing words."]:
+            with self.assertRaises(ic.VisualError, msg=src):
+                ic.convert(src, lesson_id="demo", visual_map=vm)
+
+    def test_unclosed_visual_is_error(self):
+        with self.assertRaises(ic.VisualError):
+            ic.convert("<grid>\nno end", lesson_id="demo", visual_map={"1": {"file": "a.png"}})
+
+
+class LintTest(unittest.TestCase):
+    def test_lint_finds_leftovers(self):
+        body = "ok line\nmid \\<card gap=3>\n\\{#each rows as r\\}\n{/each}\n\\{@body const x=1\\}\n\\<FileCite ref=1/>\ninner \\</card>"
+        self.assertEqual(
+            ic.lint_mdx(body),
+            ["line 2: \\<c", "line 3: \\{#each", "line 4: {/each", "line 5: \\{@body", "line 6: \\<F", "line 7: \\</c"],
+        )
+
+    def test_lint_ignores_code_math_and_prose(self):
+        body = "```\n\\<card>\n{#each x}\n```\n$$\n\\<grid\n$$\ninline `\\<box>` and $a \\<b$ and a\\<b and a \\<= b"
+        self.assertEqual(ic.lint_mdx(body), [])
+
+    def test_multiline_caption_is_caught_by_lint(self):
+        r = ic.convert("<caption>first\nsecond</caption>", lesson_id="demo")
+        self.assertTrue(ic.lint_mdx(r.body))
 
 
 class MarkerTest(unittest.TestCase):
@@ -623,6 +731,26 @@ class CliTest(unittest.TestCase):
             self.assertEqual(self.run_main(["--check", "--all"])[0], 2, key)
         self.manifest.write_text(json.dumps(dict(manifest, lesson_id="Bad Id")), encoding="utf-8")
         self.assertEqual(self.run_main(["--check", "--all"])[0], 2)
+
+    def test_lint_blocks_convert_and_check(self):
+        raw = self.repo / "content-raw" / "self-attention" / "l1.md"
+        raw.write_text("Intro\n  <grid>\n  </grid>\nend\n", encoding="utf-8")  # indented: not a visual block
+        before = self.page.read_text(encoding="utf-8")
+        code, _, err = self.run_main([str(raw), "--lesson-id", "self-attention", "--segment", "l1", "--into", str(self.page)])
+        self.assertEqual(code, 1)
+        self.assertIn("lint: fragment line 2", err)
+        self.assertEqual(self.page.read_text(encoding="utf-8"), before)
+        self.assertFalse((raw.parent / "l1.import.json").exists())
+        code, _, _ = self.run_main([str(raw), "--lesson-id", "self-attention", "--segment", "l1", "--into", str(self.page), "--no-lint"])
+        self.assertEqual(code, 0)
+        code, out, _ = self.run_main(["--check", "--all"])
+        self.assertEqual(code, 1)
+        self.assertIn("leftover DIL syntax at line 2", out)
+
+    def test_sidecar_records_version(self):
+        self.convert_into_page()
+        sidecar = json.loads((self.repo / "content-raw" / "self-attention" / "l1.import.json").read_text(encoding="utf-8"))
+        self.assertEqual(sidecar["version"], "1.1.0")
 
     def test_usage_errors(self):
         raw = self.repo / "content-raw" / "self-attention" / "l1.md"
