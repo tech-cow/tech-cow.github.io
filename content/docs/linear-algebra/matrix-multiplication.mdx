@@ -35,7 +35,7 @@ $$
 
 **左矩阵取一行，右矩阵取一列，对应元素相乘，然后求和。**
 
-\<LearningViz type_id="MATRIX_MULTIPLICATION_ROW_COLUMN_RULE" locale_override="zh-CN"/>
+![ChatGPT 生成的交互图 (截图)：矩阵乘法的行乘列规则，(AB) 的第 1 行第 1 列等于 2×5 + 1×1 + 3×3 = 20](/lessons/matrix-multiplication/l1-visual-1.png)
 
 分别计算结果矩阵中的四个元素：
 
@@ -74,7 +74,7 @@ $$
 C=AB\in\mathbb R^{m\times p}
 $$
 
-![ChatGPT 生成的示意图：A (m × n) 乘 B (n × p) 得到 C (m × p)，中间的维度必须相同](/lessons/matrix-multiplication/l1-visual-1.png)
+![ChatGPT 生成的示意图：A (m × n) 乘 B (n × p) 得到 C (m × p)，中间的维度必须相同](/lessons/matrix-multiplication/l1-visual-2.png)
 
 例如：
 
@@ -109,7 +109,7 @@ $$
 
 这里实际上是将两个输入特征，通过不同权重组合成两个新的输出特征。
 
-![ChatGPT 生成的示意图：矩阵乘向量：每个输出都是输入按权重的线性组合](/lessons/matrix-multiplication/l1-visual-2.png)
+![ChatGPT 生成的示意图：矩阵乘向量：每个输出都是输入按权重的线性组合](/lessons/matrix-multiplication/l1-visual-3.png)
 
 这也是神经网络中线性层的基本原理。矩阵可以理解为一组权重，它决定了如何将原始信息组合成新的信息。
 
@@ -117,7 +117,7 @@ $$
 
 矩阵不仅仅是一张数字表格，还可以表示一种空间变换，例如旋转、缩放、剪切和投影。
 
-![ChatGPT 生成的示意图：线性变换把原始空间变成变换后的空间](/lessons/matrix-multiplication/l1-visual-3.png)
+![ChatGPT 生成的示意图：线性变换把原始空间变成变换后的空间](/lessons/matrix-multiplication/l1-visual-4.png)
 
 如果矩阵 $A$ 和 $B$ 分别代表两种线性变换，那么矩阵乘法 $AB$ 就代表将两种变换合成为一种变换。
 
@@ -161,7 +161,7 @@ $$
 S=QK^T
 $$
 
-![ChatGPT 生成的示意图：attention 里 Q 乘 Kᵀ 得到 N × N 的相关度矩阵 S](/lessons/matrix-multiplication/l1-visual-4.png)
+![ChatGPT 生成的示意图：attention 里 Q 乘 Kᵀ 得到 N × N 的相关度矩阵 S](/lessons/matrix-multiplication/l1-visual-5.png)
 
 最后，通过注意力权重矩阵与 $V$ 相乘，实现不同 token 信息的加权聚合。
 
@@ -319,7 +319,7 @@ equal: True
 | `long_way` | `[2]` |
 | `one_step` | `[2]` |
 
-这个实验验证了对于给定输入，两次变换可以提前合成为一次变换。而线性变换的数学性质保证这个等式并不只对 `(3, 2)` 成立。\<FileCite ref="turn0file0" line_range_start=\{160\} line_range_end=\{183\}/>
+这个实验验证了对于给定输入，两次变换可以提前合成为一次变换。而线性变换的数学性质保证这个等式并不只对 `(3, 2)` 成立。
 
 这也为最后 GPT-2 的 MLP 合并实验埋下了伏笔。
 
@@ -435,7 +435,7 @@ torch A @ B (2x2):
 by hand equals torch: True
 ```
 
-\<text weight="medium">与 GPU 推理的联系\</text>
+**与 GPU 推理的联系**
 
 这三个索引构成了最朴素的 GEMM（General Matrix Multiplication）计算逻辑。GPU 上的高性能 GEMM 会使用分块、并行计算、Tensor Core 等机制进行优化，但数学上计算的仍然是这个公式。
 
@@ -466,42 +466,7 @@ AB=\begin{bmatrix}1&-1\\1&0\end{bmatrix}
 BA=\begin{bmatrix}0&-1\\1&1\end{bmatrix}
 $$
 
-\<grid columns=\{2\} gap=\{3\}>
-  \<grid-item>
-    \<box border radius="lg" padding=\{2\} gap=\{1\}>
-      **先旋转，再剪切**
-      \<svg viewBox="0 0 160 140" width="100%">
-        \{#each [-3,-2,-1,0,1,2,3] as k\}
-          \<line x1=\{80+k*18\} y1="7" x2=\{80+k*18\} y2="133" stroke="#888888" strokeOpacity=".17"/>
-          \<line x1="8" y1=\{70+k*18\} x2="152" y2=\{70+k*18\} stroke="#888888" strokeOpacity=".17"/>
-        \{/each\}
-        \<path d="M8 70H152M80 7V133" stroke="currentColor" strokeOpacity=".4"/>
-        \<polygon points="80,70 98,52 80,52 62,70" fill="#888888" fillOpacity=".15" stroke="#888888"/>
-        \<path d="M80 70L98 52M91 54L98 52 96 59" stroke="#16a34a" strokeWidth="2.4" fill="none"/>
-        \<path d="M80 70L62 70M67 66L62 70 67 74" stroke="#dc5252" strokeWidth="2.4" fill="none"/>
-        \<text x="104" y="48" fontSize="10" fill="#16a34a">(1,1)\</text>\<text x="56" y="84" textAnchor="end" fontSize="10" fill="#dc5252">(-1,0)\</text>
-      \</svg>
-      \<math value="AB"/>
-    \</box>
-  \</grid-item>
-  \<grid-item>
-    \<box border radius="lg" padding=\{2\} gap=\{1\}>
-      **先剪切，再旋转**
-      \<svg viewBox="0 0 160 140" width="100%">
-        \{#each [-3,-2,-1,0,1,2,3] as k\}
-          \<line x1=\{80+k*18\} y1="7" x2=\{80+k*18\} y2="133" stroke="#888888" strokeOpacity=".17"/>
-          \<line x1="8" y1=\{70+k*18\} x2="152" y2=\{70+k*18\} stroke="#888888" strokeOpacity=".17"/>
-        \{/each\}
-        \<path d="M8 70H152M80 7V133" stroke="currentColor" strokeOpacity=".4"/>
-        \<polygon points="80,70 80,52 62,34 62,52" fill="#888888" fillOpacity=".15" stroke="#888888"/>
-        \<path d="M80 70L80 52M76 58L80 52 84 58" stroke="#16a34a" strokeWidth="2.4" fill="none"/>
-        \<path d="M80 70L62 52M64 59L62 52 69 54" stroke="#dc5252" strokeWidth="2.4" fill="none"/>
-        \<text x="86" y="47" fontSize="10" fill="#16a34a">(0,1)\</text>\<text x="55" y="48" textAnchor="end" fontSize="10" fill="#dc5252">(-1,1)\</text>
-      \</svg>
-      \<math value="BA"/>
-    \</box>
-  \</grid-item>
-\</grid>
+![ChatGPT 生成的示意图：先旋转再剪切 (AB) 与先剪切再旋转 (BA) 得到不同的结果](/lessons/matrix-multiplication/l2-visual-5.png)
 
 视频 7:09–8:06 解释的就是这个性质。变换顺序不同，空间最终的形状就可能不同。
 
@@ -542,7 +507,7 @@ R = torch.randint(-5, 6, (3, 2))
 | `(P @ Q) @ R` | `[4, 3]` | `[4, 2]` |
 | `P @ (Q @ R)` | `[5, 2]` | `[4, 2]` |
 
-最终结果相同，但中间张量形状不同。\<FileCite ref="turn0file0" line_range_start=\{221\} line_range_end=\{248\}/>
+最终结果相同，但中间张量形状不同。
 
 这在工程上很重要：不同的结合顺序可能产生不同的计算量和中间内存开销。数学等价并不意味着运行成本相同。
 
@@ -578,7 +543,7 @@ c_fc = block0.mlp.c_fc
 c_proj = block0.mlp.c_proj
 ```
 
-![ChatGPT 生成的示意图：GPT-2 block 里 MLP 的位置和各步形状](/lessons/matrix-multiplication/l2-visual-5.png)
+![ChatGPT 生成的示意图：GPT-2 block 里 MLP 的位置和各步形状](/lessons/matrix-multiplication/l2-visual-6.png)
 
 ##### 5.2 获取 MLP 的真实输入
 
@@ -590,7 +555,7 @@ The cat sat on the mat because it was tired
 
 Tokenizer 输出了 10 个 token。
 
-![ChatGPT 生成的示意图：输入张量的三个维度：batch 1、token 10、channel 768](/lessons/matrix-multiplication/l2-visual-6.png)
+![ChatGPT 生成的示意图：输入张量的三个维度：batch 1、token 10、channel 768](/lessons/matrix-multiplication/l2-visual-7.png)
 
 代码先执行 MLP 之前的所有必要计算：
 
@@ -625,7 +590,7 @@ z = g @ W_proj.T + b_proj
 
 这就是 GPT-2 MLP 的核心计算过程。
 
-![ChatGPT 生成的示意图：MLP 的计算流程：c_fc 升到 3072 维，GELU，c_proj 降回 768 维](/lessons/matrix-multiplication/l2-visual-7.png)
+![ChatGPT 生成的示意图：MLP 的计算流程：c_fc 升到 3072 维，GELU，c_proj 降回 768 维](/lessons/matrix-multiplication/l2-visual-8.png)
 
 第一层 `c_fc`：
 
@@ -680,7 +645,7 @@ $$
 y^T=v^TW^T
 $$
 
-![ChatGPT 生成的示意图：nn.Linear 存的权重形状 \[3072, 768\] 与 x 乘 W 转置的关系](/lessons/matrix-multiplication/l2-visual-8.png)
+![ChatGPT 生成的示意图：nn.Linear 存的权重形状 \[3072, 768\] 与 x 乘 W 转置的关系](/lessons/matrix-multiplication/l2-visual-9.png)
 
 权重加载阶段的 `.t()` 则是另一个独立的转置操作：
 
@@ -722,7 +687,7 @@ y_mod = c_fc(x)
 | `c_proj` | $2.480\times10^{-5}$ |
 | 完整 MLP | $2.289\times10^{-5}$ |
 
-代码的验证阈值是 `1e-4`，三项比较均通过。\<FileCite ref="turn0file0" line_range_start=\{463\} line_range_end=\{488\}/>
+代码的验证阈值是 `1e-4`，三项比较均通过。
 
 这些数字说明，`nn.Linear` 并不是某种与矩阵乘法不同的神秘神经网络操作。它的核心就是矩阵乘法加偏置，只是底层实现可能使用不同的优化计算路径，因此出现微小的浮点数误差。
 
@@ -744,7 +709,7 @@ $$
 
 `c_proj` 具有相同的矩阵乘法计算量。
 
-![ChatGPT 生成的示意图：GPT-2 small 一个 block 的 MLP 矩阵乘法 FLOPs 和参数量](/lessons/matrix-multiplication/l2-visual-9.png)
+![ChatGPT 生成的示意图：GPT-2 small 一个 block 的 MLP 矩阵乘法 FLOPs 和参数量](/lessons/matrix-multiplication/l2-visual-10.png)
 
 | 参数 | Shape | 参数量 |
 |---|---|---:|
@@ -816,13 +781,13 @@ $$
 
 注意，严格来说，带 bias 的 Linear 层属于仿射变换（Affine Transformation），而不只是纯线性变换。但仿射变换之间同样可以进行这种合并。
 
-![ChatGPT 生成的示意图：去掉 GELU 后，两层权重可以合并成一个 768 × 768 的矩阵](/lessons/matrix-multiplication/l2-visual-10.png)
+![ChatGPT 生成的示意图：去掉 GELU 后，两层权重可以合并成一个 768 × 768 的矩阵](/lessons/matrix-multiplication/l2-visual-11.png)
 
 这和视频中的旋转乘剪切完全是同一个数学原理，只不过从二维变换扩展到了高维空间。
 
 ##### 6.2 合并后的计算成本
 
-![ChatGPT 生成的示意图：合并后的矩阵乘法 FLOPs 减少到原来的约八分之一](/lessons/matrix-multiplication/l2-visual-11.png)
+![ChatGPT 生成的示意图：合并后的矩阵乘法 FLOPs 减少到原来的约八分之一](/lessons/matrix-multiplication/l2-visual-12.png)
 
 权重数量和每次前向计算的 GEMM FLOPs 都减少了 87.5%。
 
@@ -863,7 +828,7 @@ $$
 
 其中 $\Phi(x)$ 是标准正态分布的累积分布函数。下面的图同时展示恒等映射和 GELU，以说明为什么它不是线性变换。
 
-![ChatGPT 生成的示意图：GELU 函数曲线](/lessons/matrix-multiplication/l2-visual-12.png)
+![ChatGPT 生成的示意图：GELU 函数曲线](/lessons/matrix-multiplication/l2-visual-13.png)
 
 纯矩阵变换必须满足线性性质：
 
@@ -901,9 +866,9 @@ mlp_mod = block0.mlp(x)
 diff_gelu = (mlp_mod - one_linear).abs().max().item()
 ```
 
-![ChatGPT 生成的示意图：没有 GELU 时合并误差只有 0.0001984，恢复 GELU 后误差达到 132.1657](/lessons/matrix-multiplication/l2-visual-13.png)
+![ChatGPT 生成的示意图：没有 GELU 时合并误差只有 0.0001984，恢复 GELU 后误差达到 132.1657](/lessons/matrix-multiplication/l2-visual-14.png)
 
-这已经不是浮点数精度问题，而是计算的函数发生了根本变化。\<FileCite ref="turn0file0" line_range_start=\{490\} line_range_end=\{499\}/>
+这已经不是浮点数精度问题，而是计算的函数发生了根本变化。
 
 严格来说，这个实验直接验证的是前面推导的权重合并公式在恢复 GELU 后失效；一般不可合并的原因则由 GELU 的非线性性质解释。
 
@@ -927,11 +892,11 @@ GELU 的作用不是简单地增加计算步骤，而是让 MLP 能够表达单�
 
 这节课建立的矩阵乘法概念，在之后的三个重要主题中会反复出现。
 
-![ChatGPT 生成的示意图：矩阵乘法与 GEMM、Roofline、Tensor Parallelism 的联系](/lessons/matrix-multiplication/l2-visual-14.png)
+![ChatGPT 生成的示意图：矩阵乘法与 GEMM、Roofline、Tensor Parallelism 的联系](/lessons/matrix-multiplication/l2-visual-15.png)
 
 #### 9. 本节 Implementation 层掌握检查
 
-![ChatGPT 生成的交互图 (截图)：知识检查小测验](/lessons/matrix-multiplication/l2-visual-15.png)
+![ChatGPT 生成的交互图 (截图)：知识检查小测验](/lessons/matrix-multiplication/l2-visual-16.png)
 
 #### 10. 最终需要建立的心智模型
 
