@@ -33,7 +33,7 @@
   },
   "9": {
     "file": "l2-visual-9.png",
-    "alt": "ChatGPT 生成的示意图：token id 经过 wte 和 wpe 相加得到 residual stream h [1, 10, 768]，再经过 ln_1 得到 c_attn 的输入 u [1, 10, 768]"
+    "alt": "ChatGPT 生成的示意图：token id 经过 wte 得到 token embedding [1, 10, 768]，位置 0 到 9 经过 wpe 得到 position embedding [10, 768]，两者相加得到 residual stream h [1, 10, 768]，再经过 ln_1 得到 c_attn 的输入 u [1, 10, 768]"
   },
   "10": {
     "file": "l2-visual-10.png",

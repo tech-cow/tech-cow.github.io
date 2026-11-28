@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 794" width="900" height="794" role="img" aria-label="Left: the video's 2x2 matrix M with columns (1, -2) and (3, 0) is where i-hat and j-hat land; v = (-1, 2) lands on -1 times (1, -2) plus 2 times (3, 0) = (5, 2). Right: GPT-2 small block 0 c_attn.weight has shape [2304, 768]; applied to basis vector e_0 it returns column 0, a 2304-number vector that splits into q, k and v of 768 each. Bottom: the linearity check f(a x + b y) minus (a f(x) + b f(y)) with a = 2, b = -0.5 is 0 for M, 1.907e-06 for c_attn without bias (float32 rounding), 0.6685 with the bias, 0.2765 for LayerNorm ln_1 and 1.6237 for GELU.">
-  <rect id="ls-bg" x="0" y="0" width="900" height="794" rx="16" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 812" width="900" height="812" role="img" aria-label="Left: the video's 2x2 matrix M with columns (1, -2) and (3, 0) is where i-hat and j-hat land; v = (-1, 2) lands on -1 times (1, -2) plus 2 times (3, 0) = (5, 2). Right: GPT-2 small block 0 c_attn.weight has shape [2304, 768]; applied to basis vector e_0 it returns column 0, a 2304-number vector that splits into q, k and v of 768 each. Bottom: the linearity check f(a x + b y) minus (a f(x) + b f(y)) is 0 for M with integers x = (3, 1), y = (-2, 5), a = 2, b = -3; with a = 2, b = -0.5 on real GPT-2 vectors it is 1.907e-06 for c_attn without bias (float32 rounding), 0.6685 with the bias, 0.2765 for LayerNorm ln_1 and 1.6237 for GELU.">
+  <rect id="ls-bg" x="0" y="0" width="900" height="812" rx="16" fill="#ffffff"/>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
@@ -82,37 +82,38 @@
     </g>
 
     
-    <rect x="20" y="512" width="860" height="230" rx="12" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.35"/>
-    <text x="40" y="540" font-size="15" font-weight="700">Linearity check: max |f(a x + b y) - (a f(x) + b f(y))|, a = 2, b = -0.5</text>
-    <text x="40" y="562" font-size="13" fill-opacity="0.75">GPT-2 rows use two real token vectors from 'The cat sat on the mat because it was tired' (' cat' and ' sat')</text>
+    <rect x="20" y="512" width="860" height="248" rx="12" fill="none" stroke="#1f2937" stroke-width="1.5" stroke-opacity="0.35"/>
+    <text x="40" y="540" font-size="15" font-weight="700">Linearity check: max |f(a x + b y) - (a f(x) + b f(y))|</text>
+    <text x="40" y="562" font-size="13" fill-opacity="0.75">2x2 row: x = (3, 1), y = (-2, 5), a = 2, b = -3. GPT-2 rows: a = 2, b = -0.5; x, y = token positions 1 and 2 (' cat', ' sat')</text>
+    <text x="40" y="580" font-size="13" fill-opacity="0.75">of 'The cat sat on the mat because it was tired', taken from each map's input: u for c_attn, h for ln_1, qkv for GELU.</text>
     <g font-size="14" font-weight="700">
-      <text x="40" y="592">map</text>
-      <text x="330" y="592">gap</text>
-      <text x="640" y="592">verdict</text>
+      <text x="40" y="610">map</text>
+      <text x="330" y="610">gap</text>
+      <text x="640" y="610">verdict</text>
     </g>
-    <path d="M40 602 H860" stroke="#1f2937" stroke-width="1" stroke-opacity="0.35"/>
+    <path d="M40 620 H860" stroke="#1f2937" stroke-width="1" stroke-opacity="0.35"/>
     <g font-size="14">
-      <text x="40" y="626">2x2 matrix M (integers)</text>
-      <text x="40" y="650">c_attn without bias, 768 to 2304</text>
-      <text x="40" y="674">c_attn with bias</text>
-      <text x="40" y="698">ln_1 (LayerNorm)</text>
-      <text x="40" y="722">GELU</text>
+      <text x="40" y="644">2x2 matrix M (integers)</text>
+      <text x="40" y="668">c_attn without bias, 768 to 2304</text>
+      <text x="40" y="692">c_attn with bias</text>
+      <text x="40" y="716">ln_1 (LayerNorm)</text>
+      <text x="40" y="740">GELU</text>
     </g>
     <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
-      <text x="330" y="626">0 (exact)</text>
-      <text x="330" y="650">1.907e-06 (float64 1.776e-15)</text>
-      <text x="330" y="674">0.6685 = 0.5 x max |bias|</text>
-      <text x="330" y="698">0.2765 (outputs up to 0.6711)</text>
-      <text x="330" y="722">1.6237 (outputs up to 10.9361)</text>
+      <text x="330" y="644">0 (exact)</text>
+      <text x="330" y="668">1.907e-06 (float64 1.776e-15)</text>
+      <text x="330" y="692">0.6685 = 0.5 x max |bias|</text>
+      <text x="330" y="716">0.2765 (outputs up to 0.6711)</text>
+      <text x="330" y="740">1.6237 (outputs up to 10.9361)</text>
     </g>
     <g font-size="14">
-      <text x="640" y="626" fill="#e8590c" font-weight="700">linear</text>
-      <text x="640" y="650" fill="#e8590c" font-weight="700">linear (float32 rounding)</text>
-      <text x="640" y="674">origin moves: linear + shift</text>
-      <text x="640" y="698">not linear</text>
-      <text x="640" y="722">not linear</text>
+      <text x="640" y="644" fill="#e8590c" font-weight="700">linear</text>
+      <text x="640" y="668" fill="#e8590c" font-weight="700">linear (float32 rounding)</text>
+      <text x="640" y="692">origin moves: linear + shift</text>
+      <text x="640" y="716">not linear</text>
+      <text x="640" y="740">not linear</text>
     </g>
 
-    <text x="450" y="774" font-size="14" text-anchor="middle" fill-opacity="0.75">L2: real shapes and numbers from run.py (GPT-2 small, block 0). Drawn by an agent.</text>
+    <text x="450" y="792" font-size="14" text-anchor="middle" fill-opacity="0.75">L2: real shapes and numbers from run.py (GPT-2 small, block 0). Drawn by an agent.</text>
   </g>
 </svg>

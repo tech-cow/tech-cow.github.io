@@ -740,7 +740,7 @@ u = ln_1(h)
 
 这里走的是 GPT-2 第一个 Transformer Block 中，进入 `c_attn` 之前的真实 forward 路径。
 
-![ChatGPT 生成的示意图：token id 经过 wte 和 wpe 相加得到 residual stream h \[1, 10, 768\]，再经过 ln_1 得到 c_attn 的输入 u \[1, 10, 768\]](/lessons/linear-transformations/l2-visual-9.png)
+![ChatGPT 生成的示意图：token id 经过 wte 得到 token embedding \[1, 10, 768\]，位置 0 到 9 经过 wpe 得到 position embedding \[10, 768\]，两者相加得到 residual stream h \[1, 10, 768\]，再经过 ln_1 得到 c_attn 的输入 u \[1, 10, 768\]](/lessons/linear-transformations/l2-visual-9.png)
 
 其中三个维度分别表示：
 
@@ -1578,7 +1578,7 @@ $$
     "推导 GPT-2 small 第 0 层 c_attn 的形状 (输入 10 个 token)：c_attn.weight、输出 qkv 和拆开后的 q、k、v 各是什么形状？c_attn.weight 有多少列，每一列代表什么？",
     "run.py 里带 bias 的 c_attn 在 a = 2、b = -0.5 时线性检查差 0.6685，正好是 max |bias| 的一半。解释这个一半从哪里来，以及为什么 ln_1(2x) 几乎等于 ln_1(x) 而不是 2 倍。",
   ]}
-  transfer="推理引擎通常把 Q、K、V 三个投影合并成一个像 c_attn 这样的 [2304, 768] 矩阵一次算完。从线性变换的角度解释，为什么这样合并不改变结果；为什么 LayerNorm 和 GELU 不能用同样的办法和相邻的矩阵并成一个矩阵，只能靠 kernel fusion 少读写一次显存？"
+  transfer="推理引擎通常把 Q、K、V 三个投影合并成一个像 c_attn 这样的 [2304, 768] 矩阵一次算完。从线性变换的角度解释，为什么这样合并不改变结果。LayerNorm 里的 gamma 和 beta 只是逐通道的缩放和平移，可以并进后面的 c_attn；为什么归一化那一步 (每个 token 减去自己的均值、再除以自己的标准差，依赖输入) 和 GELU 却不能并成一个固定矩阵？推理引擎把它们和相邻的算子做 kernel fusion 时，省掉的是哪个中间结果的写回和读回？"
 />
 
 **实验**：运行 `uv run python examples/linear-transformations/run.py`，把文件开头的 `A_SCALAR` 和 `B_SCALAR` 改成 a + b = 1 的一组数 (例如 3.0 和 -2.0)，再跑一次。观察带 bias 的 c_attn 那一行的差变成了多少，而 ln_1 和 GELU 那两行有没有变小，并解释原因 (提示：c_attn(t) = f(t) + bias，代入 a x + b y 展开)。
