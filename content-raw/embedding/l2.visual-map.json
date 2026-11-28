@@ -1,7 +1,7 @@
 {
   "1": {
     "file": "l2-visual-1.png",
-    "alt": "ChatGPT 生成的示意图：“The cat sat on the mat”从 token ID [1, 6] 到 wte 和 wpe 查表、x = tok_emb + pos_emb、12 个 Transformer block、取最后一个位置，再经复用 wte 权重的 LM head 得到 [1, 1, 50257] 的 logits"
+    "alt": "ChatGPT 生成的示意图：“The cat sat on the mat”从形状为 [1, 6] 的 token ID 张量到 wte 和 wpe 查表、x = tok_emb + pos_emb、12 个 Transformer block、取最后一个位置，再经复用 wte 权重的 LM head 得到 [1, 1, 50257] 的 logits"
   },
   "2": {
     "file": "l2-visual-2.png",

@@ -2570,4 +2570,4 @@ $$
   transfer="Prefix Cache 和 RadixAttention 按 token 序列做前缀匹配。'Hello wor' 和 'Hello world' 的字符串前缀一致，但 token 只共享第 1 个。如果两个请求的 system prompt 相同，只是拼接用户输入时多了或少了一个空格，缓存还能命中多少？推理系统为什么要在 token 层面而不是字符串层面做匹配，又为什么要求 chat template 的拼接方式固定？"
 />
 
-**实验**：运行 `uv run python examples/tokenizer/run.py`，把 `BPE_WORD` 从 `" tokenization"` 改成去掉前导空格的 `"tokenization"`，再改成首字母大写的 `" Tokenization"`，比较三次的合并步骤、合并次数和最终的 token ID，并解释为什么单个空格后接英文单词时，GPT-2 会把这个空格和单词开头合进同一个 token (提示：正则 ` ?\p{L}+` 把最多一个前导空格并进字母块，再看 merges.txt 里有没有对应的合并)。也可以在 `PAIRS` 里加一组你自己写的中英文句子，看中文和英文的 token 数之比是否也落在本节两组的 1.76 到 3.30 倍附近。
+**实验**：运行 `uv run python examples/tokenizer/run.py`，把 `BPE_WORD` 从 `" tokenization"` 改成去掉前导空格的 `"tokenization"`，再改成首字母大写的 `" Tokenization"`，比较三次的合并步骤、合并次数和最终的 token ID，并解释为什么单个空格后接英文单词时，GPT-2 通常会把这个空格和单词开头合进同一个 token (提示：正则 ` ?\p{L}+` 把最多一个前导空格并进字母块，再看 merges.txt 里有没有对应的合并)。也可以在 `PAIRS` 里加一组你自己写的中英文句子，看中文和英文的 token 数之比是否也落在本节两组的 1.76 到 3.30 倍附近。
