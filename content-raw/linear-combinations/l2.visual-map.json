@@ -1,0 +1,82 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：run.py 的结构：a、b 是低维几何实验；c 把 hidden state 写成 768 个标准基向量的线性组合；d 是 attention 对 value 向量的组合，e 是 MLP 对权重列向量的组合；最后 residual stream 把输入、attention 输出和 MLP 输出相加"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：坐标平面上 (3, -2) = 3 î + (-2) ĵ，绿色和红色是缩放后的基向量，黄色是它们的和"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：同一个向量 (3, -2) 在新基 v = (1, 2)、w = (3, -1) 下的坐标是 (-3/7, 8/7)，与标准基下的 (3, -2) 表示同一个几何向量"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：滑块调节 a、b，a (1, 2) + b (3, -1) 在 a = 1.25、b = 0.24 时等于 (1.97, 2.26)，上方可在 线性无关 Rank 2 和 线性相关 Rank 1 之间切换，前者的张成空间是整个二维平面"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：三维里的张成空间：u₁、u₂ 张成一个平面 (Rank 2)；加入 u₃ 仍在同一平面 (Rank 2)；加入 u₄ 张成整个三维空间 (Rank 3)"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：句子的 10 个 token (下标 0 到 9，重点是 9 号 ' tired') 和 [10, 768] hidden state 矩阵的示意热图，颜色不代表真实数值"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：torch.eye(768) 的缩略图：e₀ 到 e₇₆₇ 每一行只有一个元素为 1，其余为 0"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：第 0 层 attention 的形状流：[1, 10, 768] 经 c_attn 得到 [1, 10, 2304]，拆成 Q、K、V 各 [1, 12, 10, 64]，注意力权重 [1, 12, 10, 10]，att @ V 得到 [1, 12, 10, 64]，拼接后经 c_proj 回到 [1, 10, 768]"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的示意图：第 0 层 head 0 里 token 9 ' tired' 对 0 到 9 号 token 的注意力权重条形图 (The 0.2199 最大，tired 0.1578)，权重之和 1.0000"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：y₉ 是 10 个 64 维 value 向量 v₀ 到 v₉ 分别乘以注意力权重 (0.2199、0.0784 ...) 后相加的结果，每个权重缩放整个 value 向量"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：单个 head 的 value 空间：64 维环境空间里，10 个 value 向量提供 10 个独立方向"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：一般线性组合与 attention 加权平均对比：系数取任意实数时两个向量能覆盖整个平面；权重非负且和为 1 时只能到达两个端点之间的线段"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：第 0 层 MLP 的形状流：[1, 10, 768] 经 LayerNorm 和 c_fc 扩展到 [1, 10, 3072]，GELU 得到激活值 g，c_proj 投影回 [1, 10, 768]"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：c_proj 的计算 Wg = Σ g_j W[:, j]：W [768, 3072] 的第 j 列按激活值 g_j 缩放，3072 列相加得到 768 维输出"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：token 9 的 3072 个激活值里 729 个为正 (23.7%)，119 个绝对值小于 0.01 (3.9%)"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：c_proj 系数最大的三列 1344、1115、384：最大单一维度占平方长度 26.2%、38.9%、2.0%；覆盖 90% 平方长度分别需要 106、41、330 个维度，标准基向量只需要 1 个"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：第 0 层的 residual 结构：h₀ 加上 LayerNorm 1 和 attention 的输出得到 h₁，h₁ 加上 LayerNorm 2 和 MLP 的输出得到 h_out = h₀ + Δh_attn + Δh_mlp"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：run.py 各项验证的结果：标准基重建完全相等，attention head 1.490e-08，完整 attention 2.861e-06，MLP 列向量求和与完整 MLP 1.335e-05，residual stream 0.000e+00"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的示意图：三个公式汇总：hidden state h = Σ h_i e_i，attention y_t = Σ α_ts v_s，MLP z_t = Σ g_tj w_j + b"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的示意图：用二维箭头示意 residual stream：h₀ 加上 Δh_attn 再加上 Δh_mlp 得到 h_out，下方说明 hidden state、attention、MLP 和 residual stream 各自的作用"
+  }
+}

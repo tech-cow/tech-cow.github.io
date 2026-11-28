@@ -2,28 +2,1252 @@
 title: "Linear Combinations, Span, and Basis"
 description: "基向量、张成空间和线性组合：hidden dimension 的每一维到底是什么意思。"
 lesson_id: linear-combinations
-status: planned
+status: draft
 author_reviewed_at:
 video_start: 0
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释线性代数里线性组合、张成空间和基的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+线性组合（Linear Combination）、张成空间（Span）和基（Basis）是线性代数中三个紧密关联的概念，它们分别回答三个问题：
+
+| 概念 | 核心问题 |
+|---|---|
+| 线性组合 | 如何用已有向量构造一个新向量？ |
+| 张成空间 | 已有向量能够构造出哪些向量？ |
+| 基 | 如何用一组没有冗余的向量描述整个空间？ |
+
+### 1. 线性组合（Linear Combination）
+
+线性组合就是将多个向量分别乘以一个标量，然后相加，得到一个新的向量。
+
+假设有两个向量：
+
+$$
+\mathbf u=\begin{bmatrix}2\\1\end{bmatrix},
+\quad
+\mathbf v=\begin{bmatrix}-1\\2\end{bmatrix}
+$$
+
+我们可以通过改变系数 $a,b$，构造出不同的向量。
+
+![ChatGPT 生成的交互图 (截图)：w = a u + b v，u = (2, 1)、v = (-1, 2)，滑块 a = 2、b = 1 时 w = (3, 4)，右侧坐标平面画出两个缩放后的向量和它们的和](/lessons/linear-combinations/l1-visual-1.png)
+
+例如，令 $a=2,b=1$：
+
+$$
+\begin{aligned}
+\mathbf w&=2\mathbf u+\mathbf v\\
+&=2\begin{bmatrix}2\\1\end{bmatrix}
++\begin{bmatrix}-1\\2\end{bmatrix}\\
+&=\begin{bmatrix}3\\4\end{bmatrix}
+\end{aligned}
+$$
+
+从几何角度看，系数控制向量的伸缩和方向，向量加法则将这些位移叠加起来。
+
+推广到任意数量的向量：
+
+$$
+\mathbf w=\sum_{i=1}^{n}c_i\mathbf v_i
+$$
+
+其中 $c_i$ 可以是任意实数，包括负数和零。
+
+**本质：线性组合是一种利用已有向量构造新向量的运算。**
+
+### 2. 张成空间（Span）
+
+如果让线性组合中的所有系数自由变化，那么所有可能得到的向量构成的集合，就叫作张成空间。
+
+数学定义：
+
+$$
+\operatorname{span}(\mathbf v_1,\ldots,\mathbf v_n)
+=
+\left\{
+\sum_{i=1}^{n}c_i\mathbf v_i
+\;\middle|\;
+c_i\in\mathbb R
+\right\}
+$$
+
+线性组合关注某一次构造的结果，而张成空间关注所有可能的构造结果。
+
+![ChatGPT 生成的示意图：张成空间的四种情况：一个非零向量和两个共线向量都只张成一条直线，两个不共线向量张成整个平面 R²，三个线性无关的三维向量张成 R³](/lessons/linear-combinations/l1-visual-2.png)
+
+**本质：张成空间是一组向量的全部线性组合所能覆盖的空间。**
+
+### 3. 线性无关（Linear Independence）
+
+理解基之前，需要先理解线性无关。
+
+如果一组向量中的任何一个向量都不能由其他向量线性组合得到，那么这组向量就是线性无关的。
+
+例如：
+
+![ChatGPT 生成的示意图：线性相关与线性无关对比：左边 u = (1, 1)、v = (2, 2)，v = 2u，两个向量有冗余；右边 u = (1, 0)、v = (0, 1)，谁也不能由另一个缩放得到](/lessons/linear-combinations/l1-visual-3.png)
+
+严格的数学定义是，如果方程
+
+$$
+c_1\mathbf v_1+\cdots+c_n\mathbf v_n=\mathbf 0
+$$
+
+只有唯一解
+
+$$
+c_1=c_2=\cdots=c_n=0
+$$
+
+那么这组向量就是线性无关的。
+
+**本质：线性无关意味着每个向量都提供了不可由其他向量替代的独立方向。**
+
+### 4. 基（Basis）
+
+一组向量要成为某个向量空间的基，必须同时满足两个条件：
+
+- **张成整个空间**：空间中的任意向量都可以由这组向量线性组合得到。
+- **线性无关**：这组向量不存在冗余。
+
+因此，可以将基理解为描述一个空间所需的最小生成向量集合。
+
+#### 标准基（Standard Basis）
+
+二维空间中最常见的基是：
+
+$$
+\mathbf e_1=\begin{bmatrix}1\\0\end{bmatrix},
+\quad
+\mathbf e_2=\begin{bmatrix}0\\1\end{bmatrix}
+$$
+
+任意二维向量都可以表示为：
+
+$$
+\begin{bmatrix}x\\y\end{bmatrix}
+=x\mathbf e_1+y\mathbf e_2
+$$
+
+例如：
+
+$$
+\begin{bmatrix}3\\4\end{bmatrix}
+=3\mathbf e_1+4\mathbf e_2
+$$
+
+#### 非标准基（Non-standard Basis）
+
+基并不是唯一的，也不要求向量相互垂直或长度为 1。
+
+例如，第一节中的两个向量也可以构成二维空间的一组基：
+
+$$
+\mathbf u=\begin{bmatrix}2\\1\end{bmatrix},
+\quad
+\mathbf v=\begin{bmatrix}-1\\2\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：同一个向量在两组基下的坐标：标准基下 w = 3e₁ + 4e₂，坐标 (3, 4)；非标准基下 w = 2u + v，坐标 (2, 1)](/lessons/linear-combinations/l1-visual-4.png)
+
+注意，同一个向量在不同的基下具有不同的坐标，但向量本身并没有改变。
+
+**基决定了我们使用什么坐标系统来描述向量。坐标则表示每个基向量在线性组合中所占的系数。**
+
+### 5. 基与空间维度（Dimension）的关系
+
+空间的维度等于该空间任意一组基所包含的向量数量。
+
+| 向量空间 | 基向量数量 |
+|---|---:|
+| 经过原点的直线 | 1 |
+| 二维空间 $\mathbb R^2$ | 2 |
+| 三维空间 $\mathbb R^3$ | 3 |
+| 高维空间 $\mathbb R^n$ | $n$ |
+
+虽然一个空间可以有无数种不同的基，但是每组基包含的向量数量一定相同。
+
+**维度的本质是空间中独立自由度的数量。**
+
+### 6. 与矩阵乘法的关系
+
+假设我们把一组向量作为列向量排列成一个矩阵：
+
+$$
+A=
+\begin{bmatrix}
+2&-1\\
+1&2
+\end{bmatrix}
+$$
+
+那么矩阵与向量相乘：
+
+$$
+\begin{aligned}
+A\mathbf x
+&=\begin{bmatrix}
+2&-1\\
+1&2
+\end{bmatrix}
+\begin{bmatrix}a\\b\end{bmatrix}\\
+&=a\begin{bmatrix}2\\1\end{bmatrix}
++b\begin{bmatrix}-1\\2\end{bmatrix}
+\end{aligned}
+$$
+
+这意味着，矩阵与向量相乘，本质上也可以理解为对矩阵列向量进行线性组合。
+
+![ChatGPT 生成的示意图：矩阵乘向量就是列向量的线性组合：\[\[2, -1\], \[1, 2\]\] 乘 (a, b) 等于 a 倍第一列 (2, 1) 加 b 倍第二列 (-1, 2)](/lessons/linear-combinations/l1-visual-5.png)
+
+由此可以进一步理解几个重要的矩阵概念：
+
+| 矩阵概念 | 对应的向量概念 |
+|---|---|
+| 矩阵向量乘法 | 列向量的线性组合 |
+| 列空间（Column Space） | 所有列向量的张成空间 |
+| 列空间的基 | 能够张成列空间的一组线性无关向量 |
+| 矩阵的秩（Rank） | 列空间的维度 |
+
+这套理解方式同样适用于非方阵。
+
+对于一个 $m\times n$ 的矩阵，它接收 $n$ 个线性组合系数，组合 $n$ 个 $m$ 维列向量，最终输出一个 $m$ 维向量。
+
+### 7. 总结
+
+![ChatGPT 生成的示意图：概念链条：向量，线性组合 (加权求和)，张成空间 (所有线性组合)，去掉冗余向量得到基，维度是基向量的个数](/lessons/linear-combinations/l1-visual-6.png)
+
+从空间的角度理解线性代数：**向量提供方向，线性组合负责构造，张成空间决定覆盖范围，基提供最精简的空间描述，而维度衡量空间的独立自由度。**
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+下面的输出由 [`examples/linear-combinations/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/linear-combinations/run.py) 在 CPU 上运行得到。前半部分用二维和三维的小向量做三件事：把 (3, -2) 写成 3 倍 i-hat 加 -2 倍 j-hat；在另一组基下用精确分数求出它的坐标；用行列式和秩判断向量是否线性相关。后半部分用 GPT-2 small 第 0 层的真实权重 (Hugging Face revision `607a30d`，nanoGPT commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)) 验证三件事：一个 hidden 向量是 768 个标准基向量的线性组合；一个 attention head 的输出是 value 向量按注意力权重做的线性组合，逐项相加等于 `att @ v`；MLP 里 c_proj 的输出是 3072 个列向量按激活值加权求和，和 nanoGPT 模块自己的输出一致。代码固定了随机种子并使用确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/linear-combinations/run.py
+```
+
+<OutputBlock src="examples/linear-combinations/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：从 (3, -2) 到 GPT-2 small 第 0 层，attention 和 MLP 里的线性组合 (T = 10)](/lessons/linear-combinations/linear-combinations-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：向量 (3, -2) 等于 3 倍 i-hat 加 -2 倍 j-hat](/lessons/linear-combinations/frame-00h01m15s.webp)
+
+*截图来自 3Blue1Brown，[《Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra》](https://www.youtube.com/watch?v=k7RM-ot2NWY&t=75s) 1:15。*
+
+![视频截图：张成空间是 v 和 w 所有线性组合 a v + b w 的集合](/lessons/linear-combinations/frame-00h04m10s.webp)
+
+*截图来自 3Blue1Brown，[《Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra》](https://www.youtube.com/watch?v=k7RM-ot2NWY&t=250s) 4:10。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 代码和真实运行输出、整个视频 (0:11 到 9:38) 的英文字幕 (只作为输入，不在本站公开) 和上面两张视频截帧。要求它讲解代码结构，并和视频里坐标、线性组合、张成空间、线性相关和基的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+按代码的 a–e 五个部分讲解，先建立二维几何直觉，再对应 GPT-2 的 hidden state、attention、MLP 和 residual stream，重点追踪张量形状与真实输出。
+
+### Linear Combinations、Span 与 Basis：Implementation
+
+这段代码把 3Blue1Brown 视频中的二维、三维几何概念，直接连接到真实 GPT-2 Small 的内部计算。
+
+整节最重要的思想是：**一个向量不仅是一组数字，也可以被理解为一组向量经过不同程度的缩放后相加得到的结果。**
+
+这个思想贯穿了 GPT-2 的 hidden state 表示、Attention、MLP 和 Residual Stream。
+
+#### 1. 整体代码结构
+
+代码分为五个核心实验，逐步从低维数学过渡到真实模型。
+
+| 部分 | 实验内容 | 核心概念 |
+|---|---|---|
+| a | 二维向量的两种坐标表示 | Basis、Linear Combination |
+| b | 判断二维、三维向量是否相关 | Span、Linear Independence、Rank |
+| c | 重建 GPT-2 的 768 维向量 | Standard Basis |
+| d | 手动重建 Attention 输出 | Value 向量的加权组合 |
+| e | 手动重建 MLP 和 Block 输出 | 权重列向量的线性组合、Residual |
+
+![ChatGPT 生成的示意图：run.py 的结构：a、b 是低维几何实验；c 把 hidden state 写成 768 个标准基向量的线性组合；d 是 attention 对 value 向量的组合，e 是 MLP 对权重列向量的组合；最后 residual stream 把输入、attention 输出和 MLP 输出相加](/lessons/linear-combinations/l2-visual-1.png)
+
+##### 模型初始化
+
+代码并没有重新训练模型，而是将 Hugging Face 上固定版本的 GPT-2 Small 预训练权重复制到 nanoGPT 的模型结构中。
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | 每层 Attention Head 数量 |
+| `n_embd` | 768 | Hidden dimension |
+| `vocab_size` | 50257 | 词表大小 |
+| `block_size` | 1024 | 最大上下文长度 |
+
+复制权重时，部分矩阵需要执行 `.t()` 转置，因为 Hugging Face GPT-2 的 Conv1D 和 nanoGPT 的 `nn.Linear` 使用不同的权重存储约定。
+
+```python
+sd[k].copy_(sd_hf[k].t())
+```
+
+两种存储方式分别是 `[in, out]` 和 `[out, in]`。理解这一点对后面读取 MLP 权重的列向量非常重要。
+
+代码还固定了随机种子、CPU、确定性算法和线程数量，并使用 `model.eval()`，以便复现和比较计算结果。实际实验只分析第一个 Transformer Block，即 `block0`。
+
+---
+
+### 2. Part A：坐标是缩放基向量的标量
+
+#### 2.1 标准基下的向量
+
+对应视频 0:32–1:27，以及你提供的第一张截图。
+
+视频中的向量是：
+
+$$
+\mathbf x=
+\begin{bmatrix}3\\-2\end{bmatrix}
+$$
+
+传统理解是：横坐标为 3，纵坐标为 -2。
+
+线性代数提供了另一种理解：
+
+$$
+\mathbf x=3\hat{\mathbf i}-2\hat{\mathbf j}
+$$
+
+其中：
+
+$$
+\hat{\mathbf i}=\begin{bmatrix}1\\0\end{bmatrix},
+\quad
+\hat{\mathbf j}=\begin{bmatrix}0\\1\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：坐标平面上 (3, -2) = 3 î + (-2) ĵ，绿色和红色是缩放后的基向量，黄色是它们的和](/lessons/linear-combinations/l2-visual-2.png)
+
+对应代码：
+
+```python
+i_hat = [Fraction(1), Fraction(0)]
+j_hat = [Fraction(0), Fraction(1)]
+target = [Fraction(3), Fraction(-2)]
+
+x, y = target
+
+rebuilt = [
+    x * i_hat[k] + y * j_hat[k]
+    for k in range(2)
+]
+```
+
+循环实际计算的是：
+
+```python
+rebuilt[0] = 3 * 1 + (-2) * 0  # 3
+rebuilt[1] = 3 * 0 + (-2) * 1  # -2
+```
+
+真实输出：
+
+```text
+(3, -2) = 3 * i-hat + (-2) * j-hat
+        = (3, 0) + (0, -2)
+        = (3, -2)
+```
+
+这里还没有使用 PyTorch 张量，而是使用 Python 的 `Fraction`，保证分数运算的精确性。
+
+**坐标不是脱离基向量独立存在的数字，而是告诉我们应该如何缩放对应基向量的系数。**
+
+#### 2.2 同一个向量，不同的基
+
+代码接下来选择另外两个基向量：
+
+```python
+v = [Fraction(1), Fraction(2)]
+w = [Fraction(3), Fraction(-1)]
+```
+
+现在希望找到两个新的系数 $a,b$，满足：
+
+$$
+a\begin{bmatrix}1\\2\end{bmatrix}
++b\begin{bmatrix}3\\-1\end{bmatrix}
+=\begin{bmatrix}3\\-2\end{bmatrix}
+$$
+
+这等价于求解方程组：
+
+$$
+\begin{cases}
+a+3b=3\\
+2a-b=-2
+\end{cases}
+$$
+
+代码使用行列式和克拉默法则求解：
+
+```python
+d = det2(v, w)
+a = det2(target, w) / d
+b = det2(v, target) / d
+```
+
+得到真实输出：
+
+```text
+a = -3/7
+b = 8/7
+```
+
+所以：
+
+$$
+\mathbf x=-\frac37\mathbf v+\frac87\mathbf w
+$$
+
+![ChatGPT 生成的示意图：同一个向量 (3, -2) 在新基 v = (1, 2)、w = (3, -1) 下的坐标是 (-3/7, 8/7)，与标准基下的 (3, -2) 表示同一个几何向量](/lessons/linear-combinations/l2-visual-3.png)
+
+这对应视频 1:54–3:00 的核心观点：向量的数字表示依赖于所选择的基。
+
+这对理解 LLM 非常重要，因为 hidden state 的某个坐标值本身，并不天然拥有独立于坐标系的语义。
+
+---
+
+### 3. Part B：张成空间、线性相关与 Rank
+
+#### 3.1 两个二维向量可以张成什么空间？
+
+对应视频 4:01，以及你提供的第二张截图。
+
+张成空间的数学定义：
+
+$$
+\operatorname{span}(\mathbf v,\mathbf w)
+=\{a\mathbf v+b\mathbf w\mid a,b\in\mathbb R\}
+$$
+
+线性组合是其中的某一个结果，而 Span 是所有可能结果构成的集合。
+
+可以通过下面的交互实验理解两者的区别。
+
+![ChatGPT 生成的交互图 (截图)：滑块调节 a、b，a (1, 2) + b (3, -1) 在 a = 1.25、b = 0.24 时等于 (1.97, 2.26)，上方可在 线性无关 Rank 2 和 线性相关 Rank 1 之间切换，前者的张成空间是整个二维平面](/lessons/linear-combinations/l2-visual-4.png)
+
+代码使用行列式和矩阵的秩判断这两种情况。
+
+```python
+def det2(a, b):
+    return a[0] * b[1] - a[1] * b[0]
+```
+
+第一组向量：
+
+$$
+\mathbf v=\begin{bmatrix}1\\2\end{bmatrix},
+\quad
+\mathbf w=\begin{bmatrix}3\\-1\end{bmatrix}
+$$
+
+$$
+\det\begin{bmatrix}1&3\\2&-1\end{bmatrix}=-7
+$$
+
+第二组向量：
+
+$$
+\mathbf v=\begin{bmatrix}1\\2\end{bmatrix},
+\quad
+\mathbf u=\begin{bmatrix}-2\\-4\end{bmatrix}
+$$
+
+$$
+\det\begin{bmatrix}1&-2\\2&-4\end{bmatrix}=0
+$$
+
+真实输出：
+
+| 向量组 | Determinant | Rank | Span |
+|---|---:|---:|---|
+| v, w | -7 | 2 | 整个二维平面 |
+| v, u | 0 | 1 | 经过原点的直线 |
+
+第二组向量满足：
+
+$$
+\mathbf u=-2\mathbf v
+$$
+
+所以添加 $\mathbf u$ 并没有增加任何新的独立方向。
+
+这就是视频中所说的 Linear Dependence：某个向量可以用其他向量的线性组合表示，因此对张成空间而言是冗余的。
+
+#### 3.2 三维空间中的线性相关
+
+接下来代码把这个实验扩展到三维。
+
+```python
+u1 = torch.tensor([1, 0, 2])
+u2 = torch.tensor([0, 1, 1])
+
+u3 = 2 * u1 - u2
+u4 = torch.tensor([0, 0, 1])
+```
+
+然后利用 `torch.linalg.matrix_rank()` 计算秩。
+
+```python
+r12  = torch.linalg.matrix_rank(torch.stack([u1, u2]))
+r123 = torch.linalg.matrix_rank(torch.stack([u1, u2, u3]))
+r124 = torch.linalg.matrix_rank(torch.stack([u1, u2, u4]))
+```
+
+![ChatGPT 生成的示意图：三维里的张成空间：u₁、u₂ 张成一个平面 (Rank 2)；加入 u₃ 仍在同一平面 (Rank 2)；加入 u₄ 张成整个三维空间 (Rank 3)](/lessons/linear-combinations/l2-visual-5.png)
+
+*几何关系示意图，非实际三维坐标的精确投影。*
+
+真实张量形状与结果：
+
+| 向量组 | Stack 后的形状 | Rank |
+|---|---|---:|
+| u1, u2 | `[2, 3]` | 2 |
+| u1, u2, u3 | `[3, 3]` | 2 |
+| u1, u2, u4 | `[3, 3]` | 3 |
+
+注意第二组和第三组虽然都是 `[3, 3]`，但秩不同。
+
+**张量的形状告诉你存储了多少个数，Rank 告诉你这些向量包含多少个独立方向。**
+
+这对应视频 6:04–8:40 的三维张成空间实验。
+
+#### 3.3 什么才是真正的 Basis？
+
+视频在 9:12 给出的正式定义包含两个条件：
+
+- Linear Independence：每个基向量都不可冗余。
+- Span：这些向量能够张成目标空间。
+
+因此，两个线性无关的三维向量可以作为它们所张成的平面的基，但不能作为整个三维空间的基。
+
+一般来说，一个 $n$ 维空间的基恰好包含 $n$ 个线性无关的向量。
+
+这个结论将直接用于理解 GPT-2 的 768 维空间。
+
+---
+
+### 4. Part C：GPT-2 的 768 个 Hidden Dimension 到底是什么？
+
+前两个实验是为了给这一部分建立数学基础。
+
+二维空间有两个标准基向量，GPT-2 的 768 维 hidden space 则有 768 个标准基向量。
+
+#### 4.1 构造真实的 Hidden State
+
+代码首先对句子进行 Tokenization：
+
+```python
+SENTENCE = "The cat sat on the mat because it was tired"
+
+ids = tokenizer.encode(SENTENCE)
+T = len(ids)
+t = T - 1
+
+idx = torch.tensor([ids], dtype=torch.long)
+```
+
+真实输出包含 10 个 token：
+
+![ChatGPT 生成的示意图：句子的 10 个 token (下标 0 到 9，重点是 9 号 ' tired') 和 \[10, 768\] hidden state 矩阵的示意热图，颜色不代表真实数值](/lessons/linear-combinations/l2-visual-6.png)
+
+然后生成初始 hidden state：
+
+```python
+pos = torch.arange(0, T)
+
+h0 = (
+    model.transformer.wte(idx)
+    + model.transformer.wpe(pos)
+)
+```
+
+张量形状变化：
+
+| 张量 | Shape |
+|---|---|
+| `idx` | `[1, 10]` |
+| `pos` | `[10]` |
+| `wte(idx)` | `[1, 10, 768]` |
+| `wpe(pos)` | `[10, 768]` |
+| `h0` | `[1, 10, 768]` |
+
+位置嵌入通过 broadcasting 与 token embedding 相加。
+
+$$
+h_0=E_{\text{token}}+E_{\text{position}}
+$$
+
+提取最后一个 token：
+
+```python
+coords = h0[0, t]
+```
+
+形状变成 `[768]`。
+
+真实输出的前四个数：
+
+```text
+h[0, 9, :4] = -0.0803 -0.0815 0.1373 -0.0582
+```
+
+#### 4.2 用 768 个标准基向量重建 Hidden State
+
+核心代码：
+
+```python
+e = torch.eye(C, dtype=h0.dtype)
+
+rebuilt_h = torch.zeros(C, dtype=h0.dtype)
+
+for i in range(C):
+    rebuilt_h = rebuilt_h + coords[i] * e[i]
+```
+
+`torch.eye(768)` 创建了一个 `[768, 768]` 的单位矩阵。
+
+它的每一行都是一个标准基向量：
+
+![ChatGPT 生成的示意图：torch.eye(768) 的缩略图：e₀ 到 e₇₆₇ 每一行只有一个元素为 1，其余为 0](/lessons/linear-combinations/l2-visual-7.png)
+
+因此：
+
+$$
+\mathbf h=\sum_{i=0}^{767}h_i\mathbf e_i
+$$
+
+将真实输出代入：
+
+$$
+\begin{aligned}
+\mathbf h={}&-0.0803\mathbf e_0\\
+&-0.0815\mathbf e_1\\
+&+0.1373\mathbf e_2\\
+&-0.0582\mathbf e_3\\
+&+\cdots+h_{767}\mathbf e_{767}
+\end{aligned}
+$$
+
+这里展示的是四舍五入后的系数，实际代码使用完整浮点数。
+
+真实运行结果：
+
+```text
+sum of the 768 scaled basis vectors
+equals h[0, 9] exactly: True
+```
+
+使用的是 `torch.equal()`，而不只是近似相等。由于每个标准基向量只在一个坐标上非零，这个实验不会产生多个非零项在同一坐标上累加的舍入误差。
+
+#### 4.3 每个 Hidden Dimension 有独立的语义吗？
+
+这是本节最重要的问题之一。
+
+| 维度 | 坐标值 | 数学含义 |
+|---|---:|---|
+| 0 | -0.0803 | e₀ 的缩放系数 |
+| 1 | -0.0815 | e₁ 的缩放系数 |
+| 2 | 0.1373 | e₂ 的缩放系数 |
+| 3 | -0.0582 | e₃ 的缩放系数 |
+| … | … | … |
+
+从数学上来说，每个维度就是一个坐标。
+
+但不能因此推断：
+
+```text
+dimension 0 = 名词
+dimension 1 = 动词
+dimension 2 = 疲劳程度
+dimension 3 = 情感
+```
+
+模型的某种语义特征可能表现为多个维度共同构成的方向，而不一定与某个标准坐标轴对齐。某些维度也可能具有特殊作用，但本实验不能直接确定其语义。
+
+**标准基是向量的存储坐标系，不一定是模型内部语义特征的自然坐标系。**
+
+后面的 MLP 实验会给出更加具体的数值证据。
+
+---
+
+### 5. Part D：Attention 是 Value 向量的线性组合
+
+这一部分把视频中最核心的公式：
+
+$$
+a\mathbf v+b\mathbf w
+$$
+
+扩展为：
+
+$$
+\alpha_0\mathbf v_0+
+\alpha_1\mathbf v_1+\cdots+
+\alpha_9\mathbf v_9
+$$
+
+也就是 Self-Attention 的加权求和。
+
+#### 5.1 Attention 的张量形状变化
+
+首先执行 LayerNorm 和 QKV 投影。
+
+```python
+xa = block0.ln_1(h0)
+
+q, k, vv = attn.c_attn(xa).split(C, dim=2)
+```
+
+`c_attn` 将 768 维映射到 2304 维，然后分割成 Q、K、V。
+
+```python
+q = q.view(1, T, nh, hs).transpose(1, 2)
+k = k.view(1, T, nh, hs).transpose(1, 2)
+vv = vv.view(1, T, nh, hs).transpose(1, 2)
+```
+
+其中：
+
+$$
+d_{\text{head}}=\frac{768}{12}=64
+$$
+
+![ChatGPT 生成的示意图：第 0 层 attention 的形状流：\[1, 10, 768\] 经 c_attn 得到 \[1, 10, 2304\]，拆成 Q、K、V 各 \[1, 12, 10, 64\]，注意力权重 \[1, 12, 10, 10\]，att @ V 得到 \[1, 12, 10, 64\]，拼接后经 c_proj 回到 \[1, 10, 768\]](/lessons/linear-combinations/l2-visual-8.png)
+
+#### 5.2 取出一个 Head 和一个 Token
+
+代码只选择第 0 个 Attention Head 和最后一个 token：
+
+```python
+weights = att[0, HEAD, t]
+values = vv[0, HEAD]
+```
+
+形状：
+
+```text
+weights.shape = [10]
+values.shape  = [10, 64]
+```
+
+含义是：10 个标量对应 10 个 64 维 Value 向量。
+
+这些标量是本次前向传播中通过 Q、K 的相似度计算、causal mask 和 softmax 得到的。
+
+真实 Attention Weights：
+
+![ChatGPT 生成的示意图：第 0 层 head 0 里 token 9 ' tired' 对 0 到 9 号 token 的注意力权重条形图 (The 0.2199 最大，tired 0.1578)，权重之和 1.0000](/lessons/linear-combinations/l2-visual-9.png)
+
+这些数字代表当前 token 在这个 head 的 Value 加权求和中，各个 token 对应的系数。它们不直接等同于各 token 的最终语义重要程度。
+
+#### 5.3 手动执行线性组合
+
+原始代码：
+
+```python
+by_hand = torch.zeros(hs, dtype=values.dtype)
+
+for s in range(T):
+    by_hand = by_hand + weights[s] * values[s]
+```
+
+每次循环中：
+
+```text
+weights[s]  → scalar
+values[s]   → [64]
+乘法结果     → [64]
+by_hand     → [64]
+```
+
+这和视频中的操作完全一致：先缩放，再相加。
+
+![ChatGPT 生成的示意图：y₉ 是 10 个 64 维 value 向量 v₀ 到 v₉ 分别乘以注意力权重 (0.2199、0.0784 ...) 后相加的结果，每个权重缩放整个 value 向量](/lessons/linear-combinations/l2-visual-10.png)
+
+数学公式：
+
+$$
+\mathbf y_9=\sum_{s=0}^{9}\alpha_{9s}\mathbf v_s
+$$
+
+矩阵乘法只是把这个过程批量化：
+
+```python
+y_heads = att @ vv
+```
+
+$$
+[1,12,10,10]\ @\ [1,12,10,64]
+\longrightarrow[1,12,10,64]
+$$
+
+对于选定的 token 和 head，相当于：
+
+$$
+[1,10]\ @\ [10,64]\longrightarrow[1,64]
+$$
+
+#### 5.4 验证真实输出
+
+```text
+by hand y[9, :4] = -0.0119 -0.0136 0.0454 -0.0362
+
+(att @ v)[9, :4] = -0.0119 -0.0136 0.0454 -0.0362
+
+max abs difference: 1.490e-08
+```
+
+手动循环与矩阵乘法的最大绝对误差约为：
+
+$$
+0.0000000149
+$$
+
+两者在数学上是同一个运算，微小差异来自浮点运算的舍入。
+
+#### 5.5 Attention 与 Span 的关系
+
+代码计算这 10 个 Value 向量的 Rank：
+
+```python
+rank_v = int(
+    torch.linalg.matrix_rank(values.double())
+)
+```
+
+真实输出：
+
+```text
+rank of the 10 value vectors: 10
+```
+
+这说明按照本次实验的数值秩判定，10 个 Value 向量线性无关。
+
+虽然每个向量都有 64 个坐标，但它们只张成一个 10 维子空间：
+
+$$
+\dim(\operatorname{span}(\mathbf v_0,\ldots,\mathbf v_9))=10
+$$
+
+![ChatGPT 生成的示意图：单个 head 的 value 空间：64 维环境空间里，10 个 value 向量提供 10 个独立方向](/lessons/linear-combinations/l2-visual-11.png)
+
+对于这次固定的 Value 向量集合，无论如何调整注意力系数，输出都不可能离开它们的 Span。
+
+而且 Attention 比视频中的一般线性组合多了两个限制：
+
+$$
+\alpha_s\geq0,\qquad\sum_s\alpha_s=1
+$$
+
+因此更准确地说，Attention 输出位于 Value 向量的 **Convex Hull（凸包）** 内，而不是可以自由到达整个 Span。
+
+![ChatGPT 生成的示意图：一般线性组合与 attention 加权平均对比：系数取任意实数时两个向量能覆盖整个平面；权重非负且和为 1 时只能到达两个端点之间的线段](/lessons/linear-combinations/l2-visual-12.png)
+
+这里的限制只针对固定 Value 集合下的单 Head 加权求和，不表示整个 Attention 层只能在这个固定子空间内工作。输入变化时，Value 向量也会变化。
+
+#### 5.6 与 nanoGPT 的实际 Attention 比较
+
+最后，代码将 12 个 Head 拼接起来，再执行输出投影。
+
+```python
+y_cat = (
+    y_heads
+    .transpose(1, 2)
+    .contiguous()
+    .view(1, T, C)
+)
+
+attn_by_hand = attn.c_proj(y_cat)
+attn_mod = attn(xa)
+```
+
+张量变化：
+
+```text
+[1, 12, 10, 64]
+       ↓ transpose
+[1, 10, 12, 64]
+       ↓ view
+[1, 10, 768]
+       ↓ c_proj
+[1, 10, 768]
+```
+
+真实输出：
+
+```text
+max abs difference vs nanoGPT
+CausalSelfAttention.forward: 2.861e-06
+```
+
+这说明手动重建的 Attention 与 nanoGPT 自身使用的 Attention 实现，在本次实验中数值近似一致。
+
+---
+
+### 6. Part E：MLP 是权重列向量的线性组合
+
+Attention 组合的是来自输入 token 的 Value 向量，而 MLP 的输出投影组合的是模型训练得到的权重向量。
+
+这是理解 MLP 的另一种重要视角。
+
+#### 6.1 MLP 的张量形状变化
+
+首先执行 Attention Residual：
+
+```python
+h1 = h0 + attn_mod
+xm = block0.ln_2(h1)
+```
+
+然后执行 MLP 的扩维和 GELU：
+
+```python
+g = block0.mlp.gelu(
+    block0.mlp.c_fc(xm)
+)
+```
+
+![ChatGPT 生成的示意图：第 0 层 MLP 的形状流：\[1, 10, 768\] 经 LayerNorm 和 c_fc 扩展到 \[1, 10, 3072\]，GELU 得到激活值 g，c_proj 投影回 \[1, 10, 768\]](/lessons/linear-combinations/l2-visual-13.png)
+
+代码接下来提取 MLP 第二个线性层的权重矩阵：
+
+```python
+W = block0.mlp.c_proj.weight
+bias = block0.mlp.c_proj.bias
+acts = g[0, t]
+```
+
+| 张量 | Shape |
+|---|---|
+| `g` | `[1, 10, 3072]` |
+| `acts` | `[3072]` |
+| `W` | `[768, 3072]` |
+| `bias` | `[768]` |
+| 单个 `W[:, j]` | `[768]` |
+
+关键在于：
+
+**矩阵 W 可以被看成 3072 个 768 维列向量组成的集合。**
+
+#### 6.2 矩阵乘法的列向量视角
+
+通常我们会把线性层写成：
+
+$$
+\mathbf z=W\mathbf g+\mathbf b
+$$
+
+但也可以展开成：
+
+$$
+\mathbf z=
+g_0\mathbf w_0+
+g_1\mathbf w_1+
+\cdots+
+g_{3071}\mathbf w_{3071}
++\mathbf b
+$$
+
+其中：
+
+$$
+\mathbf w_j=W_{:,j}
+$$
+
+![ChatGPT 生成的示意图：c_proj 的计算 Wg = Σ g_j W\[:, j\]：W \[768, 3072\] 的第 j 列按激活值 g_j 缩放，3072 列相加得到 768 维输出](/lessons/linear-combinations/l2-visual-14.png)
+
+代码用一个循环验证了这个数学等价关系：
+
+```python
+col_sum = torch.zeros(C, dtype=W.dtype)
+
+for j in range(W.shape[1]):
+    col_sum = col_sum + acts[j] * W[:, j]
+
+z_by_cols = col_sum + bias
+```
+
+每次循环都是：
+
+```text
+acts[j]  → scalar
+W[:, j]  → [768]
+乘法结果  → [768]
+col_sum  → [768]
+```
+
+重复 3072 次，最后加上 bias。
+
+注意，加上 bias 后，`c_proj` 严格来说是仿射变换；其中 `Wg` 才是纯粹的线性组合。整个 MLP 还包含 GELU，因此不是一个线性变换。
+
+#### 6.3 验证真实输出
+
+```text
+column sum z[9, :4]
+= 1.2555 0.6067 -1.0095 -0.1112
+
+c_proj(g)[0, 9, :4]
+= 1.2555 0.6067 -1.0095 -0.1112
+```
+
+最大绝对误差：
+
+```text
+column sum vs c_proj(g): 1.335e-05
+column sum vs MLP.forward: 1.335e-05
+float64 vs float32 loop: 1.001e-05
+```
+
+为什么比 Attention 的手动求和误差更大？
+
+因为这里需要累加 3072 个向量，而 Attention 实验只累加 10 个向量。不同的浮点累加顺序和精度可能产生不同程度的舍入误差。
+
+代码另外计算了 float64 版本，作为精度更高的参考：
+
+```python
+z64 = W.double() @ acts.double() + bias.double()
+```
+
+这些结果与浮点舍入造成差异的解释一致。
+
+#### 6.4 3072 个系数到底意味着什么？
+
+真实输出：
+
+```text
+729 of 3072 are positive
+119 have |g| < 0.01
+```
+
+![ChatGPT 生成的示意图：token 9 的 3072 个激活值里 729 个为正 (23.7%)，119 个绝对值小于 0.01 (3.9%)](/lessons/linear-combinations/l2-visual-15.png)
+
+这里的系数与 Attention 有明显区别。
+
+Attention 权重是 softmax 输出，必须非负且总和为 1；MLP 的 GELU 激活值可以为负，并且没有归一化到总和为 1 的限制。
+
+因此 MLP 输出投影是一种不受凸组合约束的加权求和，不过它的系数仍然由输入和前面的网络计算决定，并非可以独立任意选择。
+
+#### 6.5 学习到的权重向量与标准基有什么区别？
+
+代码选择绝对值最大的三个 GELU 激活值：
+
+```python
+top = torch.topk(acts.abs(), 3)
+top_idx = top.indices.tolist()
+```
+
+然后分析对应的三个权重列向量。
+
+真实输出：
+
+| 权重列 | 激活系数 | 向量范数 | 最大分量维度 |
+|---|---:|---:|---:|
+| 1344 | 2.3454 | 3.6373 | 266 |
+| 1115 | 1.8246 | 3.3661 | 266 |
+| 384 | 1.6118 | 1.8493 | 385 |
+
+例如第 1344 个权重向量：
+
+$$
+\mathbf w_{1344}\in\mathbb R^{768}
+$$
+
+它在本次 MLP 输出中的加权项为：
+
+$$
+2.3454\mathbf w_{1344}
+$$
+
+代码继续检查该权重向量在各个标准基方向上的分布。
+
+```python
+col = W[:, j]
+sq = col ** 2
+
+share = sq.max() / sq.sum()
+```
+
+这里计算的是最大分量占向量平方长度的比例：
+
+$$
+\text{share}=
+\frac{\max_i w_{ij}^2}
+{\sum_i w_{ij}^2}
+$$
+
+![ChatGPT 生成的示意图：c_proj 系数最大的三列 1344、1115、384：最大单一维度占平方长度 26.2%、38.9%、2.0%；覆盖 90% 平方长度分别需要 106、41、330 个维度，标准基向量只需要 1 个](/lessons/linear-combinations/l2-visual-16.png)
+
+第 384 个权重列需要 330 个最大的分量才能覆盖其平方长度的 90%。
+
+这说明这三个真实模型中的权重向量都不是某个单一标准基向量，而是分布在大量 hidden dimensions 上的方向。
+
+一个 MLP 中间激活值，可以通过对应的输出权重列同时影响大量 hidden dimensions。
+
+#### 6.6 这 3072 个列向量是 Basis 吗？
+
+严格来说，不是。
+
+它们全部位于：
+
+$$
+\mathbb R^{768}
+$$
+
+但一共有 3072 个向量。
+
+由于 768 维空间最多只能容纳 768 个线性无关的向量，这 3072 个列向量必然线性相关。
+
+$$
+\operatorname{rank}(W)\leq768
+$$
+
+更合适的理解是，它们是一组具有冗余性的、学习得到的候选输出方向。
+
+模型通过激活值决定如何组合这些方向。
+
+需要注意，本实验没有直接计算整个 `W` 的 Rank，也没有证明这些列向量分别对应什么具体语义，因此不能进一步断言它们全部张成了整个 768 维空间，或者每一列都对应一个独立的语义特征。
+
+---
+
+### 7. Residual Stream：不断向同一个空间添加向量
+
+代码最后验证整个 Transformer Block。
+
+```python
+h1 = h0 + attn_mod
+
+xm = block0.ln_2(h1)
+mlp_full = block0.mlp(xm)
+
+resid_sum = h0 + attn_mod + mlp_full
+
+block_out = block0(h0)
+```
+
+![ChatGPT 生成的示意图：第 0 层的 residual 结构：h₀ 加上 LayerNorm 1 和 attention 的输出得到 h₁，h₁ 加上 LayerNorm 2 和 MLP 的输出得到 h_out = h₀ + Δh_attn + Δh_mlp](/lessons/linear-combinations/l2-visual-17.png)
+
+对每个 token 来说，Residual Stream 中执行的是三个 768 维向量的相加。
+
+| 张量 | Shape |
+|---|---|
+| `h0` | `[1, 10, 768]` |
+| `attn_mod` | `[1, 10, 768]` |
+| `mlp_full` | `[1, 10, 768]` |
+| `block_out` | `[1, 10, 768]` |
+
+真实输出：
+
+```text
+max abs difference, the three-term sum
+vs nanoGPT Block.forward: 0.000e+00
+```
+
+完全相等。
+
+这里可以将 Residual Stream 理解成一个持续更新的向量状态。
+
+Attention 生成一个更新向量，MLP 再根据已经更新的状态生成另一个更新向量。它们都被添加到同一个 768 维空间中。
+
+注意，这并不意味着 Attention 和 MLP 彼此独立，也不意味着整个 Transformer Block 是线性的。MLP 的输入已经包含 Attention 的结果，同时网络中还存在 LayerNorm、softmax、GELU 等非线性运算。
+
+---
+
+### 8. 所有真实运行结果的验证
+
+这份代码的价值不仅在于展示公式，还在于使用真实 GPT-2 权重验证公式与实际实现的一致性。
+
+![ChatGPT 生成的示意图：run.py 各项验证的结果：标准基重建完全相等，attention head 1.490e-08，完整 attention 2.861e-06，MLP 列向量求和与完整 MLP 1.335e-05，residual stream 0.000e+00](/lessons/linear-combinations/l2-visual-18.png)
+
+这些数字来自你提供的固定版本、CPU 运行记录，本次讲解没有重新下载权重运行模型。图形中的矩阵和几何空间为教学示意，交互图中较大的系数组合也可能超出显示范围。
+
+---
+
+### 9. 将视频概念与 GPT-2 实现统一起来
+
+#### 9.1 三种线性组合
+
+| 对比项 | Hidden State | Attention | MLP 输出投影 |
+|---|---|---|---|
+| 被组合的向量 | 标准基向量 | Value 向量 | 权重列向量 |
+| 向量数量 | 768 | 本例 10 | 3072 |
+| 每个向量的维数 | 768 | 64 | 768 |
+| 缩放系数 | Hidden 坐标 | Softmax 权重 | GELU 激活值 |
+| 系数允许为负 | 是 | 否 | 是 |
+| 系数之和必须为 1 | 否 | 是 | 否 |
+| 是否构成基 | 是 | 本例构成其 Span 的基 | 否 |
+
+三种计算具有相同的数学结构：
+
+![ChatGPT 生成的示意图：三个公式汇总：hidden state h = Σ h_i e_i，attention y_t = Σ α_ts v_s，MLP z_t = Σ g_tj w_j + b](/lessons/linear-combinations/l2-visual-19.png)
+
+区别仅在于被组合的向量是什么、系数从哪里来，以及系数受到哪些约束。
+
+#### 9.2 视频时间轴与代码对应关系
+
+| 视频时间 | 数学概念 | 代码对应 |
+|---|---|---|
+| 0:32–1:27 | 坐标是缩放系数 | Part A、C |
+| 1:54–3:00 | 同一向量可以使用不同基表示 | Part A |
+| 3:11–4:27 | Linear Combination、Span | Part B、D |
+| 6:04–7:48 | 添加新方向可以扩展空间 | Part B |
+| 8:16–8:40 | Linear Dependence | Part B、E |
+| 9:12 | Basis 的正式定义 | Part A、C |
+
+---
+
+### 10. 本节需要建立的 Mental Model
+
+![ChatGPT 生成的示意图：用二维箭头示意 residual stream：h₀ 加上 Δh_attn 再加上 Δh_mlp 得到 h_out，下方说明 hidden state、attention、MLP 和 residual stream 各自的作用](/lessons/linear-combinations/l2-visual-20.png)
+
+最终，对于本节的核心问题——**Hidden Dimension 的每一维到底是什么意思？**
+
+在数学层面，它是某个标准基向量的缩放系数；在存储层面，它是张量中的一个元素；在语义层面，它不必对应某个固定、独立的人类概念。
+
+Transformer 的计算可以部分地理解为在高维向量空间中不断选择、缩放、组合和添加向量，同时利用非线性运算决定如何生成这些组合。
+
+这就是从 3Blue1Brown 的二维公式：
+
+$$
+3\hat{\mathbf i}-2\hat{\mathbf j}
+$$
+
+过渡到真实 LLM Inference 的关键数学桥梁。
+{/* chatgpt:end l2 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "用基向量和线性组合解释：一个 768 维向量的每一维到底是什么意思。",
-    "什么是两个向量的张成空间 (span)？什么情况下它只是一条直线？",
+    "不看资料，解释为什么向量 (3, -2) 可以读成 3 倍 i-hat 加 -2 倍 j-hat，以及换成基 v = (1, 2)、w = (3, -1) 以后，为什么同一个箭头的坐标会变成另一组数 (-3/7, 8/7)。",
+    "判断 (1, 2) 和 (-2, -4) 是否线性相关，它们张成的是什么；再说明三维空间里第三个向量在什么情况下不会让张成空间变大，以及基的定义为什么同时要求线性无关和张成整个空间。",
+    "推导 GPT-2 small 第 0 层 head 0 里 v 和 att 的形状 (输入 10 个 token)，说明最后一个 token 的输出 y[9] 是哪些向量的线性组合、系数从哪里来、为什么系数之和等于 1。",
+    "解释为什么 MLP 里 c_proj 的输出可以看成 3072 个 768 维列向量的线性组合，系数是什么；再说明 hidden dimension 的第 i 维到底是什么意思，为什么它不一定对应一个单独的含义。",
   ]}
-  transfer="attention 的输出是各个 token 的 value 向量按注意力权重做的线性组合。如果所有权重都相等，输出会是什么？"
+  transfer="Tensor Parallelism 常把 MLP 的 c_proj 按输入维度切开：比如 4 张卡各拿 3072 列里的 768 列和对应的 768 个激活值，各自算出一个部分和，最后用 all-reduce 相加。为什么线性组合的性质保证这样切分结果正确？每张卡的部分结果是什么形状？为什么浮点下和单卡结果只是近似相等？"
 />
+
+**实验**：运行 `uv run python examples/linear-combinations/run.py`，把 `HEAD` 换成 1 到 11 里的几个值、把 `SENTENCE` 换成你自己的一句话，观察最后一个 token 的注意力权重分布、权重之和以及 value 向量的秩。然后用一句超过 64 个 token 的长句子再跑一次，看秩停在多少，并解释原因 (提示：每个 head 的 value 向量只有 64 维，它们张成的空间最多 64 维)。
