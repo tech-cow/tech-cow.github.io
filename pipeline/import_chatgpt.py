@@ -25,7 +25,9 @@ format changes:
   Outside code, a visual block starts at a column-0 line ``<tag`` for any tag
   name except ``caption``, ``text`` and ``FileCite`` (seen so far: card, box,
   grid, svg, LearningViz; any letter case). It includes the column-0
-  ``{@body ...}`` lines right before it and ends where the tag closes: a
+  ``{@body ...}`` statements right before it (a statement may span lines: it
+  runs until its brackets balance, ignoring brackets inside strings and
+  template strings) and ends where the tag closes: a
   self-closing ``/>`` (the opening tag may span lines), a close on the same
   line, or the matching ``</tag>`` line. Nested or indented tags and
   ``{#each}`` / ``{/each}`` lines inside never end it. All visual blocks share
@@ -37,8 +39,10 @@ format changes:
 * A column-0 line ``<caption>..</caption>`` becomes an italic paragraph
   ``*..*``; a column-0 line ``<text ..>..</text>`` becomes a bold paragraph
   ``**..**``. Markdown inside is converted as usual.
-* ``<FileCite .../>`` citations are removed everywhere outside code. A line
-  left empty by the removal is dropped, and so is a caption left empty.
+* Citation tags ``<FileCite .../>``, ``<Cite .../>`` and ``<MemoryCite .../>``
+  are removed everywhere outside code; ``<Entity value="X" .../>`` becomes the
+  text X (what ChatGPT shows). A line left empty by the removal is dropped,
+  and so is a caption left empty.
 
 After conversion a lint runs (before anything is written, and in --check):
 outside code and math, an escaped tag start (``\\<`` + letter) or a template
@@ -99,7 +103,7 @@ import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 LESSON_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -132,7 +136,9 @@ VISUAL_OPEN_RE = re.compile(r"^<([A-Za-z][A-Za-z0-9-]*)(?=[\s>/]|$)")
 NON_VISUAL_TAGS = {"caption", "text", "filecite", "img"}  # <img> keeps the --image-map handling
 # One attribute-ish chunk: anything but < > { } quotes, or a {..} expression, or a quoted string.
 _ATTR = r"(?:[^<>{}\"']|\{[^{}]*\}|\"[^\"]*\"|'[^']*')"
-FILECITE_RE = re.compile(r"<FileCite\b" + _ATTR + r"*/>", re.IGNORECASE)
+FILECITE_RE = re.compile(r"<(?:FileCite|Cite|MemoryCite)\b" + _ATTR + r"*/>", re.IGNORECASE)
+ENTITY_RE = re.compile(r"<Entity\b(" + _ATTR + r"*)/>", re.IGNORECASE)
+ENTITY_VALUE_RE = re.compile(r"""\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 CAPTION_LINE_RE = re.compile(r"^<(caption|text)(?:\s" + _ATTR + r"*)?>(.*)</\1\s*>[ \t]*$", re.IGNORECASE)
 LINT_RE = re.compile(r"(?<![A-Za-z0-9])\\</?[A-Za-z]|\\?\{(?:#each|/each|@body)")
 VISUAL_BODY_RE = re.compile(r"^\{@body\b")
@@ -258,10 +264,17 @@ def _fence_for(lines: list[str]) -> str:
     return "`" * max(3, longest + 1)
 
 
+def _entity_text(m: re.Match) -> str:
+    """<Entity value="X" .../> is shown as X in ChatGPT; keep the words."""
+    v = ENTITY_VALUE_RE.search(m.group(1))
+    return (v.group(1) if v.group(1) is not None else v.group(2)) if v else ""
+
+
 def _remove_filecites(line: str) -> str:
-    """Drop <FileCite .../> outside inline code spans."""
+    """Outside inline code spans: drop citation tags (<FileCite/>, <Cite/>,
+    <MemoryCite/>) and replace <Entity value="X"/> with X."""
     parts = re.split(r"(`+[^`]*?`+)", line)
-    return "".join(p if p.startswith("`") else FILECITE_RE.sub("", p) for p in parts)
+    return "".join(p if p.startswith("`") else ENTITY_RE.sub(_entity_text, FILECITE_RE.sub("", p)) for p in parts)
 
 
 def lint_mdx(body: str) -> list[str]:
@@ -292,6 +305,60 @@ def lint_mdx(body: str) -> list[str]:
     return problems
 
 
+BODY_STATEMENT_MAX_LINES = 400
+
+
+def _body_statement_end(lines: list[str], start: int) -> int | None:
+    """Last line of the ``{@body ...}`` statement starting at lines[start]: the line
+    where its ({[ brackets balance, skipping '..', "..", `..` strings (and counting
+    brackets inside template ${..}). None if it never balances."""
+    stack: list[str] = []  # open brackets; "`" marks a template string, "${" a template expression
+    pairs = {")": "(", "]": "[", "}": "{"}
+    quote = ""
+    for j in range(start, min(len(lines), start + BODY_STATEMENT_MAX_LINES)):
+        line = lines[j]
+        k = 0
+        while k < len(line):
+            ch = line[k]
+            in_template = bool(stack) and stack[-1] == "`"
+            if quote:
+                if ch == "\\":
+                    k += 2
+                    continue
+                if ch == quote:
+                    quote = ""
+            elif in_template:
+                if ch == "\\":
+                    k += 2
+                    continue
+                if ch == "`":
+                    stack.pop()
+                elif line.startswith("${", k):
+                    stack.append("${")
+                    k += 2
+                    continue
+            elif ch in "'\"":
+                quote = ch
+            elif ch == "`":
+                stack.append("`")
+            elif ch in "([{":
+                stack.append(ch)
+            elif ch in ")]}":
+                top = stack[-1] if stack else None
+                if ch == "}" and top == "${":
+                    stack.pop()
+                elif top == pairs[ch]:
+                    stack.pop()
+                    if not stack:
+                        return j
+                else:
+                    return None  # mismatched bracket: not a statement we understand
+            k += 1
+        if quote:  # '..' and ".." strings never span lines
+            return None
+    return None
+
+
 def split_blocks(text: str) -> list[Block]:
     """Split into code blocks (copied verbatim, indented ones fenced) and text regions."""
     lines = text.split("\n")
@@ -301,10 +368,13 @@ def split_blocks(text: str) -> list[Block]:
     prev_blank = True
     visual_count = 0
 
+    body_chunks: list[tuple[int, int]] = []  # (len(buf) right after the chunk, chunk length)
+
     def flush_text():
         if buf:
             blocks.append(Block("text", "\n".join(buf)))
             buf.clear()
+        body_chunks.clear()
 
     i = 0
     while i < len(lines):
@@ -329,7 +399,7 @@ def split_blocks(text: str) -> list[Block]:
             prev_blank = False
             continue
 
-        if "<" in line and FILECITE_RE.search(line):
+        if "<" in line and (FILECITE_RE.search(line) or ENTITY_RE.search(line)):
             line = _remove_filecites(line)
             if not line.strip():
                 i += 1  # the line held only citations: drop it entirely
@@ -349,6 +419,16 @@ def split_blocks(text: str) -> list[Block]:
             prev_blank = True
             continue
 
+        if VISUAL_BODY_RE.match(line):
+            k = _body_statement_end(lines, i)
+            if k is not None:
+                # Keep the whole statement together; it joins a visual block that follows directly.
+                buf.extend(lines[i : k + 1])
+                body_chunks.append((len(buf), k + 1 - i))
+                i = k + 1
+                prev_blank = False
+                continue
+
         vm = VISUAL_OPEN_RE.match(line)
         if vm and vm.group(1).lower() not in NON_VISUAL_TAGS:
             end, end_col = _visual_end(lines, i, vm.group(1))
@@ -357,8 +437,8 @@ def split_blocks(text: str) -> list[Block]:
             if lines[end][end_col:].strip():
                 # Replacing the block would silently delete these words.
                 raise VisualError(f"text follows the end of visual block <{vm.group(1)}> on line {end + 1}; move it to its own line")
-            while buf and VISUAL_BODY_RE.match(buf[-1]):
-                buf.pop()  # leading {@body ...} lines belong to the block
+            while body_chunks and body_chunks[-1][0] == len(buf):
+                del buf[-body_chunks.pop()[1] :]  # {@body ...} statements right before belong to the block
             flush_text()
             visual_count += 1
             blocks.append(Block("visual", str(visual_count)))

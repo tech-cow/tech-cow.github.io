@@ -505,6 +505,15 @@ class DilTagTest(unittest.TestCase):
         self.assertEqual(conv('A claim.<FileCite ref="r" line_range_start={5}/> More.'), "A claim. More.")
         self.assertEqual(conv('see `<FileCite ref="r"/>` here'), 'see `<FileCite ref="r"/>` here')
 
+    def test_cite_memorycite_removed_and_entity_kept_as_text(self):
+        self.assertEqual(conv('Claim.<Cite refs={["s0","s1"]}/> More.<Cite ref="s2"/>'), "Claim. More.")
+        self.assertEqual(conv("one\n<MemoryCite />\ntwo"), "one\ntwo")
+        self.assertEqual(
+            conv('See <Entity value="Attention Is All You Need" category="other" disambig="2017 paper"/> for {x}.'),
+            "See Attention Is All You Need for \\{x\\}.",
+        )
+        self.assertEqual(conv('kept `<Entity value="a"/>` in code'), 'kept `<Entity value="a"/>` in code')
+
     def test_text_line_becomes_bold_paragraph(self):
         self.assertEqual(conv('before\n<text weight="medium">Section title</text>\nafter'), "before\n\n**Section title**\n\nafter")
 
@@ -521,6 +530,45 @@ class DilTagTest(unittest.TestCase):
     def test_unclosed_visual_is_error(self):
         with self.assertRaises(ic.VisualError):
             ic.convert("<grid>\nno end", lesson_id="demo", visual_map={"1": {"file": "a.png"}})
+
+
+class MultiLineBodyTest(unittest.TestCase):
+    VM = {"1": {"file": "a.png"}}
+
+    def test_multiline_array_statement_joins_block(self):
+        src = (
+            "Intro.\n\n"
+            "{@body const qs=[\n"
+            '{q:"Which shape [2, 3]?",opts:["(a)","b]","{c"],correct:1},\n'
+            "{q:'it\\'s [x]',opts:[`t ${n[0]} [`],correct:0}\n"
+            "]}\n"
+            "{@body const [ans,setAns]=DIL.useState({})}\n"
+            '<card gap={3}>\n  {#each qs as q}\n  <text>{q.q}</text>\n  {/each}\n</card>\n'
+            "After."
+        )
+        r = ic.convert(src, lesson_id="demo", visual_map=self.VM)
+        self.assertEqual(r.body, "Intro.\n\n![](/lessons/demo/a.png)\n\nAfter.")
+        self.assertEqual(ic.lint_mdx(r.body), [])
+
+    def test_several_multiline_statements(self):
+        src = "{@body const f=(x)=>{\n  return x*2\n}}\n{@body const m=[\n[1,2],\n[3,4]\n]}\n<grid>\n</grid>"
+        r = ic.convert(src, lesson_id="demo", visual_map=self.VM)
+        self.assertEqual(r.body, "![](/lessons/demo/a.png)")
+
+    def test_body_end_detection(self):
+        lines = ["{@body const a=[", '"]",', "`${[1,2].length}]`", "]}", "<card>"]
+        self.assertEqual(ic._body_statement_end(lines, 0), 3)
+        self.assertEqual(ic._body_statement_end(["{@body const x=1}"], 0), 0)
+        self.assertIsNone(ic._body_statement_end(["{@body const a=[", "never closed"], 0))
+        self.assertIsNone(ic._body_statement_end(["{@body const a=(]}"], 0))
+
+    def test_body_not_followed_by_visual_is_caught_by_lint(self):
+        r = ic.convert("{@body const a=[\n1,\n2\n]}\n\nPlain paragraph.", lesson_id="demo")
+        self.assertTrue(ic.lint_mdx(r.body))
+
+    def test_unbalanced_body_is_not_absorbed(self):
+        r = ic.convert("{@body const a=[\n1\n<card>\n</card>", lesson_id="demo", visual_map=self.VM)
+        self.assertTrue(ic.lint_mdx(r.body))
 
 
 class LintTest(unittest.TestCase):
@@ -750,7 +798,7 @@ class CliTest(unittest.TestCase):
     def test_sidecar_records_version(self):
         self.convert_into_page()
         sidecar = json.loads((self.repo / "content-raw" / "self-attention" / "l1.import.json").read_text(encoding="utf-8"))
-        self.assertEqual(sidecar["version"], "1.1.0")
+        self.assertEqual(sidecar["version"], ic.__version__)
 
     def test_usage_errors(self):
         raw = self.repo / "content-raw" / "self-attention" / "l1.md"
