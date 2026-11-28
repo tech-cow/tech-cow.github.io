@@ -1,0 +1,110 @@
+{
+  "1": {
+    "file": "l2-visual-1.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 完整 Forward Pass 数据流：Input Token IDs [1, 10] 经 wte 与 wpe 得到 [1, 10, 768]，相加后穿过 Block 0 到 Block 11 共 12 层 Transformer Block，再经 ln_f 和 lm_head (768 → 50,257) 得到 [1, 10, 50257] 的 Logits，取最后一个位置 Argmax 得到 Token ID 13 的句号"
+  },
+  "2": {
+    "file": "l2-visual-2.png",
+    "alt": "ChatGPT 生成的示意图：nanoGPT 的 GPT 模块树：transformer ModuleDict 下有 wte (50257 × 768)、wpe (1024 × 768)、h ModuleList 中的 h[0] 到 h[11] 共 12 个 Transformer Block 和 ln_f，外加与 wte 共享权重的 lm_head (50257 × 768)"
+  },
+  "3": {
+    "file": "l2-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：nanoGPT 与 Hugging Face 两张对比卡片：nanoGPT 是被验证的实现，结构简单、便于观测内部计算；Hugging Face 是参考实现，提供预训练权重、Logits 对照基准和 KV Cache"
+  },
+  "4": {
+    "file": "l2-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：10 个 Token 的位置、文本和 Token ID 网格，从 0 号 The (464) 到 9 号 tired (10032)，下方写着 idx.shape = [1, 10]"
+  },
+  "5": {
+    "file": "l2-visual-5.png",
+    "alt": "ChatGPT 生成的示意图：Embedding Table 查表过程：Token ID 464 选中 50257 行 × 768 列表格中的一行，取出 The 的 768 维向量，对 10 个 ID 分别查表得到 [1, 10, 768]"
+  },
+  "6": {
+    "file": "l2-visual-6.png",
+    "alt": "ChatGPT 生成的示意图：Token Embedding [1,10,768] 加上 Position Embedding [10,768] 得到 Residual [1,10,768] 的三块彩色矩阵，说明位置向量通过 Broadcasting 加到每个序列上"
+  },
+  "7": {
+    "file": "l2-visual-7.png",
+    "alt": "ChatGPT 生成的示意图：单个 Transformer Block 的结构：Input x [1, 10, 768] 依次经过 LayerNorm 1 和 Causal Self-Attention、LayerNorm 2 和 MLP (768 → 3072 → 768)，两处都有绿色 Residual 支路相加，输出形状仍为 [1, 10, 768]"
+  },
+  "8": {
+    "file": "l2-visual-8.png",
+    "alt": "ChatGPT 生成的示意图：c_attn 把 [1, 10, 768] 投影成 [1, 10, 2304]，切成 Q、K、V 各 768 维，再经 split、view、transpose 变成三个 [1, 12, 10, 64] 的多头张量"
+  },
+  "9": {
+    "file": "l2-visual-9.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：10 × 10 的 Causal Attention 可见范围矩阵，滑块选中第 6 个 Query Token because，它能看到 The 到 because 共 7 个位置，后面 3 个未来位置被屏蔽"
+  },
+  "10": {
+    "file": "l2-visual-10.png",
+    "alt": "ChatGPT 生成的示意图：MLP 的维度变化：768 经 c_fc 扩展到 3072，经 GELU 后由 c_proj 投影回 768，形状为 [1,10,768] → [1,10,3072] → [1,10,768]"
+  },
+  "11": {
+    "file": "l2-visual-11.png",
+    "alt": "ChatGPT 生成的示意图：Attention 与 MLP 的对比：左图 Attention (Reduce) 中 5 个 Token 之间有交叉连线，表示交换信息、聚合上下文；右图 MLP (Map) 中每个 Token 只有竖直连线，表示独立处理"
+  },
+  "12": {
+    "file": "l2-visual-12.png",
+    "alt": "ChatGPT 生成的示意图：Residual Stream 从 Input 经 Block 0、Block 1 一直到 Block 11，每一步都是 1×10×768 的彩色矩阵，形状不变而数值不断更新"
+  },
+  "13": {
+    "file": "l2-visual-13.png",
+    "alt": "ChatGPT 生成的示意图：lm_head 的矩阵乘法：Hidden 10 × 768 乘以 Wᵀ 768 × 50257 得到 Logits 10 × 50257，并标出最后一个位置的 50257 个分数"
+  },
+  "14": {
+    "file": "l2-visual-14.png",
+    "alt": "ChatGPT 生成的示意图：输入 Prompt The cat sat on the mat because it was tired，得分最高的下一个 Token 是句号 (Token ID 13)，拼接后句子以句号结尾"
+  },
+  "15": {
+    "file": "l2-visual-15.png",
+    "alt": "ChatGPT 生成的示意图：GPT-2 small 共 124,439,808 个参数的分布条：Transformer Blocks 85,054,464 (68.350%)、Token Embedding 38,597,376 (31.017%)、Position Embedding 786,432 (0.632%)、Final LayerNorm 1,536 (0.001%)"
+  },
+  "16": {
+    "file": "l2-visual-16.png",
+    "alt": "ChatGPT 生成的示意图：单个 Block 的参数分布条形图：MLP c_fc 33.33%、MLP c_proj 33.30%、Attention c_attn 25.00%、Attention c_proj 8.33%、LayerNorm × 2 仅 0.04%"
+  },
+  "17": {
+    "file": "l2-visual-17.png",
+    "alt": "ChatGPT 生成的示意图：一个形状为 [50257, 768]、含 38,597,376 个参数的 Shared Weight Tensor 同时作为输入阶段的 wte.weight (ID → Vector) 和输出阶段的 lm_head.weight (Vector → Logits)"
+  },
+  "18": {
+    "file": "l2-visual-18.png",
+    "alt": "ChatGPT 生成的示意图：Weight Tying 对参数量的影响：不共享权重时为 163.04M，GPT-2 共享权重后为 124.44M，减少 38,597,376 个独立参数"
+  },
+  "19": {
+    "file": "l2-visual-19.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：GPT-2 权重显存计算器，可切换 FP32、FP16、BF16、INT8、INT4，当前选 FP16 时 124,439,808 个参数 × 2 Bytes 为 237.35 MiB (248,879,616 Bytes)"
+  },
+  "20": {
+    "file": "l2-visual-20.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Exact GELU 与 Tanh GELU 两条几乎重合的曲线，滑块把输入 x 设为 -2.0，Exact 为 -0.0455001、Tanh 为 -0.0454023，绝对差异 0.00009782"
+  },
+  "21": {
+    "file": "l2-visual-21.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：上下文长度与 Decode 计算量，滑块设为 Context Length 1,024 时单个 Token 需 284.813 MFLOPs，其中 Weight Matmul 247.064 M、Attention 37.749 M，Attention 占比 13.25%，下方面积图显示 FLOPs 随上下文长度增长"
+  },
+  "22": {
+    "file": "l2-visual-22.png",
+    "alt": "ChatGPT 生成的示意图：两张数值卡片：公式计算和 FlopCounterMode 测量的结果都是 2.4743 G (2,474,327,040 FLOPs)"
+  },
+  "23": {
+    "file": "l2-visual-23.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Prefill 与 Decode 的 Attention 形状，当前选中 Prefill 标签：10 Queries × 10 Keys 的下三角可见区域，Attention 为 [1, 12, 10, 10]，Input IDs [1, 10]、Layer KV Cache [1, 12, 10, 64]、Logits [1, 10, 50257]、FLOPs 2,474,327,040"
+  },
+  "24": {
+    "file": "l2-visual-24.png",
+    "alt": "ChatGPT 生成的示意图：计算同一下一位置 Logits 的 FLOPs 对比：不用 KV Cache 为 2.722 G，使用 KV Cache 为 0.247 G，计算量相差 11.0 倍，FLOPs 减少 90.9%"
+  },
+  "25": {
+    "file": "l2-visual-25.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：GPT-2 Weight + KV Cache 显存估算器，选中 BF16、Batch Size 1、Context Length 1024 Tokens 时共 273.35 MiB，其中 Model Weights 237.35 MiB、KV Cache 36.00 MiB，每序列每 Token 的 Cache 增量为 36 KiB"
+  },
+  "26": {
+    "file": "l2-visual-26.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：Implementation Quiz 共 6 道单选题 (0 / 6)，涉及 12 层后形状不变的原因、lm_head 权重共享与 FLOPs、B=4 T=20 时的 Logits 形状、Decode 时的 Attention 形状、nanoGPT 与 Hugging Face 的 Logits 差异和只算最后位置的含义"
+  },
+  "27": {
+    "file": "l2-visual-27.png",
+    "alt": "ChatGPT 生成的示意图：理解 Forward Pass 的三个层次：Model Architecture 层 (Embedding → Attention → MLP → LM Head)、Tensor Operation 层 (Lookup、Matmul、Split、View、Transpose、Softmax、Add) 和 System Performance 层 (FLOPs、Weight Memory、KV Cache、Memory Bandwidth)"
+  }
+}

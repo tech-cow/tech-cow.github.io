@@ -2,32 +2,2833 @@
 title: "GPT-2 Forward Pass"
 description: "把前面的部件串起来：从 token ID 到 logits，画出 GPT-2 small 完整的 forward pass 和每一步的张量形状。"
 lesson_id: gpt2-forward-pass
-status: planned
+status: draft
 author_reviewed_at:
 video_start: 827
 ---
 
 ## L1 Intuition · 直觉与心智模型 [#l1]
 
-本节课还在制作中。
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释 GPT-2 一次完整 forward pass 的过程」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### GPT-2 一次完整的 Forward Pass（前向传播）
+
+GPT-2 的一次 Forward Pass，本质上是将一段输入文本转换成一系列向量，经过多层 Transformer Block 的计算，最终输出每个位置预测下一个 Token 的 logits。
+
+把 Tokenizer、Embedding、Positional Encoding、Self-Attention、Multi-Head Attention、MLP、Residual Connection、Logits 和 Sampling 串联起来，就可以理解整个大语言模型的文本生成过程。
+
+下面以 **GPT-2 Small（约 124M 参数）** 为例，从输入文本开始，逐步追踪每个阶段的计算过程和矩阵维度。
+
+#### 1. 整体架构
+
+![ChatGPT 生成的示意图：GPT-2 整体架构自上而下依次是 Input Text (Hello world)、Tokenizer、Token Embedding + Position Embedding \[B, T, 768\]、虚线框内的 Transformer Block × 12 (LayerNorm 和 Masked Multi-Head Attention、Residual、LayerNorm 和 MLP、Residual)、Final Layer Normalization、LM Head \[B, T, 50257\]、Logits，最底部虚线框是 Softmax / Sampling 得到 Next Token](/lessons/gpt2-forward-pass/l1-visual-1.png)
+
+GPT-2 Small 的核心配置：
+
+| 参数 | 数值 |
+|---|---:|
+| 词表大小（vocab_size） | 50,257 |
+| 向量维度（d_model） | 768 |
+| Transformer Block 数量 | 12 |
+| Attention Head 数量 | 12 |
+| 每个 Head 的维度 | 64 |
+| MLP 中间层维度 | 3,072 |
+| 最大上下文长度 | 1,024 |
+
+后续使用以下维度符号：
+
+- $B$：Batch Size，输入序列数量。
+- $T$：Sequence Length，输入 Token 数量。
+- $C$：Embedding Dimension，即 768。
+- $V$：Vocabulary Size，即 50,257。
+
+上述配置与 GPT-2 官方模型配置一致。以下主要讨论推理阶段，不考虑 Dropout，并首先假设没有使用 KV Cache。
+
+#### 2. Tokenizer：文本转换为 Token ID
+
+假设输入：
+
+```text
+Hello world
+```
+
+GPT-2 使用 Byte-level BPE Tokenizer，将文本转换为 Token ID。
+
+![ChatGPT 生成的示意图：Hello 被映射为 Token ID 15496，world 被映射为 995，合起来是 Token IDs \[\[15496, 995\]\]](/lessons/gpt2-forward-pass/l1-visual-2.png)
+
+此时：
+
+$$
+B=1,\quad T=2
+$$
+
+输入张量形状：
+
+$$
+[1,2]
+$$
+
+Token ID 只是词表中的索引，本身不具备语义向量的含义。
+
+严格来说，Tokenizer 属于模型的前处理过程，模型的 Forward Pass 从接收 Token ID 开始。
+
+#### 3. Embedding：将 Token 转换为向量
+
+##### 3.1 Token Embedding
+
+GPT-2 存在一个可训练的 Embedding 矩阵：
+
+$$
+W_E\in\mathbb R^{50257\times768}
+$$
+
+每一行对应词表中的一个 Token。
+
+根据 Token ID 查询矩阵中对应的行：
+
+$$
+E=W_E[\text{input\_ids}]
+$$
+
+![ChatGPT 生成的示意图：从 50257 × 768 的 Embedding Matrix 中取出第 15496 行和第 995 行，分别得到 Hello 和 world 的 768 维 Token 向量，形状从 \[1, 2\] 变为 \[1, 2, 768\]](/lessons/gpt2-forward-pass/l1-visual-3.png)
+
+输出形状：
+
+$$
+E:[1,2,768]
+$$
+
+每个 Token 现在都对应一个 768 维向量。
+
+##### 3.2 Positional Embedding
+
+Self-Attention 本身不直接编码 Token 的绝对位置，因此需要加入位置信息。
+
+GPT-2 使用的是**可学习的绝对位置 Embedding**，而不是原始 Transformer 的正弦余弦位置编码。
+
+位置矩阵：
+
+$$
+W_P\in\mathbb R^{1024\times768}
+$$
+
+当前位置索引为：
+
+$$
+[0,1]
+$$
+
+查询对应的位置向量：
+
+$$
+P=W_P[\text{position\_ids}]
+$$
+
+然后将 Token Embedding 和 Position Embedding 逐元素相加：
+
+$$
+X^{(0)}=E+P
+$$
+
+![ChatGPT 生成的示意图：2 × 768 的 Token Embedding (Hello、world) 加上 2 × 768 的 Position Embedding (Position 0、Position 1)，逐元素相加得到 2 × 768 的 Input Hidden States](/lessons/gpt2-forward-pass/l1-visual-4.png)
+
+最终形状保持不变：
+
+$$
+X^{(0)}:[1,2,768]
+$$
+
+这就是进入第一个 Transformer Block 的输入。
+
+#### 4. Transformer Block：核心计算单元
+
+GPT-2 Small 包含 12 个结构相同、参数独立的 Transformer Block。
+
+每个 Block 内部包含两个子层：
+
+- Masked Multi-Head Self-Attention
+- MLP（Feed-Forward Network）
+
+两个子层分别配有 LayerNorm 和残差连接。
+
+![ChatGPT 生成的示意图：一个 Transformer Block 内部，Input X 依次经过 LayerNorm 1 和 Masked Multi-Head Attention 后与跳连的输入做 Residual Add，再经过 LayerNorm 2 和 MLP (768 → 3072 → 768) 后再做一次 Residual Add，得到 Output X′](/lessons/gpt2-forward-pass/l1-visual-5.png)
+
+数学表达式为：
+
+$$
+Y=X+\operatorname{Attention}(\operatorname{LN}_1(X))
+$$
+
+$$
+X' =Y+\operatorname{MLP}(\operatorname{LN}_2(Y))
+$$
+
+这是 GPT-2 每个 Block 的核心计算逻辑。
+
+##### 4.1 Layer Normalization
+
+首先，对每个 Token 的 768 个特征进行归一化。
+
+$$
+\operatorname{LN}(x)=
+\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta
+$$
+
+其中 $\mu$ 和 $\sigma^2$ 是当前 Token 向量的均值和方差，$\gamma$ 和 $\beta$ 是可训练参数。
+
+作用是控制特征数值的尺度，使深层网络的计算和训练更加稳定。
+
+张量维度不发生变化：
+
+$$
+[1,2,768]\rightarrow[1,2,768]
+$$
+
+##### 4.2 生成 Query、Key、Value
+
+设归一化之后的输入为 $U$。
+
+通过三个可学习的线性变换生成 Q、K、V：
+
+$$
+Q=UW_Q+b_Q
+$$
+
+$$
+K=UW_K+b_K
+$$
+
+$$
+V=UW_V+b_V
+$$
+
+三个权重矩阵的维度都是：
+
+$$
+W_Q,W_K,W_V\in\mathbb R^{768\times768}
+$$
+
+![ChatGPT 生成的示意图：2 × 768 的 Normalized Input 分别乘以三个 768 × 768 的权重矩阵 WQ、WK、WV，得到各为 2 × 768 的 Q、K、V](/lessons/gpt2-forward-pass/l1-visual-6.png)
+
+在 GPT-2 的实际实现中，通常将三个矩阵合并成一个大的投影矩阵，一次矩阵乘法同时得到 Q、K、V：
+
+$$
+W_{QKV}\in\mathbb R^{768\times2304}
+$$
+
+$$
+[1,2,768]\rightarrow[1,2,2304]
+$$
+
+然后沿最后一个维度拆分成三个张量。
+
+##### 4.3 拆分成 12 个 Attention Head
+
+每个 Token 的 768 维 Q、K、V 向量分别拆成 12 组，每组 64 维。
+
+$$
+768=12\times64
+$$
+
+![ChatGPT 生成的示意图：768 维的原始 Q 向量被切成 12 段彩色色块，对应 Head 1 到 Head 12，每个 Head 64 维](/lessons/gpt2-forward-pass/l1-visual-7.png)
+
+Q、K、V 都执行相同的 reshape 和 transpose 操作：
+
+$$
+[B,T,768]
+$$
+
+$$
+\downarrow
+$$
+
+$$
+[B,12,T,64]
+$$
+
+对于当前例子：
+
+$$
+Q,K,V:[1,12,2,64]
+$$
+
+##### 4.4 计算 Attention Scores
+
+每个 Head 独立进行 Scaled Dot-Product Attention。
+
+首先计算 Query 和 Key 的点积：
+
+$$
+S=\frac{QK^T}{\sqrt{d_k}}
+$$
+
+因为 $d_k=64$，所以缩放因子为 8。
+
+单个 Head 中的矩阵乘法：
+
+$$
+\underbrace{Q}_{2\times64}
+\underbrace{K^T}_{64\times2}
+=
+\underbrace{S}_{2\times2}
+$$
+
+12 个 Head 的完整结果：
+
+$$
+S:[1,12,2,2]
+$$
+
+Attention Score 表示当前位置对其他位置的关注程度。
+
+##### 4.5 Causal Mask：禁止看到未来
+
+GPT-2 是自回归语言模型，因此每个 Token 只能关注自己和之前的 Token。
+
+![ChatGPT 生成的示意图：Hello、world、! 三个 Token 的 3 × 3 因果掩码矩阵，对角线及以下为 0 (允许关注)，对角线以上为 −∞ (禁止关注)](/lessons/gpt2-forward-pass/l1-visual-8.png)
+
+将 Mask 加到 Attention Scores 上：
+
+$$
+S_{\text{masked}}=
+\frac{QK^T}{\sqrt{d_k}}+M
+$$
+
+对于当前两个 Token，Mask 为：
+
+$$
+M=
+\begin{bmatrix}
+0&-\infty\\
+0&0
+\end{bmatrix}
+$$
+
+因此 Hello 不能关注 world，而 world 可以关注 Hello 和自己。
+
+##### 4.6 Softmax 和 Value 加权求和
+
+对每一行 Attention Scores 执行 Softmax：
+
+$$
+A=\operatorname{softmax}(S_{\text{masked}})
+$$
+
+然后使用 Attention Weights 对 Value 向量进行加权求和：
+
+$$
+Z=AV
+$$
+
+例如，假设某个 Head 中 world 对两个 Token 的注意力权重分别为 0.7 和 0.3。
+
+![ChatGPT 生成的示意图：world 位置对 Hello 的 V₀ 分配 70% 注意力、对自己的 V₁ 分配 30%，加权得到新的 64 维上下文向量 z₁ = 0.7V₀ + 0.3V₁](/lessons/gpt2-forward-pass/l1-visual-9.png)
+
+这样，world 的输出向量就融合了 Hello 所携带的信息。
+
+整个 Attention 的核心公式为：
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt{d_k}}+M\right)V
+}
+$$
+
+输出形状：
+
+$$
+Z:[1,12,2,64]
+$$
+
+##### 4.7 合并 Multi-Head Attention
+
+将 12 个 Head 的输出拼接起来：
+
+$$
+Z_{\text{concat}}=
+\operatorname{Concat}(Z_1,\ldots,Z_{12})
+$$
+
+$$
+[1,12,2,64]\rightarrow[1,2,768]
+$$
+
+再经过输出投影矩阵：
+
+$$
+W_O\in\mathbb R^{768\times768}
+$$
+
+$$
+O=Z_{\text{concat}}W_O+b_O
+$$
+
+这个线性变换可以进一步融合不同 Attention Head 的特征。
+
+最终 Attention 输出仍然为：
+
+$$
+O:[1,2,768]
+$$
+
+##### 4.8 第一次 Residual Connection
+
+将 Attention 的输出与进入当前 Block 的原始输入相加：
+
+$$
+Y=X+O
+$$
+
+![ChatGPT 生成的示意图：原始信息 X (2 × 768) 加上上下文信息 O (2 × 768)，得到更新后的 Hidden States Y (2 × 768)](/lessons/gpt2-forward-pass/l1-visual-10.png)
+
+残差连接使模型可以在已有表示的基础上进行增量更新，而不必完全重新构建 Token 的表示，同时改善深层网络中的梯度传播。
+
+##### 4.9 第二次 LayerNorm 和 MLP
+
+首先再次进行 LayerNorm：
+
+$$
+U'=\operatorname{LN}_2(Y)
+$$
+
+然后进入 MLP。
+
+GPT-2 的 MLP 包含两个线性变换和一个 GELU 非线性激活函数：
+
+$$
+H=\operatorname{GELU}(U'W_1+b_1)
+$$
+
+$$
+F=HW_2+b_2
+$$
+
+其中：
+
+$$
+W_1\in\mathbb R^{768\times3072}
+$$
+
+$$
+W_2\in\mathbb R^{3072\times768}
+$$
+
+![ChatGPT 生成的示意图：MLP 的全连接网络示意，768 个输入节点经 W₁ 扩展到 3072 个经过 GELU 的中间节点，再经 W₂ 映射回 768 个输出节点](/lessons/gpt2-forward-pass/l1-visual-11.png)
+
+张量形状变化：
+
+$$
+[1,2,768]
+\xrightarrow{W_1}
+[1,2,3072]
+$$
+
+$$
+\xrightarrow{\operatorname{GELU}}
+[1,2,3072]
+\xrightarrow{W_2}
+[1,2,768]
+$$
+
+Attention 和 MLP 的本质区别：
+
+| 模块 | 作用 | 信息交互 |
+|---|---|---|
+| Attention | 融合上下文信息 | 不同 Token 之间 |
+| MLP | 非线性特征变换 | 单个 Token 内部 |
+| LayerNorm | 归一化特征尺度 | 单个 Token 内部 |
+| Residual | 保留并更新已有表示 | 对应元素之间 |
+
+MLP 对每个 Token 独立计算，但所有位置共享同一组 MLP 权重。
+
+##### 4.10 第二次 Residual Connection
+
+将 MLP 的输出加回之前的 Hidden States：
+
+$$
+X'=Y+F
+$$
+
+最终：
+
+$$
+X':[1,2,768]
+$$
+
+至此，一个完整的 Transformer Block 计算结束。
+
+#### 5. 连续执行 12 个 Transformer Block
+
+第一个 Block 的输出作为第二个 Block 的输入，依此类推。
+
+![ChatGPT 生成的示意图：形状为 \[1, 2, 768\] 的 Input Embeddings 依次经过 Block 1、Block 2、Block 3 直到 Block 12，每个 Block 包含 Attention + MLP + LayerNorm + Residual 且形状保持 \[1, 2, 768\]，最后得到 Final Hidden States](/lessons/gpt2-forward-pass/l1-visual-12.png)
+
+数学表达式：
+
+$$
+X^{(1)}=\operatorname{Block}_1(X^{(0)})
+$$
+
+$$
+X^{(2)}=\operatorname{Block}_2(X^{(1)})
+$$
+
+$$
+\vdots
+$$
+
+$$
+X^{(12)}=\operatorname{Block}_{12}(X^{(11)})
+$$
+
+虽然每一层输入输出的形状都相同，但内部向量的数值和所表示的信息不断发生变化。
+
+可以将整个过程理解为逐层构建上下文相关的特征。较浅层可能更多地表示局部词汇和语法特征，较深层可能形成更加复杂的语义和上下文表示。不过，不存在严格固定的层级功能划分。
+
+**整个 Transformer 的计算主体，就是不断更新每个 Token 的 Hidden State。**
+
+#### 6. Final LayerNorm
+
+完成 12 个 Transformer Block 后，再执行一次 LayerNorm：
+
+$$
+H=\operatorname{LN}_f(X^{(12)})
+$$
+
+输出形状：
+
+$$
+H:[1,2,768]
+$$
+
+此时，每个 Token 都拥有经过多层上下文融合和非线性变换后的最终向量表示。
+
+#### 7. LM Head：从 Hidden States 到 Logits
+
+模型已经得到了每个 Token 的 768 维表示，但需要将它转换成对词表中所有 Token 的预测分数。
+
+因此，需要进行最后一次线性变换：
+
+$$
+L=HW_E^T
+$$
+
+注意，GPT-2 在这里复用了输入阶段的 Token Embedding 矩阵，这种设计被称为 **Weight Tying（权重共享）**。
+
+$$
+W_E:[50257,768]
+$$
+
+$$
+W_E^T:[768,50257]
+$$
+
+矩阵乘法：
+
+$$
+\underbrace{H}_{2\times768}
+\underbrace{W_E^T}_{768\times50257}
+=
+\underbrace{L}_{2\times50257}
+$$
+
+![ChatGPT 生成的示意图：2 × 768 的 Hidden States 乘以 768 × 50257 的 LM Head 矩阵 W_E 转置，得到 2 × 50257 的 Logits，即每个位置输出 50257 个预测分数](/lessons/gpt2-forward-pass/l1-visual-13.png)
+
+最终输出张量：
+
+$$
+\boxed{L:[1,2,50257]}
+$$
+
+其中每一个数值就是一个 Logit。
+
+从线性代数角度看，每个 Logit 实际上都是最终 Hidden State 与某个 Token Embedding 向量的点积：
+
+$$
+l_{t,j}=h_t\cdot e_j
+$$
+
+这可以理解为模型为位置 $t$ 的下一个候选 Token $j$ 计算预测分数。
+
+**到这里，GPT-2 的一次标准 Forward Pass 就结束了。**
+
+#### 8. Softmax 和 Sampling：生成下一个 Token
+
+虽然模型输出了所有位置的 Logits，但在自回归文本生成中，只需要使用最后一个位置的 Logits。
+
+![ChatGPT 生成的示意图：Hello 和 world 两个位置各输出 50,257 个 logits，生成时只取高亮的 world 位置 (预测 Hello world 之后的 Token)，即 logits\[:, -1, :\]，形状 \[1, 50257\]](/lessons/gpt2-forward-pass/l1-visual-14.png)
+
+然后使用 Softmax 将 Logits 转换为概率分布：
+
+$$
+p_i=\frac{e^{l_i}}{\sum_{j=1}^{50257}e^{l_j}}
+$$
+
+下面使用五个虚构候选 Token 演示 Temperature 如何改变概率分布。
+
+![ChatGPT 生成的交互图 (截图)：Temperature 滑块设在 1.0，按 softmax(L/τ) 计算的五个候选 Token 概率依次是 ! 57.8%、. 28.7%、again 7.1%、today 4.3%、is 2.1%，下方有执行一次 Sampling 按钮和显示 Hello world ... 的生成结果框](/lessons/gpt2-forward-pass/l1-visual-15.png)
+
+假设采样得到 `!`，那么完整文本就变为：
+
+```text
+Hello world!
+```
+
+#### 9. Autoregressive Generation：重复 Forward Pass
+
+大语言模型不是通过一次 Forward Pass 生成整段回答，而是不断预测下一个 Token。
+
+![ChatGPT 生成的示意图：自回归生成的四轮 Forward Pass，Hello world 依次预测出 !、How、are、you，每轮把新 Token 接到输入末尾，最终得到 Hello world! How are you](/lessons/gpt2-forward-pass/l1-visual-16.png)
+
+每轮生成基本上都是：
+
+$$
+\text{Forward Pass}
+\rightarrow\text{Logits}
+\rightarrow\text{Sampling}
+\rightarrow\text{Append Token}
+$$
+
+不断重复，直到生成结束 Token、达到长度限制或者满足其他停止条件。
+
+##### KV Cache 优化
+
+如果每次都重新计算整个序列，会产生大量重复计算。
+
+因此，实际推理时通常使用 KV Cache，将每一层已经计算过的 Key 和 Value 保存起来。
+
+![ChatGPT 生成的示意图：不使用 KV Cache 时 Pass 1 到 Pass 4 每次都重新计算全部 2 到 5 个 Token，使用 KV Cache 时从 Pass 2 起只有最后一个新 Token 是蓝色新计算，其余灰色格子复用历史 K、V](/lessons/gpt2-forward-pass/l1-visual-17.png)
+
+![ChatGPT 生成的示意图：KV Cache 对比图的图例，蓝色圆点表示新计算，灰色圆点表示缓存复用](/lessons/gpt2-forward-pass/l1-visual-18.png)
+
+因此，大语言模型的推理通常分为两个阶段：
+
+| 阶段 | 含义 |
+|---|---|
+| Prefill | 处理完整 Prompt，建立 KV Cache |
+| Decode | 处理新增 Token，复用历史 KV Cache |
+
+在 Decode 阶段，新 Token 仍然需要经过全部 12 个 Transformer Block，并关注缓存中的历史 K、V。
+
+#### 10. 完整 Forward Pass 的张量维度汇总
+
+| 计算步骤 | 输出 Shape |
+|---|---|
+| Tokenizer | `[1, 2]` |
+| Token Embedding | `[1, 2, 768]` |
+| Position Embedding | `[1, 2, 768]` |
+| Embedding Add | `[1, 2, 768]` |
+| LayerNorm 1 | `[1, 2, 768]` |
+| QKV Projection | `[1, 2, 2304]` |
+| Split Q、K、V（各自） | `[1, 2, 768]` |
+| Split Heads（各自） | `[1, 12, 2, 64]` |
+| Attention Scores | `[1, 12, 2, 2]` |
+| Causal Mask | `[1, 12, 2, 2]` |
+| Attention Softmax | `[1, 12, 2, 2]` |
+| Attention × Value | `[1, 12, 2, 64]` |
+| Merge Heads | `[1, 2, 768]` |
+| Output Projection | `[1, 2, 768]` |
+| Residual Add 1 | `[1, 2, 768]` |
+| LayerNorm 2 | `[1, 2, 768]` |
+| MLP Expansion | `[1, 2, 3072]` |
+| GELU | `[1, 2, 3072]` |
+| MLP Projection | `[1, 2, 768]` |
+| Residual Add 2 | `[1, 2, 768]` |
+| 完成全部 12 个 Block | `[1, 2, 768]` |
+| Final LayerNorm | `[1, 2, 768]` |
+| **LM Head / Logits** | **`[1, 2, 50257]`** |
+| Last Token Logits | `[1, 50257]` |
+| Sampling | `[1, 1]` |
+
+#### 11. 使用 Python 伪代码理解完整架构
+
+将上述所有过程转换成简化的 PyTorch 风格伪代码：
+
+```python
+def forward(input_ids):
+    B, T = input_ids.shape
+
+    # 1. Embedding
+    tok_emb = token_embedding(input_ids)
+    pos_emb = position_embedding(torch.arange(T))
+
+    x = tok_emb + pos_emb
+
+    # 2. Transformer Blocks
+    for block in blocks:
+        x = x + block.attention(block.ln1(x))
+        x = x + block.mlp(block.ln2(x))
+
+    # 3. Final LayerNorm
+    x = final_layer_norm(x)
+
+    # 4. LM Head (Weight Tying)
+    logits = x @ token_embedding.weight.T
+
+    return logits
+```
+
+Attention 内部：
+
+```python
+def attention(x):
+    B, T, C = x.shape
+
+    # QKV Projection
+    q, k, v = qkv_projection(x).split(C, dim=-1)
+
+    # Split Heads
+    q = q.view(B, T, 12, 64).transpose(1, 2)
+    k = k.view(B, T, 12, 64).transpose(1, 2)
+    v = v.view(B, T, 12, 64).transpose(1, 2)
+
+    # Attention Scores
+    scores = (q @ k.transpose(-2, -1)) / (64 ** 0.5)
+
+    # Causal Mask
+    mask = torch.ones(
+        T, T, device=x.device, dtype=torch.bool
+    ).tril()
+
+    scores = scores.masked_fill(~mask, float("-inf"))
+
+    # Softmax
+    weights = torch.softmax(scores, dim=-1)
+
+    # Weighted Sum
+    out = weights @ v
+
+    # Merge Heads
+    out = out.transpose(1, 2).reshape(B, T, C)
+
+    return output_projection(out)
+```
+
+MLP 内部：
+
+```python
+def mlp(x):
+    x = linear_1(x)  # 768 -> 3072
+    x = gelu(x)
+    x = linear_2(x)  # 3072 -> 768
+
+    return x
+```
+
+生成下一个 Token：
+
+```python
+logits = forward(input_ids)
+
+next_logits = logits[:, -1, :]
+
+probs = torch.softmax(next_logits, dim=-1)
+
+next_token = torch.multinomial(probs, num_samples=1)
+
+input_ids = torch.cat(
+    [input_ids, next_token], dim=1
+)
+```
+
+上述代码是架构级伪代码，省略了模块初始化、参数加载、Dropout、KV Cache 和训练 Loss，并非独立可运行的完整 GPT-2 实现。
+
+原始实现可参考：[OpenAI GPT-2 — model.py](https://github.com/openai/gpt-2/blob/master/src/model.py)。
+
+#### 12. 从本质上理解 GPT-2
+
+一次 Forward Pass 可以归纳为五个阶段：
+
+![ChatGPT 生成的示意图：Forward Pass 的五个阶段编号 01 到 05，依次为 Embedding (离散 Token 转为连续向量)、Attention (Token 之间信息交互)、MLP (每个 Token 的非线性特征变换)、LayerNorm + Residual (稳定计算并逐层累积特征)、LM Head (把最终特征映射为词表预测分数)](/lessons/gpt2-forward-pass/l1-visual-19.png)
+
+从数学角度看，GPT-2 就是一个拥有约 1.24 亿个可学习参数的复合函数：
+
+$$
+f_\theta:\mathbb N^{B\times T}
+\rightarrow
+\mathbb R^{B\times T\times50257}
+$$
+
+输入是离散的 Token ID，输出是连续的 Logits。
+
+从信息处理角度看，它的核心过程是：
+
+**向量化 → 上下文信息交互 → 非线性特征变换 → 多层特征更新 → 下一个 Token 预测。**
+
+这也将你前面学习的线性代数、Embedding、Self-Attention、Multi-Head Attention、MLP、Residual Connection、Tokenizer、Logits 和 Sampling 串联成了一个完整的计算系统。
+{/* chatgpt:end l1 */}
 
 ## L2 Implementation · 工程实现与验证 [#l2]
 
-本节课还在制作中。
+代码用 nanoGPT 的 `GPT` (固定在 commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)，原样引入不做修改) 加载 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`)，照着 [`GPT.forward`](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L170-L193) 一步一步走完一次 forward：token ID 查 wte 和 wpe，相加，经过 12 个 block，ln_f，lm_head 得到 logits，并打印每一步的真实形状 (12 个 block 和 block 0 内部各模块的形状由 forward hook 从真实模块读出；q、k、v 的形状按 model.py 第 56 到 59 行同样的 split、view、transpose 从 c_attn 的输出形状推出)。它还会逐个模块数参数 (lm_head 和 wte 是同一个张量，只算一次，总数 124,439,808)，和 Hugging Face `GPT2LMHeadModel` 的 logits 逐个对比，用 `torch.utils.flop_counter` 实测 forward 的 FLOPs 并和按参数量推出的公式对比，最后对比 prefill (一次喂 10 个 token) 和一步 decode (带 KV Cache 只喂 1 个 token) 的输入输出形状。下面的输出由 [`examples/gpt2-forward-pass/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/gpt2-forward-pass/run.py) 在 CPU 上运行得到，固定随机种子、确定性算法、单线程，可以自己重跑并比对：
+
+```bash
+uv run python examples/gpt2-forward-pass/run.py
+```
+
+<OutputBlock src="examples/gpt2-forward-pass/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：GPT-2 small 一次完整 forward pass 每一步的真实形状和参数量 (T = 10)，以及 prefill 和一步 decode 的形状对比](/lessons/gpt2-forward-pass/forward-pass-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：Block 的 forward (x = x + attn(ln_1(x))，x = x + mlp(ln_2(x))) 和 GPT 模块骨架 wte、wpe、h、ln_f、lm_head](/lessons/gpt2-forward-pass/frame-00h19m40s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's reproduce GPT-2 (124M)》](https://www.youtube.com/watch?v=l8pRSuU81PU&t=1180s) 0:19:40。*
+
+![视频截图：GPT.forward 每一步的形状注释，从 idx (B, T) 到 logits (B, T, vocab_size)](/lessons/gpt2-forward-pass/frame-00h32m50s.webp)
+
+*截图来自 Andrej Karpathy，[《Let's reproduce GPT-2 (124M)》](https://www.youtube.com/watch?v=l8pRSuU81PU&t=1970s) 0:32:50。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：run.py 全文 (之后只改过 output.json 里几条记录的类型标注，output.txt 没有变化) 和它引用的 nanoGPT `MLP`、`Block`、`GPT.forward` 代码 (model.py 第 78 到 106 行、第 170 到 193 行)、上面的真实运行输出、视频 0:13:47 到 0:33:31 的字幕 (只作为输入，不在本站公开) 和上面两张视频截帧；要求它讲解代码结构、张量形状的变化和输出的含义，并和视频的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+我会按模型构建、完整 forward、Block 内部、参数与 FLOPs、Prefill/Decode 的顺序拆解，并逐项对照你提供的运行输出和两张视频截图。
+
+### GPT-2 Forward Pass — L2 Implementation
+
+这一节是前面所有 Transformer 知识的汇合点。之前学习的是各个独立组件，现在要理解这些组件如何连接成一个真正能够运行的 GPT-2 模型。
+
+本节最重要的工程认知是：
+
+**GPT-2 的 forward pass，本质上是让一组 token 向量经过 12 次信息交换和特征变换，最后将每个向量投影到整个词表，得到下一个 token 的预测分数。**
+
+材料中的 `run.py` 不只是运行模型，还验证了模型结构、张量形状、权重加载的正确性、参数数量、计算量以及 KV Cache 的作用。
+
+### 1. GPT-2 small 的完整架构
+
+首先记住这六个配置参数。
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` / L | 12 | Transformer Block 数量 |
+| `n_head` | 12 | 每层 Attention Head 数量 |
+| `n_embd` / C | 768 | Hidden dimension |
+| `head_size` | 64 | 每个 Head 的维度 |
+| `vocab_size` / V | 50,257 | 词表大小 |
+| `block_size` | 1,024 | 最大上下文长度 |
+
+其中：
+
+$$
+head\_size=\frac{768}{12}=64
+$$
+
+本次实验使用一句包含 10 个 token 的文本，因此 $B=1,T=10$。
+
+#### 完整 Forward Pass 数据流
+
+![ChatGPT 生成的示意图：GPT-2 完整 Forward Pass 数据流：Input Token IDs \[1, 10\] 经 wte 与 wpe 得到 \[1, 10, 768\]，相加后穿过 Block 0 到 Block 11 共 12 层 Transformer Block，再经 ln_f 和 lm_head (768 → 50,257) 得到 \[1, 10, 50257\] 的 Logits，取最后一个位置 Argmax 得到 Token ID 13 的句号](/lessons/gpt2-forward-pass/l2-visual-1.png)
+
+这张图对应材料 2 中的实际张量形状和预测结果。
+
+注意整个模型的主干始终维持 `[B, T, C]`，直到最后的 `lm_head`，才将 768 维映射为 50,257 维。
+
+这个主干就是 **Residual Stream（残差流）**。
+
+### 2. run.py 的整体代码结构
+
+虽然实验代码超过 500 行，但真正的 forward 计算非常短。其余代码主要用于构建模型、观测内部状态以及验证结果。
+
+| 代码模块 | 职责 |
+|---|---|
+| `load_nanogpt()` | 导入固定版本的 nanoGPT |
+| `build_models()` | 构建模型并加载 GPT-2 权重 |
+| `use_explicit_attention()` | 使用显式 Attention 计算路径 |
+| `cache_kv_shapes()` | 读取 KV Cache 张量形状 |
+| `count_flops()` | 统计实际矩阵运算量 |
+| `nanogpt_full_forward()` | 执行完整 Forward Pass |
+| `register_forward_hook()` | 观测各层输入输出形状 |
+| 参数统计 | 验证 124M 参数的组成 |
+| Logits comparison | 验证两个模型的计算一致性 |
+| Prefill / Decode | 验证 KV Cache 的作用 |
+| `output.txt/json` | 保存实验结果 |
+
+实验使用固定模型版本、CPU、单线程、确定性算法以及随机种子 1337，目的是尽可能控制实验变量。
+
+这里不是重新训练 GPT-2，而是用 nanoGPT 的模型结构加载已经训练好的 GPT-2 参数，再执行推理。
+
+### 3. 构建 GPT-2 并加载真实权重
+
+#### 3.1 GPT 模型的骨架
+
+对应视频 **13:47–17:37**，以及第一张截图。
+
+将 GPT 模型的初始化部分提炼出来，可以得到以下结构：
+
+```python
+class GPT(nn.Module):
+
+    def __init__(self, config):
+        super().__init__()
+        self.config = config
+
+        self.transformer = nn.ModuleDict(dict(
+            wte=nn.Embedding(
+                config.vocab_size, config.n_embd
+            ),
+            wpe=nn.Embedding(
+                config.block_size, config.n_embd
+            ),
+            h=nn.ModuleList([
+                Block(config)
+                for _ in range(config.n_layer)
+            ]),
+            ln_f=nn.LayerNorm(config.n_embd)
+        ))
+
+        self.lm_head = nn.Linear(
+            config.n_embd,
+            config.vocab_size,
+            bias=False
+        )
+```
+
+这是为了突出结构而简化的版本，实际 nanoGPT 还包含 Dropout、Weight Tying 和参数初始化等操作。
+
+![ChatGPT 生成的示意图：nanoGPT 的 GPT 模块树：transformer ModuleDict 下有 wte (50257 × 768)、wpe (1024 × 768)、h ModuleList 中的 h\[0\] 到 h\[11\] 共 12 个 Transformer Block 和 ln_f，外加与 wte 共享权重的 lm_head (50257 × 768)](/lessons/gpt2-forward-pass/l2-visual-2.png)
+
+这里有两个重要的 PyTorch 数据结构：
+
+- `nn.ModuleDict`：通过字符串访问子模块，同时注册其中的参数。
+- `nn.ModuleList`：通过整数访问子模块，同时注册其中的参数。
+
+为什么要使用 `wte`、`wpe`、`h`、`ln_f` 这些名字？
+
+因为 Hugging Face 的 GPT-2 权重采用相同的命名结构。例如：
+
+```text
+transformer.wte.weight
+transformer.wpe.weight
+transformer.h.0.ln_1.weight
+transformer.h.0.attn.c_attn.weight
+...
+transformer.h.11.mlp.c_proj.weight
+transformer.ln_f.weight
+lm_head.weight
+```
+
+只要模块结构和名称对应，就可以通过 `state_dict` 直接定位并复制参数。
+
+第一张截图右侧打印的正是这些参数名称和形状。截图左侧的 `GPTConfig` 仍然是早期的小模型配置，视频后面才将其替换为真正的 GPT-2 small 配置。
+
+#### 3.2 加载 Hugging Face 权重
+
+对应视频 **28:09–30:33**。
+
+实验代码首先创建两个模型：
+
+```python
+model = nanogpt.GPT(config)
+
+model_hf = GPT2LMHeadModel.from_pretrained(
+    GPT2_MODEL,
+    revision=GPT2_REVISION,
+    attn_implementation="eager"
+)
+```
+
+两者的角色不同。
+
+![ChatGPT 生成的示意图：nanoGPT 与 Hugging Face 两张对比卡片：nanoGPT 是被验证的实现，结构简单、便于观测内部计算；Hugging Face 是参考实现，提供预训练权重、Logits 对照基准和 KV Cache](/lessons/gpt2-forward-pass/l2-visual-3.png)
+
+然后复制参数：
+
+```python
+for k in sd_keys_hf:
+    if any(k.endswith(w) for w in transposed):
+        assert sd_hf[k].shape[::-1] == sd[k].shape
+        with torch.no_grad():
+            sd[k].copy_(sd_hf[k].t())
+    else:
+        assert sd_hf[k].shape == sd[k].shape
+        with torch.no_grad():
+            sd[k].copy_(sd_hf[k])
+```
+
+为什么部分权重需要转置？
+
+Hugging Face GPT-2 使用的 `Conv1D` 和 PyTorch 的 `nn.Linear` 采用不同的权重存储约定。
+
+| 权重 | Hugging Face | nanoGPT |
+|---|---|---|
+| `attn.c_attn` | `[768,2304]` | `[2304,768]` |
+| `attn.c_proj` | `[768,768]` | `[768,768]` |
+| `mlp.c_fc` | `[768,3072]` | `[3072,768]` |
+| `mlp.c_proj` | `[3072,768]` | `[768,3072]` |
+
+数学上执行的是相同的线性变换：
+
+$$
+Y=XW_{\mathrm{HF}}+b
+$$
+
+$$
+Y=XW_{\mathrm{Linear}}^T+b
+$$
+
+因此：
+
+$$
+W_{\mathrm{Linear}}=W_{\mathrm{HF}}^T
+$$
+
+即使 `attn.c_proj` 是方阵，也需要转置。形状相同并不代表矩阵元素的排列相同。
+
+另外，代码过滤了 `attn.bias` 等用于 causal mask 的 buffer。这些不是训练得到的模型参数，不要与 Linear 层的可学习 bias 混淆。
+
+最后执行 `model.eval()` 和 `torch.no_grad()`：
+
+- `eval()`：让 Dropout 等模块进入推理模式。
+- `no_grad()`：不为计算构建反向传播所需的梯度图。
+
+两者承担不同的职责。
+
+### 4. Forward Pass：从 Token ID 到 Residual Stream
+
+对应视频 **30:57–33:31**，以及第二张截图。
+
+这是整节课最核心的一段代码。去掉形状记录等辅助操作之后，实验中的完整 forward 可以归纳为：
+
+```python
+def forward(idx):
+    B, T = idx.size()
+
+    pos = torch.arange(
+        0, T,
+        dtype=torch.long,
+        device=idx.device
+    )
+
+    tok_emb = model.transformer.wte(idx)
+    pos_emb = model.transformer.wpe(pos)
+
+    x = model.transformer.drop(tok_emb + pos_emb)
+
+    for block in model.transformer.h:
+        x = block(x)
+
+    x = model.transformer.ln_f(x)
+
+    logits = model.lm_head(x)
+
+    return logits
+```
+
+下面逐行理解。
+
+#### 4.1 Tokenizer：生成输入索引
+
+```python
+ids = tokenizer.encode(SENTENCE)
+
+idx = torch.tensor(
+    [ids],
+    dtype=torch.long,
+    device=device
+)
+```
+
+实验输入：
+
+```text
+The cat sat on the mat because it was tired
+```
+
+![ChatGPT 生成的示意图：10 个 Token 的位置、文本和 Token ID 网格，从 0 号 The (464) 到 9 号 tired (10032)，下方写着 idx.shape = \[1, 10\]](/lessons/gpt2-forward-pass/l2-visual-4.png)
+
+注意这里还没有进行任何神经网络计算。`idx` 只是一张整数索引表。
+
+#### 4.2 Token Embedding
+
+```python
+tok_emb = model.transformer.wte(idx)
+```
+
+权重表形状：
+
+```text
+wte.weight: [50257, 768]
+```
+
+每个 Token ID 都对应这张表的一行。
+
+![ChatGPT 生成的示意图：Embedding Table 查表过程：Token ID 464 选中 50257 行 × 768 列表格中的一行，取出 The 的 768 维向量，对 10 个 ID 分别查表得到 \[1, 10, 768\]](/lessons/gpt2-forward-pass/l2-visual-5.png)
+
+例如：
+
+```python
+wte.weight[464]   # The
+wte.weight[3797]  # cat
+wte.weight[3332]  # sat
+```
+
+形状变化：
+
+$$
+[B,T]\rightarrow[B,T,C]
+$$
+
+$$
+[1,10]\rightarrow[1,10,768]
+$$
+
+从这一刻开始，每个 token 不再只是一个整数，而是一个 768 维向量。
+
+#### 4.3 Position Embedding
+
+```python
+pos = torch.arange(0, T)
+pos_emb = model.transformer.wpe(pos)
+```
+
+`pos` 的内容：
+
+```python
+tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+```
+
+对应张量：
+
+| 张量 | Shape |
+|---|---|
+| `pos` | `[10]` |
+| `wpe.weight` | `[1024,768]` |
+| `pos_emb` | `[10,768]` |
+
+GPT-2 使用的是学习得到的绝对位置 Embedding，而不是固定的正弦位置编码。
+
+#### 4.4 两种 Embedding 相加
+
+```python
+x = model.transformer.drop(tok_emb + pos_emb)
+```
+
+![ChatGPT 生成的示意图：Token Embedding \[1,10,768\] 加上 Position Embedding \[10,768\] 得到 Residual \[1,10,768\] 的三块彩色矩阵，说明位置向量通过 Broadcasting 加到每个序列上](/lessons/gpt2-forward-pass/l2-visual-6.png)
+
+对于第 $t$ 个 token：
+
+$$
+x_{b,t}=E_{\mathrm{token}}[idx_{b,t}]
++E_{\mathrm{position}}[t]
+$$
+
+这里是逐元素相加，不是拼接，所以输出维度仍然是 768，而不是 1536。
+
+因为模型处于 `eval()` 模式，Dropout 不会随机丢弃元素。
+
+至此，Residual Stream 初始化完成。
+
+### 5. Transformer Block 内部的完整计算
+
+对应视频 **17:37–27:46** 和第一张截图中的 `Block.forward()`。
+
+原始 nanoGPT 代码只有三行：
+
+```python
+def forward(self, x):
+    x = x + self.attn(self.ln_1(x))
+    x = x + self.mlp(self.ln_2(x))
+    return x
+```
+
+但这三行包含了 Transformer 最核心的计算过程。
+
+#### 5.1 Block 的结构
+
+![ChatGPT 生成的示意图：单个 Transformer Block 的结构：Input x \[1, 10, 768\] 依次经过 LayerNorm 1 和 Causal Self-Attention、LayerNorm 2 和 MLP (768 → 3072 → 768)，两处都有绿色 Residual 支路相加，输出形状仍为 \[1, 10, 768\]](/lessons/gpt2-forward-pass/l2-visual-7.png)
+
+GPT-2 使用 **Pre-LayerNorm** 架构。
+
+LayerNorm 位于 Attention 和 MLP 之前，而不直接位于 Residual Stream 主干中。这是视频中 Karpathy 特别强调的架构变化。
+
+数学上：
+
+$$
+x'=x+\operatorname{Attention}(\operatorname{LN}_1(x))
+$$
+
+$$
+x''=x'+\operatorname{MLP}(\operatorname{LN}_2(x'))
+$$
+
+每个 Block 有两个残差连接，12 个 Block 就有 24 次这样的残差更新。
+
+#### 5.2 LayerNorm
+
+```python
+self.ln_1(x)
+```
+
+输入和输出：
+
+```text
+[1, 10, 768] → [1, 10, 768]
+```
+
+LayerNorm 对每个 token 的 768 个特征进行归一化，并应用可学习的缩放和平移参数。
+
+它不会改变 token 数量，也不会让不同 token 交换信息。
+
+#### 5.3 QKV Projection
+
+Attention 内部首先进行：
+
+```python
+q, k, v = self.c_attn(x).split(C, dim=2)
+```
+
+`c_attn` 是一个 Linear 层：
+
+```python
+nn.Linear(768, 2304)
+```
+
+这里的 2304 来自：
+
+$$
+3\times768=2304
+$$
+
+![ChatGPT 生成的示意图：c_attn 把 \[1, 10, 768\] 投影成 \[1, 10, 2304\]，切成 Q、K、V 各 768 维，再经 split、view、transpose 变成三个 \[1, 12, 10, 64\] 的多头张量](/lessons/gpt2-forward-pass/l2-visual-8.png)
+
+各自经历的形状变化为：
+
+```text
+[1, 10, 768]
+      ↓ view
+[1, 10, 12, 64]
+      ↓ transpose(1, 2)
+[1, 12, 10, 64]
+```
+
+Karpathy 在视频中将这些操作解释为把 Head 维度变成另一个 Batch 维度。
+
+这使 PyTorch 可以并行处理所有 12 个 Attention Head，而不需要为每个 Head 单独编写循环。
+
+#### 5.4 Attention Scores 和 Causal Mask
+
+```python
+att = (q @ k.transpose(-2, -1)) / math.sqrt(64)
+
+att = att.masked_fill(
+    causal_mask == 0,
+    float("-inf")
+)
+
+att = F.softmax(att, dim=-1)
+```
+
+形状计算：
+
+$$
+[1,12,10,64]\times[1,12,64,10]
+$$
+
+$$
+=[1,12,10,10]
+$$
+
+这里的两个 10 分别代表 Query Position 和 Key Position。
+
+![ChatGPT 生成的交互图 (截图)：10 × 10 的 Causal Attention 可见范围矩阵，滑块选中第 6 个 Query Token because，它能看到 The 到 because 共 7 个位置，后面 3 个未来位置被屏蔽](/lessons/gpt2-forward-pass/l2-visual-9.png)
+
+每个 token 可以关注自身和之前的 token，但不能看到未来。
+
+例如 `because` 可以读取 `The cat sat on the mat because` 的信息，却不能读取 `it was tired` 的信息。
+
+这就是 GPT-2 自回归预测能够成立的基础。
+
+#### 5.5 Attention 加权求和
+
+```python
+y = att @ v
+```
+
+形状：
+
+$$
+[1,12,10,10]\times[1,12,10,64]
+$$
+
+$$
+=[1,12,10,64]
+$$
+
+随后合并所有 Head：
+
+```python
+y = y.transpose(1, 2).contiguous().view(B, T, C)
+
+y = self.c_proj(y)
+```
+
+```text
+[1, 12, 10, 64]
+       ↓ transpose
+[1, 10, 12, 64]
+       ↓ view
+[1, 10, 768]
+       ↓ c_proj
+[1, 10, 768]
+```
+
+最后执行：
+
+```python
+x = x + y
+```
+
+Attention 获得的上下文信息被写回 Residual Stream。
+
+#### 5.6 MLP：对每个 Token 独立计算
+
+原始代码：
+
+```python
+class MLP(nn.Module):
+
+    def forward(self, x):
+        x = self.c_fc(x)
+        x = self.gelu(x)
+        x = self.c_proj(x)
+        x = self.dropout(x)
+        return x
+```
+
+形状变化：
+
+![ChatGPT 生成的示意图：MLP 的维度变化：768 经 c_fc 扩展到 3072，经 GELU 后由 c_proj 投影回 768，形状为 \[1,10,768\] → \[1,10,3072\] → \[1,10,768\]](/lessons/gpt2-forward-pass/l2-visual-10.png)
+
+MLP 先将每个 token 的特征维度扩展为原来的四倍，经过非线性激活，再投影回 768 维。
+
+$$
+\operatorname{MLP}(x)=
+W_2\operatorname{GELU}(W_1x+b_1)+b_2
+$$
+
+它不在 Token 之间传递信息。
+
+#### 5.7 Attention 与 MLP 的本质区别
+
+这是视频 **19:40–20:43** 中非常重要的理解方式。
+
+![ChatGPT 生成的示意图：Attention 与 MLP 的对比：左图 Attention (Reduce) 中 5 个 Token 之间有交叉连线，表示交换信息、聚合上下文；右图 MLP (Map) 中每个 Token 只有竖直连线，表示独立处理](/lessons/gpt2-forward-pass/l2-visual-11.png)
+
+可以把整个 Transformer 理解为反复执行：
+
+```text
+通信 → 计算 → 通信 → 计算 → ...
+```
+
+Attention 负责通信，MLP 负责计算，Residual Stream 负责保存并传递不断更新的表示。
+
+### 6. 连续经过 12 个 Block
+
+```python
+for block in model.transformer.h:
+    x = block(x)
+```
+
+材料中的真实输出：
+
+```text
+h[ 0]  in [1, 10, 768]  out [1, 10, 768]
+h[ 1]  in [1, 10, 768]  out [1, 10, 768]
+h[ 2]  in [1, 10, 768]  out [1, 10, 768]
+...
+h[11]  in [1, 10, 768]  out [1, 10, 768]
+```
+
+12 层的结构相同，但每层拥有各自的 Attention、MLP 和 LayerNorm 参数。
+
+形状没有变化，不代表内容没有变化。
+
+![ChatGPT 生成的示意图：Residual Stream 从 Input 经 Block 0、Block 1 一直到 Block 11，每一步都是 1×10×768 的彩色矩阵，形状不变而数值不断更新](/lessons/gpt2-forward-pass/l2-visual-12.png)
+
+这就是深度学习中的深度：同一个表示空间内连续进行多层有参数的变换。
+
+实验通过 `register_forward_hook()` 自动记录每个 Block 的实际输入输出形状：
+
+```python
+def block_hook(_m, inputs, output):
+    block_io.append((
+        shape(inputs[0]),
+        shape(output)
+    ))
+```
+
+Hook 相当于安装在模块上的观察器。当模块执行 forward 时，它可以读取输入和输出，而不需要修改模型源代码。
+
+这里有一个测量细节：实验中的 QKV 形状是按照实际 `c_attn` 输出形状重新执行 `split/view/transpose` 得到的；两次残差相加的形状则由分支输出形状和 Block 结构确认，并不是每一步都直接安装了 Hook。
+
+### 7. Final LayerNorm 与 LM Head
+
+#### 7.1 Final LayerNorm
+
+```python
+x = model.transformer.ln_f(x)
+```
+
+形状：
+
+```text
+[1, 10, 768] → [1, 10, 768]
+```
+
+这是 GPT-2 相对于原始 Transformer 架构的另一个变化：在输出分类器之前增加一个最终 LayerNorm。
+
+#### 7.2 LM Head
+
+```python
+logits = model.lm_head(x)
+```
+
+其定义是：
+
+```python
+nn.Linear(768, 50257, bias=False)
+```
+
+矩阵乘法：
+
+$$
+\underbrace{X}_{10\times768}
+\underbrace{W^T}_{768\times50257}
+=
+\underbrace{Z}_{10\times50257}
+$$
+
+![ChatGPT 生成的示意图：lm_head 的矩阵乘法：Hidden 10 × 768 乘以 Wᵀ 768 × 50257 得到 Logits 10 × 50257，并标出最后一个位置的 50257 个分数](/lessons/gpt2-forward-pass/l2-visual-13.png)
+
+因此最终输出：
+
+```text
+logits.shape = [1, 10, 50257]
+```
+
+每个位置都有一组 50,257 个分数，用来预测下一个 token，而不是当前 token。
+
+| Logits 位置 | 已知的最后一个 Token | 预测目标 |
+|---:|---|---|
+| 0 | `The` | 下一个 Token |
+| 1 | `cat` | 下一个 Token |
+| 2 | `sat` | 下一个 Token |
+| … | … | … |
+| 8 | `was` | 下一个 Token |
+| 9 | `tired` | 整段 Prompt 之后的 Token |
+
+由于 causal mask，每个位置都只能根据对应前缀进行预测。
+
+#### 7.3 为什么推理通常只需要最后一行？
+
+nanoGPT 原始 `GPT.forward()` 中有这样一段优化：
+
+```python
+if targets is not None:
+    logits = self.lm_head(x)
+    ...
+else:
+    logits = self.lm_head(x[:, [-1], :])
+    loss = None
+```
+
+没有训练目标时，只对最后一个位置执行 `lm_head`。
+
+形状变化：
+
+```text
+训练或完整观测：
+
+[1, 10, 768] → [1, 10, 50257]
+
+生成时：
+
+[1, 10, 768]
+      ↓ 取最后一个位置
+[1, 1, 768]
+      ↓ lm_head
+[1, 1, 50257]
+```
+
+这里使用 `[-1]` 而不是 `-1`，是为了保留 Time 维度。
+
+实验对比了这两条计算路径：
+
+```text
+max abs difference: 1.831e-04
+```
+
+结果说明在本次实验中，两种方式得到的最后位置 Logits 仅有很小的浮点计算差异。
+
+但要特别注意：**只计算最后一个位置的 LM Head，并不等于使用了 KV Cache。** 前面的 12 个 Block 仍然处理了完整的 10 个 token。
+
+#### 7.4 实际预测结果
+
+![ChatGPT 生成的示意图：输入 Prompt The cat sat on the mat because it was tired，得分最高的下一个 Token 是句号 (Token ID 13)，拼接后句子以句号结尾](/lessons/gpt2-forward-pass/l2-visual-14.png)
+
+代码：
+
+```python
+next_id = logits_all[0, -1].argmax().item()
+next_tok = tokenizer.decode([next_id])
+```
+
+这是 Greedy Decoding，即直接选择分数最高的 Token。本次实验没有使用 temperature、top-k 或随机采样。
+
+至此，从 Token ID 到预测下一个 Token 的全过程已经完成。
+
+### 8. GPT-2 的 124M 参数到底来自哪里？
+
+材料 2 的第二组实验专门验证参数数量。
+
+#### 8.1 总体参数分布
+
+![ChatGPT 生成的示意图：GPT-2 small 共 124,439,808 个参数的分布条：Transformer Blocks 85,054,464 (68.350%)、Token Embedding 38,597,376 (31.017%)、Position Embedding 786,432 (0.632%)、Final LayerNorm 1,536 (0.001%)](/lessons/gpt2-forward-pass/l2-visual-15.png)
+
+总参数量：
+
+$$
+N=VC+1024C+12N_{\mathrm{block}}+2C
+$$
+
+#### 8.2 一个 Transformer Block 的参数量
+
+对于 `nn.Linear(in, out)`，如果包含 bias：
+
+$$
+N=in\times out+out
+$$
+
+根据这个公式，可以计算一个 Block 中所有模块的参数量。
+
+| 模块 | 参数公式 | 参数数量 |
+|---|---|---:|
+| `ln_1` | $2C$ | 1,536 |
+| `attn.c_attn` | $3C^2+3C$ | 1,771,776 |
+| `attn.c_proj` | $C^2+C$ | 590,592 |
+| `ln_2` | $2C$ | 1,536 |
+| `mlp.c_fc` | $4C^2+4C$ | 2,362,368 |
+| `mlp.c_proj` | $4C^2+C$ | 2,360,064 |
+| **合计** | $12C^2+13C$ | **7,087,872** |
+
+![ChatGPT 生成的示意图：单个 Block 的参数分布条形图：MLP c_fc 33.33%、MLP c_proj 33.30%、Attention c_attn 25.00%、Attention c_proj 8.33%、LayerNorm × 2 仅 0.04%](/lessons/gpt2-forward-pass/l2-visual-16.png)
+
+可以发现，一个 Block 中约三分之二的参数来自 MLP，而不是 Attention。
+
+这对于后续理解 LLM 推理的权重读取量非常重要。
+
+#### 8.3 Weight Tying
+
+实验代码：
+
+```python
+tied = (
+    model.lm_head.weight.data_ptr()
+    == model.transformer.wte.weight.data_ptr()
+)
+```
+
+实际输出：
+
+```text
+tied: True
+```
+
+![ChatGPT 生成的示意图：一个形状为 \[50257, 768\]、含 38,597,376 个参数的 Shared Weight Tensor 同时作为输入阶段的 wte.weight (ID → Vector) 和输出阶段的 lm_head.weight (Vector → Logits)](/lessons/gpt2-forward-pass/l2-visual-17.png)
+
+同一个权重矩阵承担两种用途：输入阶段用于查表，输出阶段用于矩阵乘法。
+
+因此，`lm_head` 虽然拥有一个形状为 `[50257,768]` 的权重，但它不增加独立参数数量。
+
+![ChatGPT 生成的示意图：Weight Tying 对参数量的影响：不共享权重时为 163.04M，GPT-2 共享权重后为 124.44M，减少 38,597,376 个独立参数](/lessons/gpt2-forward-pass/l2-visual-18.png)
+
+两种实现最终都统计出完全相同的 124,439,808 个参数。
+
+#### 8.4 参数量与权重显存的关系
+
+$$
+Memory_{\mathrm{weights}}
+=N_{\mathrm{params}}\times Bytes_{\mathrm{dtype}}
+$$
+
+![ChatGPT 生成的交互图 (截图)：GPT-2 权重显存计算器，可切换 FP32、FP16、BF16、INT8、INT4，当前选 FP16 时 124,439,808 个参数 × 2 Bytes 为 237.35 MiB (248,879,616 Bytes)](/lessons/gpt2-forward-pass/l2-visual-19.png)
+
+材料中的实际计算结果是 FP32 约 474.7 MiB，BF16 约 237.4 MiB。
+
+这还不是模型运行时的完整显存需求，后面还需要加上 KV Cache、Activations 和运行时的额外开销。
+
+### 9. 如何验证自己的 GPT-2 实现是正确的？
+
+仅仅能够运行 forward 并不意味着实现正确。
+
+所以实验将 nanoGPT 和 Hugging Face 的 Logits 逐元素比较：
+
+```python
+hf_out = model_hf(
+    input_ids=idx,
+    use_cache=False
+)
+
+hf_logits = hf_out.logits
+
+diff_hf = (
+    logits_all - hf_logits
+).abs().max().item()
+```
+
+比较的是：
+
+$$
+\max_i|z_i^{nanoGPT}-z_i^{HF}|
+$$
+
+两个输出各自包含 502,570 个 Logit 数值。
+
+#### 9.1 GELU 引起的差异
+
+实验第一次比较时发现：
+
+| 实现 | 最大绝对误差 | 所有位置 Argmax 一致 |
+|---|---:|---|
+| nanoGPT Exact GELU | 0.07488 | True |
+| nanoGPT Tanh GELU | 0.00000 | True |
+
+原因是 vendored nanoGPT 使用：
+
+```python
+nn.GELU()
+```
+
+而 GPT-2 原始实现采用：
+
+```python
+nn.GELU(approximate="tanh")
+```
+
+两种 GELU 的计算公式不同。
+
+Exact GELU：
+
+$$
+\operatorname{GELU}(x)
+=x\Phi(x)
+$$
+
+Tanh Approximation：
+
+$$
+\frac{x}{2}
+\left(
+1+\tanh\left[
+\sqrt{\frac{2}{\pi}}
+(x+0.044715x^3)
+\right]
+\right)
+$$
+
+![ChatGPT 生成的交互图 (截图)：Exact GELU 与 Tanh GELU 两条几乎重合的曲线，滑块把输入 x 设为 -2.0，Exact 为 -0.0455001、Tanh 为 -0.0454023，绝对差异 0.00009782](/lessons/gpt2-forward-pass/l2-visual-20.png)
+
+从曲线上几乎看不出差异，但是经过 12 层 MLP 以及后续运算，这些细微差异可以反映在最终 Logits 上。
+
+将所有 MLP 的 GELU 暂时替换为 Tanh 版本后，本次运行报告最大误差为 `0.000e+00`。
+
+这与视频 **20:43–23:48** 的讲解直接对应：如果目标是复现 GPT-2，就不仅要加载相同权重，还需要使用相同的数学运算。
+
+#### 9.2 为什么 Logits 全部是负数？
+
+真实输出：
+
+```text
+Hugging Face logits range from -164.65 to -31.86
+```
+
+这完全正常，因为 Logits 不是概率。
+
+Softmax 只关心相对差异：
+
+$$
+\operatorname{softmax}(z)
+=\operatorname{softmax}(z+c)
+$$
+
+所有 Logit 同时加上一个常数，不会改变最终概率分布。
+
+因此，全部是负数并不影响模型正常生成。
+
+### 10. Forward Pass 的 FLOPs
+
+这一部分开始直接进入 LLM Inference Engineering。
+
+FLOPs（Floating Point Operations）表示浮点运算次数。本实验采用的计数规则是一次乘法和一次加法合计 2 FLOPs。
+
+#### 10.1 为什么经常说一次 Forward 约等于 2N？
+
+对于一个 Linear 层：
+
+$$
+Y=XW^T
+$$
+
+每个输出元素都需要计算一个点积。
+
+矩阵中每个权重，对单个 token 的线性投影大致贡献一次乘法和一次加法。
+
+因此，对于拥有 $N$ 个参数的模型，常见的单 token forward 估算是：
+
+$$
+FLOPs\approx 2N
+$$
+
+GPT-2 small：
+
+$$
+2\times124,439,808
+$$
+
+$$
+=248,879,616
+$$
+
+即约 249 MFLOPs。
+
+但这只是近似公式。
+
+#### 10.2 更准确地统计 Weight Matmul
+
+Embedding 是查表，而不是普通矩阵乘法。LayerNorm、Bias 等参数也不能简单按照每个参数 2 FLOPs 来统计。
+
+真正参与权重矩阵乘法的是：
+
+| 模块 | 权重元素数量 |
+|---|---:|
+| 每层 QKV Projection | $3C^2$ |
+| 每层 Attention Projection | $C^2$ |
+| 每层 MLP Expansion | $4C^2$ |
+| 每层 MLP Projection | $4C^2$ |
+| LM Head | $VC$ |
+
+因此：
+
+$$
+N_{\mathrm{matmul}}=12L C^2+VC
+$$
+
+代入 GPT-2 的配置：
+
+$$
+N_{\mathrm{matmul}}=123,532,032
+$$
+
+$$
+F_{\mathrm{weights}}=247,064,064
+$$
+
+注意：Weight Tying 节省的是参数存储，不会消除 LM Head 的矩阵乘法。
+
+#### 10.3 Attention 额外的 FLOPs
+
+除了权重投影，Attention 还有两个依赖上下文长度的矩阵乘法：
+
+$$
+QK^T
+$$
+
+以及：
+
+$$
+AV
+$$
+
+如果一个 Query 可以读取 $n$ 个 Key 和 Value，那么所有 Head 合计、所有层合计的额外计算量为：
+
+$$
+F_{\mathrm{attention}}=4nCL
+$$
+
+GPT-2 small 中：
+
+$$
+4\times768\times12=36,864
+$$
+
+因此单个 Decode Token 的矩阵乘法 FLOPs 近似为：
+
+$$
+F_{\mathrm{decode}}(n)
+=247,064,064+36,864n
+$$
+
+![ChatGPT 生成的交互图 (截图)：上下文长度与 Decode 计算量，滑块设为 Context Length 1,024 时单个 Token 需 284.813 MFLOPs，其中 Weight Matmul 247.064 M、Attention 37.749 M，Attention 占比 13.25%，下方面积图显示 FLOPs 随上下文长度增长](/lessons/gpt2-forward-pass/l2-visual-21.png)
+
+在 1024 Token 的上下文中，Attention 额外计算约占单 Token 总矩阵乘法 FLOPs 的 13.3%。
+
+#### 10.4 实际测量结果
+
+本次 Prompt 有 10 个 Token。
+
+因为显式 Attention 实现先计算完整的 $T\times T$ 矩阵，再进行 Mask，所以计算量公式为：
+
+$$
+F_{\mathrm{prefill}}
+=T F_{\mathrm{weights}}+4T^2CL
+$$
+
+代入：
+
+$$
+=10\times247,064,064
++4\times10^2\times768\times12
+$$
+
+![ChatGPT 生成的示意图：两张数值卡片：公式计算和 FlopCounterMode 测量的结果都是 2.4743 G (2,474,327,040 FLOPs)](/lessons/gpt2-forward-pass/l2-visual-22.png)
+
+两个结果完全一致。
+
+这里的相等是指本实验统计范围内的矩阵乘法 FLOPs，不代表 LayerNorm、GELU、Softmax 等操作没有计算成本。
+
+为了便于观测和计数，实验通过 `use_explicit_attention()` 关闭了 Flash Attention 路径。因此不能直接把这里的 FLOPs 和中间张量分配方式视为所有生产级 Attention Kernel 的实际执行行为。
+
+### 11. Prefill 与 Decode：一次 Forward 如何变成连续推理？
+
+这是本节与后续 LLM 推理系统最直接的连接点。
+
+虽然本段视频主要讲解模型结构和 Forward Pass，但实验代码进一步使用 Hugging Face 演示了 KV Cache。
+
+#### 11.1 Prefill
+
+第一次输入完整 Prompt：
+
+```python
+prefill = model_hf(
+    input_ids=idx,
+    use_cache=True,
+    output_attentions=True
+)
+```
+
+```text
+Input:  [1, 10]
+Logits: [1, 10, 50257]
+```
+
+在计算过程中，每一层的 Key 和 Value 都保存到 KV Cache 中。
+
+第 0 层的 Cache：
+
+```text
+K: [1, 12, 10, 64]
+V: [1, 12, 10, 64]
+```
+
+从最后一行 Logits 中选择得到：
+
+```text
+next_id = 13
+next_token = "."
+```
+
+#### 11.2 Decode
+
+第二次 Forward 不需要再输入完整的 Prompt。
+
+只输入刚刚生成的 Token：
+
+```python
+step_ids = torch.tensor([[next_id]])
+step_pos = torch.tensor([[T]])
+
+decode = model_hf(
+    input_ids=step_ids,
+    position_ids=step_pos,
+    cache=cache,
+    use_cache=True,
+    output_attentions=True
+)
+```
+
+新 Token 的 Position 是 10，而不是 0。
+
+旧的 K、V 来自 Cache，新 Token 只需计算自己的 Q、K、V。
+
+![ChatGPT 生成的交互图 (截图)：Prefill 与 Decode 的 Attention 形状，当前选中 Prefill 标签：10 Queries × 10 Keys 的下三角可见区域，Attention 为 \[1, 12, 10, 10\]，Input IDs \[1, 10\]、Layer KV Cache \[1, 12, 10, 64\]、Logits \[1, 10, 50257\]、FLOPs 2,474,327,040](/lessons/gpt2-forward-pass/l2-visual-23.png)
+
+两种计算模式的完整输出对比：
+
+| 项目 | Prefill | Decode |
+|---|---|---|
+| 输入 | `[1,10]` | `[1,1]` |
+| Position | 0–9 | 10 |
+| Attention | `[1,12,10,10]` | `[1,12,1,11]` |
+| K Cache | `[1,12,10,64]` | `[1,12,11,64]` |
+| V Cache | `[1,12,10,64]` | `[1,12,11,64]` |
+| Logits | `[1,10,50257]` | `[1,1,50257]` |
+
+最关键的变化是 Attention 从方阵变成了非方阵：
+
+$$
+[10,10]\rightarrow[1,11]
+$$
+
+因为历史 Token 已经处理过了，现在只有一个新的 Query，需要与 11 个 Key 交互。
+
+这里也将前面学习的非方阵矩阵乘法应用到了实际推理系统中。
+
+#### 11.3 KV Cache 到底节省了多少计算？
+
+实验还执行了一次不使用 Cache 的完整 11 Token Forward，用于比较。
+
+![ChatGPT 生成的示意图：计算同一下一位置 Logits 的 FLOPs 对比：不用 KV Cache 为 2.722 G，使用 KV Cache 为 0.247 G，计算量相差 11.0 倍，FLOPs 减少 90.9%](/lessons/gpt2-forward-pass/l2-visual-24.png)
+
+两种方式得到的最后位置 Logits 的最大差异是：
+
+```text
+4.120e-04
+```
+
+说明本次实验中，使用 Cache 和完整重新计算得到了数值上近似一致的结果。
+
+这里的 11 倍是实验中两条具体计算路径的 FLOPs 比值，不是实际生成速度提升 11 倍。无 Cache 对照还计算了所有位置的 LM Head，而优化后的无 Cache 实现可以只计算最后一个位置。
+
+#### 11.4 KV Cache 的显存成本
+
+KV Cache 是典型的空间换时间。
+
+每个 Token 在每层保存一个 Key 向量和一个 Value 向量，因此：
+
+$$
+Memory_{\mathrm{KV/token}}
+=2LC\times Bytes_{\mathrm{dtype}}
+$$
+
+对于 FP32：
+
+$$
+2\times12\times768\times4
+$$
+
+$$
+=73,728\ Bytes
+$$
+
+即每个 Token 需要 72 KiB 的 KV Cache。
+
+![ChatGPT 生成的交互图 (截图)：GPT-2 Weight + KV Cache 显存估算器，选中 BF16、Batch Size 1、Context Length 1024 Tokens 时共 273.35 MiB，其中 Model Weights 237.35 MiB、KV Cache 36.00 MiB，每序列每 Token 的 Cache 增量为 36 KiB](/lessons/gpt2-forward-pass/l2-visual-25.png)
+
+模型权重大小固定，而 KV Cache 随 Batch Size 和 Context Length 线性增长。
+
+这就是后面学习 KV Cache Management、PagedAttention 和 Continuous Batching 的基础。
+
+### 12. 将实验代码与视频对应起来
+
+| 视频时间 | 视频讲解重点 | 实验代码 |
+|---|---|---|
+| 13:47–17:37 | GPT-2 整体架构 | `GPT`、`ModuleDict`、`ModuleList` |
+| 17:37–20:43 | Pre-LayerNorm 与残差流 | `Block.forward()` |
+| 20:43–23:48 | MLP 与 GELU | `MLP`、GELU 对照实验 |
+| 23:48–27:46 | Multi-Head Attention | `c_attn`、`split`、`view`、`transpose` |
+| 28:09–30:33 | 加载预训练权重 | `build_models()` |
+| 30:57–33:31 | 完整 Forward Pass | `nanogpt_full_forward()` |
+| 本节实验扩展 | 参数与显存统计 | `numel()`、`data_ptr()` |
+| 本节实验扩展 | FLOPs 统计 | `FlopCounterMode` |
+| 本节实验扩展 | Prefill 与 Decode | Hugging Face KV Cache |
+
+视频解决的是如何实现 GPT-2；实验在此基础上进一步解决如何验证、观测和量化 GPT-2 的推理过程。
+
+### 13. 本节需要掌握的完整 Shape Cheat Sheet
+
+这是最值得记住的一张表。
+
+| Operation | 通用 Shape | GPT-2 本次实验 |
+|---|---|---|
+| Token IDs | `[B,T]` | `[1,10]` |
+| Token Embedding | `[B,T,C]` | `[1,10,768]` |
+| Position Embedding | `[T,C]` | `[10,768]` |
+| Residual Stream | `[B,T,C]` | `[1,10,768]` |
+| LayerNorm | `[B,T,C]` | `[1,10,768]` |
+| QKV Projection | `[B,T,3C]` | `[1,10,2304]` |
+| Q、K、V | `[B,H,T,D]` | `[1,12,10,64]` |
+| Attention Matrix | `[B,H,T,T]` | `[1,12,10,10]` |
+| Attention Weighted Sum | `[B,H,T,D]` | `[1,12,10,64]` |
+| Head Concatenation | `[B,T,C]` | `[1,10,768]` |
+| Attention Projection | `[B,T,C]` | `[1,10,768]` |
+| Residual Addition | `[B,T,C]` | `[1,10,768]` |
+| MLP Expansion | `[B,T,4C]` | `[1,10,3072]` |
+| GELU | `[B,T,4C]` | `[1,10,3072]` |
+| MLP Projection | `[B,T,C]` | `[1,10,768]` |
+| Residual Addition | `[B,T,C]` | `[1,10,768]` |
+| Block × 12 | `[B,T,C]` | `[1,10,768]` |
+| Final LayerNorm | `[B,T,C]` | `[1,10,768]` |
+| LM Head | `[B,T,V]` | `[1,10,50257]` |
+| Last Position Logits | `[B,1,V]` | `[1,1,50257]` |
+
+### 14. 自测：确认是否真正读懂 Forward Pass
+
+![ChatGPT 生成的交互图 (截图)：Implementation Quiz 共 6 道单选题 (0 / 6)，涉及 12 层后形状不变的原因、lm_head 权重共享与 FLOPs、B=4 T=20 时的 Logits 形状、Decode 时的 Attention 形状、nanoGPT 与 Hugging Face 的 Logits 差异和只算最后位置的含义](/lessons/gpt2-forward-pass/l2-visual-26.png)
+
+---
+
+### 15. 建立 Inference Engineer 的心智模型
+
+经过这一节，应该能够从三个层次理解同一个 GPT-2 Forward Pass。
+
+![ChatGPT 生成的示意图：理解 Forward Pass 的三个层次：Model Architecture 层 (Embedding → Attention → MLP → LM Head)、Tensor Operation 层 (Lookup、Matmul、Split、View、Transpose、Softmax、Add) 和 System Performance 层 (FLOPs、Weight Memory、KV Cache、Memory Bandwidth)](/lessons/gpt2-forward-pass/l2-visual-27.png)
+
+第三个层次，就是后面学习 Roofline Model、GPU Kernel、Inference Engine 和 vLLM 时的主要视角。
+
+本次讲解依据你提供的源代码、真实运行输出、视频字幕和截图，没有重新下载模型并独立执行实验。图中的中间激活和 Attention 颜色为结构示意，具体参数数量、张量形状和实验误差均以材料中的输出为依据。
+
+**本节核心结论：** LLM 推理系统所做的大量优化，本质上都是围绕这一次 Forward Pass 展开的。在保持模型数学计算语义的前提下，尽可能减少重复计算、内存访问、数据搬运和硬件资源浪费。
+{/* chatgpt:end l2 */}
 
 ## L3 Frontier · 前沿研究与生产实现 [#l3]
 
-本节课还在制作中。
+- **原始论文**：
+  - Radford, Wu, Child, Luan, Amodei, Sutskever, 2019，*Language Models are Unsupervised Multitask Learners* (GPT-2 技术报告)，§2.3 Model 和表 2 (模型尺寸)。[OpenAI PDF](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)
+  - Vaswani et al., 2017，*Attention Is All You Need*，§3 Model Architecture 开头、§3.1 Encoder and Decoder Stacks、§3.4 Embeddings and Softmax。[arXiv:1706.03762](https://arxiv.org/abs/1706.03762)
+- **生产实现**：vLLM，固定在 commit [`aee6269`](https://github.com/vllm-project/vllm/tree/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e) (2026-11-28)：
+  - `GPT2Attention`：一个 `c_attn` 同时算出 q、k、v 再 `chunk` 成三份，交给 `Attention` 层 (KV Cache 写入、因果遮挡和 attention kernel 都在那里面)：[`models/gpt2.py` L71-L112](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L71-L112)
+  - `GPT2Block`：Pre-LN 的两次 residual 相加，`residual` 单独存成一个张量：[`models/gpt2.py` L148-L182](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L148-L182)
+  - `GPT2Model.forward`：位置由调用方传入 (`position_ids`)，wte 加 wpe，按 pipeline parallel 的分段只跑本卡负责的那几层，最后一段做 ln_f，不算 logits：[`models/gpt2.py` L224-L247](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L224-L247)
+  - 加载 Hugging Face 权重：`hf_to_vllm_mapper` 丢掉 `attn.bias` 这类 mask buffer ([`models/gpt2.py` L187-L190](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L187-L190))，`load_weights` 把 Conv1D 权重转置后交给加载器 ([L249-L266](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L249-L266))
+  - `GPT2LMHeadModel`：lm_head 和 wte 绑定 (weight tying)，logits 由单独的 `compute_logits` 计算：[`models/gpt2.py` L269-L313](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L269-L313)
+  - 调用方：`input_ids` 和 `positions` 是所有请求的 token 拼成的一维缓冲区：[`v1/worker/gpu/model_runner.py` L1682-L1685](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/model_runner.py#L1682-L1685)；forward 之后只取 `logits_indices` 指定的行去算 logits：[L1764-L1766](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/model_runner.py#L1764-L1766)
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：GPT-2 技术报告 §2.3 和表 2、Attention Is All You Need §3 开头、§3.1 和 §3.4 的原文，以及上面这些 vLLM 源码摘录；要求它讲清楚生产引擎相对论文的模型描述和 nanoGPT 的最小实现做了哪些设计取舍，并标出论文小节和源码行号。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l3 */}
+我会按模型数学结构、张量布局、KV Cache、并行执行和 logits 计算拆开对照，并区分论文明确规定的内容与 vLLM 的工程取舍。
+
+### GPT-2 Forward Pass · 第三层 Frontier
+
+#### 1. 核心：从模型架构到推理执行系统
+
+从 Transformer 论文到 GPT-2，再到 nanoGPT 和 vLLM，可以分为三个不同的层次：
+
+- **论文（Architecture）**：定义模型应该进行什么数学运算。
+- **nanoGPT（Model Implementation）**：将数学运算直接翻译成容易理解的 PyTorch 代码。
+- **vLLM（Inference Engine）**：在保持模型数学语义的前提下，重新组织计算、显存、缓存和请求调度。
+
+vLLM 并没有重新设计 GPT-2 的神经网络。它主要改变的是 **forward pass 的执行方式和模块之间的职责边界**。
+
+![ChatGPT 生成的示意图：Paper、nanoGPT、vLLM 三列并排，每列都是输入、Embedding、Transformer (Attention、MLP)、输出，输入分别是 Token、\[B, T\]、\[N\]，输出分别是 Output、LM Head、Selected rows，底部标注模型语义、张量运算、执行优化，vLLM 列额外标出 Cache · Parallelism](/lessons/gpt2-forward-pass/l3-visual-1.png)
+
+以下以你提供的两篇论文摘录和固定 commit 的 vLLM 源码为依据。源码行号均对应 `aee626948eb7ed4f6accc61b4dc73d7ca2ca583e`，而非随时变化的 main 分支。
+
+---
+
+#### 2. 从论文到 GPT-2：哪些数学结构必须保留？
+
+##### 2.1 从 Encoder-Decoder 到 Decoder-only
+
+**论文出处：** [Attention Is All You Need](https://arxiv.org/abs/1706.03762)，Section 3、Section 3.1；[Language Models are Unsupervised Multitask Learners](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)，Section 2.3。
+
+原始 Transformer 面向序列到序列任务，包含 Encoder 和 Decoder。GPT-2 面向自回归语言建模，因此只需要 Decoder-only 结构，并删除针对 Encoder 输出的 cross-attention。
+
+![ChatGPT 生成的示意图：左边 Transformer 2017 有 Encoder × 6 和 Decoder Block × 6 (Causal Self-Attention、Cross-Attention、MLP / FFN)，右边 GPT-2 是 Decoder Block × 12，其中 Cross-Attention 被红线划掉，底部分别标注序列到序列和 Next-token prediction](/lessons/gpt2-forward-pass/l3-visual-2.png)
+
+vLLM 直接在初始化时限制了这一结构：
+
+```python
+assert not config.add_cross_attention
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L199–L202。
+
+这不是 vLLM 为了加速而删除了一个 GPT-2 的计算模块，而是 GPT-2 本身就不需要这个模块。
+
+##### 2.2 从 Post-LN 到 Pre-LN
+
+原始 Transformer 的 Section 3.1 定义了 Post-LN：
+
+$$
+x'=\operatorname{LN}(x+F(x))
+$$
+
+GPT-2 技术报告 Section 2.3 将 LayerNorm 移到每个子层的输入端：
+
+$$
+x'=x+F(\operatorname{LN}(x))
+$$
+
+![ChatGPT 生成的示意图：Post-LN 与 Pre-LN 对比，左边 x 先经过 F(x)，与残差相加后再做 LayerNorm，右边 x 先做 LayerNorm 再经过 F(LN(x))，最后与橙色残差路径相加得到 Output](/lessons/gpt2-forward-pass/l3-visual-3.png)
+
+nanoGPT 的实现：
+
+```python
+x = x + self.attn(self.ln_1(x))
+x = x + self.mlp(self.ln_2(x))
+```
+
+vLLM 的实现：
+
+```python
+residual = hidden_states
+hidden_states = self.ln_1(hidden_states)
+attn_output = self.attn(hidden_states)
+hidden_states = attn_output + residual
+
+residual = hidden_states
+hidden_states = self.ln_2(hidden_states)
+feed_forward_hidden_states = self.mlp(hidden_states)
+hidden_states = residual + feed_forward_hidden_states
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L167–L182。
+
+二者在数学上完全等价。vLLM 显式保存 `residual`，但这并不意味着额外复制了一份张量；Python 变量赋值本身只是保存张量引用。
+
+另外，GPT-2 的 12 个 Block 之后还有一个最终的 `ln_f`，对应 GPT-2 技术报告 Section 2.3 提到的额外 LayerNorm。
+
+```python
+hidden_states = self.ln_f(hidden_states)
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L246–L247。
+
+Pre-LN 是模型训练时确定的架构，主要有利于深层网络的梯度传播和训练稳定性。推理引擎必须保持它，不能随意交换 LayerNorm 和 Residual 的顺序，否则预训练权重的数学语义就会发生变化。
+
+同理，GPT-2 报告 Section 2.3 中的残差层初始化缩放 $1/\sqrt{N}$ 是训练初始化策略，不是在加载完成的权重上每次 forward 都重新执行的操作。
+
+---
+
+#### 3. 第一个工程取舍：从 [B, T] 变成 [N]
+
+这是 nanoGPT 与生产推理引擎之间最重要的区别之一。
+
+##### nanoGPT：以序列为计算单位
+
+```python
+B, T = idx.size()
+
+pos = torch.arange(0, T, device=idx.device)
+
+tok_emb = self.transformer.wte(idx)
+pos_emb = self.transformer.wpe(pos)
+
+x = tok_emb + pos_emb
+```
+
+张量形状为：
+
+| Tensor | Shape |
+|---|---|
+| Token IDs | `[B, T]` |
+| Position IDs | `[T]` |
+| Token Embeddings | `[B, T, 768]` |
+| Position Embeddings | `[T, 768]` |
+| Hidden States | `[B, T, 768]` |
+
+这种实现天然适合长度统一的训练 batch，也很适合学习模型的计算过程。
+
+但生产环境中的请求长度不同，而且每个请求可能处于不同的生成阶段。
+
+##### vLLM：以本轮被调度的 token 为计算单位
+
+**源码：** `vllm/v1/worker/gpu/model_runner.py` L1682–L1685。
+
+```python
+input_ids=self.input_buffers.input_ids[:num_tokens_after_padding],
+positions=self.input_buffers.positions[:num_tokens_after_padding],
+is_padding=is_padding,
+logits_indices=logits_indices,
+```
+
+vLLM 将不同请求本轮需要计算的 token 放进一维 buffer。
+
+设 $N$ 为本轮实际调度的 token 数量，暂时忽略 CUDA Graph padding，则：
+
+| Tensor | nanoGPT | vLLM |
+|---|---|---|
+| Token IDs | `[B, T]` | `[N]` |
+| Position IDs | `[T]` | `[N]` |
+| Hidden States | `[B, T, 768]` | `[N, 768]` |
+
+假设现在有三个请求：
+
+![ChatGPT 生成的示意图：Request A (Prefill，position 0 到 4)、Request B (Decode，position 10)、Request C (Prefill，position 0 到 2) 被拼接成长度为 9 的 Flattened input buffer，下方写着 input_ids: \[9\]、positions: \[9\]、hidden_states: \[9, 768\]](/lessons/gpt2-forward-pass/l3-visual-4.png)
+
+这里有两个重要概念。
+
+**第一，物理上的连续存储不代表逻辑上的同一条序列。** Request A 和 Request B 的 token 虽然在同一个 tensor 中，但 Attention 不能让它们互相访问。请求边界由 Attention Backend 使用的 metadata 决定。
+
+**第二，position ID 必须由外部传入。** Request B 本轮只有一个 token，但它的绝对位置是 10，而不是 0。
+
+因此，vLLM 的模型不再自己生成 position IDs：
+
+```python
+position_embeds = self.wpe(position_ids)
+hidden_states = inputs_embeds + position_embeds
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L224–L235。
+
+##### 为什么这样设计？
+
+因为生产推理的基本调度单位不是完整序列，而是本轮需要执行的 token。
+
+这种设计支持变长请求、Continuous Batching，以及在一次 forward 中混合 prefill 和 decode，并减少为了统一序列长度而产生的无效 padding。
+
+实际实现仍可能为了匹配 CUDA Graph 的捕获尺寸而进行 padding，这正是 `num_tokens_after_padding` 存在的原因。
+
+---
+
+#### 4. 第二个工程取舍：将 Attention 的执行交给 Backend
+
+##### 4.1 数学没有改变
+
+GPT-2 small 的 Attention 参数为：
+
+$$
+d_{\text{model}}=768,\quad H=12,\quad d_h=64
+$$
+
+Scaled Dot-Product Attention 的计算仍然是：
+
+$$
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}\left(
+\frac{QK^\top}{\sqrt{d_h}}+M
+\right)V
+$$
+
+这里的 $M$ 表示 causal mask。原始 Transformer 对 scaled dot-product attention 的定义位于 Section 3.2.1、Equation (1)，上式在该公式基础上显式加入了 causal mask；因果约束在 Section 3.1 中描述。
+
+GPT-2 small 的缩放因子为：
+
+$$
+\frac{1}{\sqrt{64}}=\frac18=0.125
+$$
+
+##### 4.2 nanoGPT 显式组织 Q、K、V
+
+最小实现的逻辑类似：
+
+```python
+q, k, v = self.c_attn(x).split(768, dim=2)
+
+q = q.view(B, T, 12, 64).transpose(1, 2)
+k = k.view(B, T, 12, 64).transpose(1, 2)
+v = v.view(B, T, 12, 64).transpose(1, 2)
+```
+
+之后执行 Attention，再合并 heads 并通过输出投影。
+
+在非融合的教学实现中，还可以直接看到 mask、softmax 和 attention score 矩阵；nanoGPT 的优化路径也可以调用 PyTorch SDPA，将这些计算交给底层实现。
+
+##### 4.3 vLLM 进一步抽象整个 Attention 执行过程
+
+**源码：** `vllm/model_executor/models/gpt2.py` L104–L112。
+
+```python
+def forward(self, hidden_states):
+    qkv, _ = self.c_attn(hidden_states)
+    q, k, v = qkv.chunk(chunks=3, dim=-1)
+    attn_output = self.attn(q, k, v)
+    attn_output, _ = self.c_proj(attn_output)
+    return attn_output
+```
+
+在单 GPU、没有 Tensor Parallelism 的情况下：
+
+![ChatGPT 生成的示意图：hidden_states \[N, 768\] 经过 QKVParallelLinear 得到 \[N, 2304\]，拆成 Q、K、V 各 \[N, 768\]，送入包含 KV Cache Read / Write、Causal Mask Metadata、Attention Kernel 的 Attention Backend，再经过 c_proj 输出 \[N, 768\]](/lessons/gpt2-forward-pass/l3-visual-5.png)
+
+在 `GPT2Attention.forward()` 中看不到显式的：
+
+- Head reshape 和 transpose
+- Causal mask 矩阵
+- Softmax
+- KV Cache 的更新
+- 底层 Attention kernel 的选择
+
+不是这些计算消失了，而是它们被移交给了 `Attention` 模块及其 Backend。
+
+**源码：** `vllm/model_executor/models/gpt2.py` L71–L112，特别是 L95–L102 的 `Attention` 初始化。
+
+##### 为什么这样设计？
+
+模型层负责定义 Attention 的参数与数学结构；Backend 负责决定如何在具体硬件和当前请求状态下执行。
+
+这使得同一份 GPT-2 模型代码可以复用不同的 Attention 实现，而不必针对每种 GPU、缓存布局或 prefill/decode 场景重写模型。
+
+---
+
+#### 5. 第三个工程取舍：KV Cache 成为引擎管理的状态
+
+无缓存的最小自回归生成实现，每生成一个 token，就把增长后的整段序列再次送入模型。
+
+有 KV Cache 的推理则只需要对新增 token 进行新的投影和后续计算，历史 token 的 K、V 可以复用。
+
+假设 prompt 有 10 个 token。
+
+![ChatGPT 生成的交互图 (截图)：顶部有 Prefill、Decode 1、Decode 2 三个切换标签，当前选中 Prefill，显示本轮输入 10 个 token、KV Cache 长度 10，下方用色块画出 Current input、每层 K Cache 和 V Cache，表格列出 Input IDs \[10\]、New Q, K, V \[10, 768\]、Logical K Cache \[1, 12, 10, 64\]、Attention Scores \[1, 12, 10, 10\] 等形状](/lessons/gpt2-forward-pass/l3-visual-6.png)
+
+在第一次 decode 时：
+
+$$
+Q_{\text{new}}\in\mathbb R^{1\times12\times1\times64}
+$$
+
+$$
+K_{\text{cache}},V_{\text{cache}}
+\in\mathbb R^{1\times12\times11\times64}
+$$
+
+因此：
+
+$$
+Q_{\text{new}}K_{\text{cache}}^\top
+\longrightarrow [1,12,1,11]
+$$
+
+只产生一个新的 query，但它依然能够访问全部 11 个有效位置（包括自身）。
+
+vLLM 的模型层接口却仍然只有：
+
+```python
+attn_output = self.attn(q, k, v)
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L95–L110。
+
+`cache_config` 在 Attention 初始化时传入，实际缓存读写和请求边界由 Attention Backend 处理。
+
+相比教学实现，vLLM 进一步将 KV Cache 组织为由引擎管理的 paged cache，而不是要求每个请求都维护不断增长的独立连续 tensor。
+
+##### 为什么这样设计？
+
+生产环境同时服务大量请求，而且每个请求的生命周期和序列长度都不同。分页式缓存管理可以支持更灵活的显存分配与回收，减少连续大块显存分配的要求，并使调度器能够在请求之间协调缓存资源。
+
+这里需要区分两种复杂度：
+
+| 计算部分 | 无 Cache，每步重算 | 有 Cache，单 token decode |
+|---|---:|---:|
+| QKV Projection | $O(Td^2)$ | $O(d^2)$ |
+| MLP | $O(Td^2)$ | $O(d^2)$ |
+| Attention | $O(T^2d)$ | $O(Td)$ |
+
+其中 $d=d_{\text{model}}$，$T$ 是当前上下文长度。
+
+KV Cache 用额外的显存换取计算量的减少，但没有让 decode 的 Attention 复杂度变成常数。随着上下文增长，每步需要访问的历史 K、V 仍然增加。
+
+这也是后面分析长上下文 decode 性能的基础。
+
+---
+
+#### 6. 第四个工程取舍：Forward 与 Compute Logits 分离
+
+##### 6.1 nanoGPT 的 Forward
+
+完整 logits 路径可以概括为：
+
+```python
+x = self.transformer.wte(idx) + self.transformer.wpe(pos)
+
+for block in self.transformer.h:
+    x = block(x)
+
+x = self.transformer.ln_f(x)
+logits = self.lm_head(x)
+```
+
+对于 10 个 token：
+
+$$
+[1,10,768]\rightarrow[1,10,50257]
+$$
+
+不过，你提供的材料也指出 nanoGPT 本身已经有一个 inference shortcut：
+
+```python
+logits = self.lm_head(x[:, [-1], :])
+```
+
+**源码：** nanoGPT `model.py` L188–L190（材料所引用的版本）。
+
+所以 vLLM 并不是首次提出只计算最后一个位置的 logits，而是将这种优化推广到了变长、多请求的调度环境。
+
+##### 6.2 vLLM 的 Forward 只返回 Hidden States
+
+**源码：** `vllm/model_executor/models/gpt2.py` L296–L313。
+
+```python
+def forward(self, input_ids, positions, ...):
+    hidden_states = self.transformer(...)
+    return hidden_states
+
+def compute_logits(self, hidden_states):
+    logits = self.logits_processor(
+        self.lm_head, hidden_states
+    )
+    return logits
+```
+
+这意味着模型的 `forward()` 和 vocabulary projection 变成了两个独立操作。
+
+模型执行完成以后，Runner 决定哪些 hidden states 需要转换成 logits：
+
+```python
+sample_hidden_states = hidden_states[input_batch.logits_indices]
+logits = self.model_state.compute_sample_logits(sample_hidden_states)
+```
+
+**源码：** `vllm/v1/worker/gpu/model_runner.py` L1764–L1766。
+
+![ChatGPT 生成的示意图：10-token Prefill 的 \[10, 768\] Hidden states 中只取第 9 行送入 LM Head (768 → 50257)，得到 \[1, 50257\] 的 logits，logits_indices = \[9\]，完整 logits 元素数 502,570 对比选择后的 50,257](/lessons/gpt2-forward-pass/l3-visual-7.png)
+
+为什么前 9 个位置仍然需要 hidden states，却不需要最终 logits？
+
+因为它们的中间表示和 K、V 是后续位置建立上下文所必需的；但是普通的 next-token generation 只需要最后一个位置对下一个 token 的预测。
+
+对于前面三个混合请求的例子，如果 A、C 都已经完成 prefill 并准备采样：
+
+```python
+hidden_states.shape        # [9, 768]
+logits_indices             # [4, 5, 8]
+sample_hidden_states.shape # [3, 768]
+logits.shape               # [3, 50257]
+```
+
+这一设计也将模型计算与 sampling 策略解耦。需要 prompt logprobs 或其他位置输出的场景，可以由调用方选择额外的 hidden-state 行；尚未完成的 chunked prefill 则不一定需要立即采样。
+
+**论文对应：Attention Is All You Need，Section 3.4（Embeddings and Softmax）。论文定义了从 Decoder 输出到词表预测的数学操作；是否对所有位置执行该操作，是推理系统的执行策略。**
+
+
+---
+
+#### 7. 第五个工程取舍：原生支持 Tensor Parallelism 和 Pipeline Parallelism
+
+nanoGPT 的 `nn.Linear` 和普通的 Block 循环，直接表达单个完整模型的计算。
+
+vLLM 则在模型构建时就考虑了多 GPU 执行。
+
+##### 7.1 Tensor Parallelism（TP）：横向切分每一层
+
+**源码：** `vllm/model_executor/models/gpt2.py` L71–L94。
+
+```python
+total_num_heads = config.num_attention_heads
+
+tensor_model_parallel_world_size = (
+    get_tensor_model_parallel_world_size()
+)
+
+assert total_num_heads % tensor_model_parallel_world_size == 0
+
+self.num_heads = (
+    total_num_heads // tensor_model_parallel_world_size
+)
+
+self.head_dim = self.hidden_size // total_num_heads
+```
+
+GPT-2 small 有 12 个 attention heads。假设 TP = 2，每个 GPU 就负责 6 个 heads。
+
+![ChatGPT 生成的示意图：QKV Projection 的 Tensor Parallelism，Input \[N, 768\] 分给 GPU 0 (head 0 到 5) 和 GPU 1 (head 6 到 11)，每张卡 6 heads × 64 = 384、QKV \[N, 1152\]、Partial c_proj，最后 All-reduce 得到 \[N, 768\]](/lessons/gpt2-forward-pass/l3-visual-8.png)
+
+vLLM 将标准线性层替换为支持并行的实现：
+
+| nanoGPT | vLLM | 职责 |
+|---|---|---|
+| `nn.Linear` | `QKVParallelLinear` | 切分 QKV 输出 |
+| `nn.Linear` | `ColumnParallelLinear` | 切分线性层输出维度 |
+| `nn.Linear` | `RowParallelLinear` | 切分输入维度并归约结果 |
+| `nn.Embedding` | `VocabParallelEmbedding` | 按词表切分 embedding |
+| `nn.Linear` | `ParallelLMHead` | 并行词表投影 |
+
+TP = 2 时，每个 rank 上的典型形状为：
+
+| Tensor | TP = 1 | TP = 2（每卡） |
+|---|---|---|
+| Hidden States | `[N, 768]` | `[N, 768]` |
+| QKV | `[N, 2304]` | `[N, 1152]` |
+| Q / K / V | `[N, 768]` | `[N, 384]` |
+| Attention Heads | 12 | 6 |
+| MLP Intermediate | `[N, 3072]` | `[N, 1536]` |
+| Block Output | `[N, 768]` | `[N, 768]` |
+
+**源码：** `vllm/model_executor/models/gpt2.py` L71–L102、L115–L145、L204–L209、L279–L286。其中 MLP 的 L115–L145 由材料注释概述，未附完整代码。
+
+设计收益是降低单卡权重显存压力，并将矩阵乘法分摊给多张 GPU；代价是 GPU 间通信开销。因此，对 GPT-2 small 这样的较小模型，TP 不一定比单卡更快。
+
+##### 7.2 Pipeline Parallelism（PP）：纵向切分层
+
+**源码：** `vllm/model_executor/models/gpt2.py` L211–L219、L231–L247。
+
+```python
+for layer in islice(
+    self.h, self.start_layer, self.end_layer
+):
+    hidden_states = layer(hidden_states)
+
+if not get_pp_group().is_last_rank:
+    return IntermediateTensors({
+        "hidden_states": hidden_states
+    })
+
+hidden_states = self.ln_f(hidden_states)
+return hidden_states
+```
+
+例如，将 GPT-2 的 12 层按 PP = 2 进行等分：
+
+![ChatGPT 生成的示意图：GPT-2 的 12 层按 Pipeline Parallelism 分成两段，GPU 0 · Pipeline Stage 0 负责 Token + Position Embedding 和 L0 到 L5，通过 IntermediateTensors \[N, 768\] 传给 GPU 1 · Pipeline Stage 1 的 L6 到 L11 和 Final LayerNorm，最后是 Selected Hidden States → LM Head](/lessons/gpt2-forward-pass/l3-visual-9.png)
+
+只有第一个 pipeline stage 进行 embedding，只有最后一个 stage 完成最终的 `ln_f`。
+
+因此：
+
+**TP 切分的是层内矩阵，PP 切分的是模型层。**
+
+PP 使单卡不必保存全部 Transformer Blocks，但会产生跨 stage 的激活传输，以及可能的流水线空闲开销。
+
+---
+
+#### 8. 第六个工程取舍：兼容预训练权重，而不是重新定义权重
+
+这一点对后面的毕业项目尤其重要。
+
+##### 8.1 Hugging Face Conv1D 权重需要转置
+
+Hugging Face 的 GPT-2 使用名为 `Conv1D` 的线性投影模块，其权重存储方向与 PyTorch `nn.Linear` 不同。
+
+![ChatGPT 生成的示意图：以 QKV projection 为例，HF Conv1D 的 \[in, out\] 即 \[768, 2304\] 权重矩阵经过 .t() 转置，变成 Linear 使用的 \[2304, 768\]](/lessons/gpt2-forward-pass/l3-visual-10.png)
+
+例如：
+
+$$
+Y=XW_{\text{HF}}
+$$
+
+而 `nn.Linear` 使用：
+
+$$
+Y=XW_{\text{Linear}}^\top
+$$
+
+因此只需保证：
+
+$$
+W_{\text{Linear}}=W_{\text{HF}}^\top
+$$
+
+vLLM 在加载阶段执行：
+
+```python
+if name.endswith(".weight") and any(
+    proj in name
+    for proj in ("c_attn", "c_proj", "c_fc")
+):
+    loaded_weight = loaded_weight.t()
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L249–L266。
+
+需要转置的矩阵：
+
+| Projection | HF Conv1D | Linear |
+|---|---|---|
+| Attention QKV | `[768, 2304]` | `[2304, 768]` |
+| Attention Output | `[768, 768]` | `[768, 768]` |
+| MLP Expansion | `[768, 3072]` | `[3072, 768]` |
+| MLP Contraction | `[3072, 768]` | `[768, 3072]` |
+
+特别注意：Attention 的 `c_proj` 即使是方阵，仍然需要转置。Shape 相同不代表矩阵方向相同。
+
+##### 8.2 丢弃不再需要的 mask buffers
+
+```python
+hf_to_vllm_mapper = WeightsMapper(
+    orig_to_new_substr={
+        ".attn.bias": None,
+        ".attn.masked_bias": None
+    }
+)
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L187–L190。
+
+由于 vLLM 的 Backend 负责 causal masking，旧实现保存的 mask buffer 不需要继续加载。
+
+但是 `.attn.c_attn.bias` 是 QKV 投影的 bias 参数，必须保留。
+
+这体现了两类不同的模型状态：
+
+- **Parameter**：参与模型计算的学习参数，必须正确加载。
+- **Buffer**：实现相关的非学习状态，可以在数学语义得到保留时替换或重新生成。
+
+##### 8.3 保留正确的 GELU
+
+材料中的 nanoGPT 实现使用精确 GELU：
+
+$$
+\operatorname{GELU}(x)=x\Phi(x)
+$$
+
+GPT-2 的已发布配置则使用 tanh 近似：
+
+$$
+\operatorname{GELU}_{\text{approx}}(x)
+=
+\frac{x}{2}
+\left[
+1+\tanh\left(
+\sqrt{\frac{2}{\pi}}
+(x+0.044715x^3)
+\right)
+\right]
+$$
+
+![ChatGPT 生成的示意图：x 从 -4 到 4 的 Exact GELU 与 Tanh GELU 折线图，两条曲线几乎完全重合，负半轴略低于 0，正半轴接近 y = x](/lessons/gpt2-forward-pass/l3-visual-11.png)
+
+两者非常接近，但不是同一个函数。在经过 12 层累积之后，可能出现 logits 的数值差异。
+
+vLLM 通过：
+
+```python
+self.act = get_act_fn(config.activation_function)
+```
+
+按照 checkpoint 配置选择激活函数，GPT-2 对应 `gelu_new`。
+
+**源码：** `vllm/model_executor/models/gpt2.py` L115–L145（材料注释所描述的 MLP 实现）。
+
+##### 8.4 保留 Weight Tying
+
+**论文出处：** Attention Is All You Need，Section 3.4。
+
+原始 Transformer 已经使用 embedding 与 pre-softmax projection 的权重共享。
+
+GPT-2 继续采用这种思想：
+
+```python
+if self.config.tie_word_embeddings:
+    self.lm_head = self.lm_head.tie_weights(
+        self.transformer.wte
+    )
+```
+
+**源码：** `vllm/model_executor/models/gpt2.py` L279–L286。
+
+![ChatGPT 生成的示意图：一个 \[50257, 768\] 的 Shared Weight W 同时供 Embedding 按 W\[token_id\] 取行和 LM Head 计算 h × Wᵀ 使用，底部写着同一组模型参数，两种访问方式](/lessons/gpt2-forward-pass/l3-visual-12.png)
+
+共享的权重矩阵包含：
+
+$$
+50257\times768=38,597,376
+$$
+
+个参数。在单份逻辑模型中，不需要再为独立的 LM Head 保存另一套同样大小的权重。
+
+但 Weight Tying 减少的是参数存储量，并不会消除 LM Head 的矩阵乘法计算。
+
+---
+
+#### 9. 第七个工程取舍：模型代码为底层优化提供接口
+
+vLLM 的 GPT-2 源码还包含三个面向推理系统的接口。
+
+| 接口 | 作用 |
+|---|---|
+| `@support_torch_compile` | 为编译优化提供模型支持 |
+| `quant_config` | 将量化配置传递给支持量化的计算模块 |
+| Persistent input buffers | 为重复执行和 CUDA Graph 等机制提供稳定的输入存储 |
+
+**源码：** `vllm/model_executor/models/gpt2.py` L185、L195–L197、L80–L102；`vllm/v1/worker/gpu/model_runner.py` L1682–L1685。
+
+这些设计的目的分别是降低 Python 和 kernel launch 开销、减少权重存储及读取成本，以及提高重复执行的效率。
+
+特别是在 decode 阶段，每个请求通常只有一个新增 token，单次 forward 的计算规模较小，因此执行开销和权重读取成本可能比 prefill 阶段更加突出。
+
+不过，仅凭这里的接口不能断定某次 forward 一定采用了某种量化格式、CUDA Graph 或特定的融合 kernel。实际执行路径取决于引擎配置和硬件。
+
+---
+
+#### 10. 串联起来：GPT-2 Small 完整 Forward Pass
+
+现在将所有模块放回同一个计算图。
+
+模型配置：
+
+![ChatGPT 生成的示意图：GPT-2 Small 配置的九宫格：Layers 12、Hidden Size 768、Attention Heads 12、Head Dim 64、MLP Width 3072、Vocabulary 50,257、Context Length 1024、Parameters 124.44M、Architecture Pre-LN](/lessons/gpt2-forward-pass/l3-visual-13.png)
+
+GPT-2 技术报告 Section 2.3 的 Table 2 将最小模型标记为 117M，而已发布 checkpoint 的实际参数量是 124,439,808。本节按照实际 checkpoint 计算。Head 数量与 MLP 宽度同样来自发布配置，而非该论文表格。
+
+##### 完整计算图
+
+![ChatGPT 生成的示意图：GPT-2 Small 完整计算图，Token IDs 和 Position IDs \[N\] 分别经 wte 和 wpe 得到 \[N, 768\] 后相加，进入 × 12 Blocks (LayerNorm 1、Fused QKV Projection \[N, 2304\]、Attention Backend + KV Cache、Output Projection、LayerNorm 2、MLP Expansion + GELU \[N, 3072\]、MLP Contraction，带两条残差连接)，再经过 Final LayerNorm、Select Hidden-state Rows \[M, 768\]、Tied LM Head \[M, 50257\] 和 Sampler 得到 Next Token IDs](/lessons/gpt2-forward-pass/l3-visual-14.png)
+
+##### Prefill 与 Decode 张量形状总表
+
+以一个 10-token prompt 和随后的一次 decode 为例：
+
+| Operation | Prefill | Decode |
+|---|---|---|
+| Input IDs | `[10]` | `[1]` |
+| Position IDs | `[10]` | `[1]` |
+| Token Embedding | `[10,768]` | `[1,768]` |
+| Position Embedding | `[10,768]` | `[1,768]` |
+| Hidden States | `[10,768]` | `[1,768]` |
+| LN 1 | `[10,768]` | `[1,768]` |
+| Fused QKV | `[10,2304]` | `[1,2304]` |
+| Q / K / V（各自） | `[10,768]` | `[1,768]` |
+| Attention Output | `[10,768]` | `[1,768]` |
+| Output Projection | `[10,768]` | `[1,768]` |
+| Residual + LN 2 | `[10,768]` | `[1,768]` |
+| MLP Expansion | `[10,3072]` | `[1,3072]` |
+| GELU | `[10,3072]` | `[1,3072]` |
+| MLP Contraction | `[10,768]` | `[1,768]` |
+| Block Output | `[10,768]` | `[1,768]` |
+| 重复 Block | ×12 | ×12 |
+| Final LayerNorm | `[10,768]` | `[1,768]` |
+| Selected Hidden States | `[1,768]` | `[1,768]` |
+| Logits | `[1,50257]` | `[1,50257]` |
+
+两者使用完全相同的模型参数。差异在于输入 token 数量、Attention 所访问的历史状态，以及底层执行策略。
+
+---
+
+#### 11. 与后续推理性能分析的关系
+
+知道完整 Forward Pass 之后，就可以开始建立显存和计算量模型。
+
+##### 11.1 权重显存与 KV Cache
+
+权重显存：
+
+$$
+\text{Weight Memory}=P\times b_w
+$$
+
+KV Cache 的有效数据量：
+
+$$
+\text{KV Memory}
+=2LTHd_hb_{kv}
+$$
+
+其中 $P$ 是参数量，$L$ 是层数，$T$ 是缓存长度，$H$ 是 KV head 数量，$b$ 是每个元素占用的字节数。
+
+![ChatGPT 生成的交互图 (截图)：GPT-2 Small 显存估算器，有 FP32、FP16、INT8、INT4 权重精度切换和缓存长度、并发请求数两个滑块，当前 FP16、1024 tokens、1 个请求时总量 273.35 MiB，其中 Weights 237.35 MiB、KV Cache 36.00 MiB](/lessons/gpt2-forward-pass/l3-visual-15.png)
+
+GPT-2 small 在 FP16 下，每新增一个 token，需要增加的有效 KV Cache 数据量为：
+
+$$
+2\times12\times12\times64\times2
+=36,864\text{ bytes}
+$$
+
+即每个 token 增加 **36 KiB**。
+
+##### 11.2 Forward Pass 的 FLOPs
+
+按一次乘加为 2 FLOPs 的约定，可以得到每个 token 的主要线性层计算量：
+
+| Operation | FLOPs / Token |
+|---|---:|
+| QKV Projection | $6d^2$ |
+| Attention Output Projection | $2d^2$ |
+| MLP Expansion | $8d^2$ |
+| MLP Contraction | $8d^2$ |
+| 单个 Block 线性层合计 | $24d^2$ |
+| 12 个 Block 线性层 | 169,869,312 |
+| LM Head（需要 logits 时） | 77,194,752 |
+
+![ChatGPT 生成的示意图：单 token 主要线性层 FLOPs 分布条形图，QKV Projection 42.47 M、Attention Output Projection 14.16 M、MLP (两个 Linear) 113.25 M、LM Head 77.19 M，合计 247.06 MFLOPs](/lessons/gpt2-forward-pass/l3-visual-16.png)
+
+这解释了为什么只对需要采样的位置执行 LM Head 是有意义的优化：对于 GPT-2 small，词表投影约占上述主要线性层 FLOPs 的 31%。
+
+对于单 token decode，若有效上下文长度为 $T$，Attention 的两次主要矩阵乘法约需要：
+
+$$
+4LTd
+$$
+
+FLOPs。
+
+因此可以建立一个初步的 decode 性能上限模型：
+
+$$
+t_{\text{step}}\gtrsim
+\max\left(
+\frac{\text{FLOPs}}{\text{Compute Throughput}},
+\frac{\text{Bytes Transferred}}{\text{Memory Bandwidth}}
+\right)
+$$
+
+这是后续 Roofline Model、Memory-bound Decode 和 Continuous Batching 分析的出发点。
+
+---
+
+#### 12. 总结：生产推理引擎的设计取舍
+
+| 设计维度 | nanoGPT | vLLM | 工程目的 |
+|---|---|---|---|
+| 输入组织 | `[B,T]` | `[N]` | 变长请求调度 |
+| Position IDs | 模型内生成 | Runner 传入 | 支持增量计算 |
+| QKV | 普通融合 Linear | QKVParallelLinear | 支持 TP |
+| Attention | 模型内组织计算 | Attention Backend | 解耦模型与 kernel |
+| Causal Mask | 模型或 SDPA 处理 | Backend metadata | 支持混合请求 |
+| KV Cache | 最小实现可不包含 | 引擎统一管理 | 避免历史重复计算 |
+| Residual | 简洁表达式 | 显式变量 | 保持 Pre-LN 语义 |
+| MLP | 普通 Linear | Parallel Linear | 并行及量化 |
+| 层执行 | 完整层循环 | Pipeline Stage | 多 GPU 部署 |
+| Forward 输出 | Logits | Hidden States | 解耦词表投影 |
+| Logits 选择 | 全部或最后位置 | `logits_indices` | 避免无效投影 |
+| 权重加载 | 简单映射和转置 | AutoWeightsLoader | 兼容生产执行模块 |
+| 底层执行 | 普通 PyTorch 路径 | 编译及 Graph 支持 | 降低执行开销 |
+
+##### 本节源码索引
+
+以下链接均指向材料提供的固定 commit。
+
+| 模块 | 源码 |
+|---|---|
+| Attention | [gpt2.py L71–112](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L71-L112) |
+| MLP | [gpt2.py L115–145](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L115-L145) |
+| Pre-LN Block | [gpt2.py L148–182](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L148-L182) |
+| Model Forward | [gpt2.py L185–247](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L185-L247) |
+| Weight Loading | [gpt2.py L249–266](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L249-L266) |
+| LM Head | [gpt2.py L269–313](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/model_executor/models/gpt2.py#L269-L313) |
+| Input Buffers | [model_runner.py L1682–1685](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/model_runner.py#L1682-L1685) |
+| Logits Selection | [model_runner.py L1764–1766](https://github.com/vllm-project/vllm/blob/aee626948eb7ed4f6accc61b4dc73d7ca2ca583e/vllm/v1/worker/gpu/model_runner.py#L1764-L1766) |
+
+**材料边界：** 本节依据所提供的论文与源码摘录，没有独立重新运行该 commit 或进行 GPU 性能测试。Attention Backend 内部的实际分页布局、kernel 实现、调度器细节不在完整源码摘录范围内，因此相关部分是机制层面的解释。Section 3.2.1 Equation (1)、复杂度、FLOPs 和显存模型属于补充理论与推导，并非材料中的新增实测结果。
+
+---
+
+#### 13. 建立最终的 Mental Model
+
+![ChatGPT 生成的示意图：vLLM 推理循环的心智模型，Scheduler 决定本轮参与计算的请求和 token，Model Runner 准备 input_ids、positions、Attention metadata、logits_indices，GPT-2 Model 内含 Embedding、Transformer Blocks × 12 (Attention Backend、Linear Backend) 和 Final LayerNorm，输出 Hidden States 后经 Select Rows → LM Head、Sampler → Next Token，再返回 Scheduler 进入下一轮](/lessons/gpt2-forward-pass/l3-visual-17.png)
+
+理解整个推理系统，需要将三个问题分开：
+
+**Model：算什么？** 由模型架构和预训练权重决定。
+
+**Backend：怎么算？** 由 Attention kernel、矩阵乘法、KV Cache、并行策略和硬件决定。
+
+**Scheduler：什么时候算、为谁算？** 由当前请求状态和可用计算资源决定。
+
+nanoGPT 主要帮助你理解 Model，而 vLLM 将 Model、Backend、Scheduler 解耦并组合成完整的生产推理系统。
+
+这就是从理解 Transformer 数学原理走向理解 LLM Inference Engine 的关键一步。
+{/* chatgpt:end l3 */}
 
 ## Knowledge Validation [#validation]
 
 <LearningLogStatus />
 
 <SelfTest
-  draft
   questions={[
-    "不看资料，画出 GPT-2 small 从 token ID 到 logits 的完整 forward pass。",
-    "以 B = 1、T = 8 为例，写出每一步关键张量的 shape。",
+    "不看资料，按顺序说出 GPT-2 一次 forward 经过的模块 (从 token ID 到 logits)，并推导输入 10 个 token 时 wte 输出、wpe 输出、每个 block 的输入输出、ln_f 输出和 logits 的形状；pos_emb 是 [10, 768]，它怎么加到 [1, 10, 768] 上？",
+    "从 wte (50257 x 768)、wpe (1024 x 768)、一个 block 7,087,872 个参数和 ln_f 1,536 个参数推出总参数量 124,439,808。如果 lm_head 不和 wte 共享权重会多出多少参数？fp32 和 bf16 的权重各占多少字节？",
+    "GPT-2 相对 Attention Is All You Need §3.1 在 LayerNorm 上做了哪两处改动 (一处在每个 block 里，一处在 12 个 block 之后)？写出 GPT-2 一个 block 的两行公式，并解释为什么说这样留下了一条干净的 residual stream。",
+    "为什么每个 token 的 forward FLOPs 大约是 2 x 参数量？wte、wpe、lm_head 各自算不算进去？为什么在 1024 长度上下文的最后一个 token 上，按公式算出的 FLOPs (284,812,800) 比 2 x 参数量还多？",
   ]}
-  transfer="对一段 1000 个 token 的 prompt 做 prefill，和 decode 一个新 token，在 forward pass 上有什么区别？"
+  transfer="一步 decode 只做约 2.5 亿 FLOPs，却要把全部 124,439,808 个参数从显存读一遍。按 bf16 (248,879,616 字节) 估算：在显存带宽 1 TB/s 的 GPU 上，单个请求 decode 的理论上限大约每秒多少个 token？为什么把多个请求放进同一个 batch 能提高吞吐，而 prefill 通常不受这个限制？(提示：联系 Roofline 和 KV Cache)"
 />
+
+**实验**：运行 `uv run python examples/gpt2-forward-pass/run.py`，把 `SENTENCE` 换成一段更长的话 (比如 40 到 60 个 token)。对比输出：哪些形状变了、哪些没变，参数量变没变；第 4 部分实测的 FLOPs 和平均每个 token 的 FLOPs 怎么变；第 5 部分 "Without the cache ... x the decode step" 这个倍数为什么大约等于 T + 1。

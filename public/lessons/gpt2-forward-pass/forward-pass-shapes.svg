@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1740" width="920" height="1740" role="img" aria-label="GPT-2 small forward pass with real shapes for T = 10 tokens: idx [1, 10]; wte lookup gives [1, 10, 768] and wpe of positions 0 to 9 gives [10, 768]; their sum x is [1, 10, 768]; 12 blocks, each x = x + attn(ln_1(x)) and x = x + mlp(ln_2(x)), keep [1, 10, 768]; ln_f keeps [1, 10, 768]; lm_head, whose weight is the wte tensor, gives logits [1, 10, 50257]. Total 124,439,808 parameters, about 2 x parameters FLOPs per token. Prefill takes idx [1, 10] and returns logits [1, 10, 50257]; one decode step takes idx [1, 1] with the KV cache and returns logits [1, 1, 50257].">
+  <rect id="ls-bg" x="0" y="0" width="920" height="1740" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none" text-anchor="middle">
+
+    
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="90" y="30" width="360" height="84" rx="12"/>
+      <rect x="40" y="184" width="220" height="106" rx="12"/>
+      <rect x="280" y="184" width="220" height="106" rx="12"/>
+      <rect x="40" y="360" width="460" height="84" rx="12"/>
+      <rect x="40" y="850" width="460" height="84" rx="12"/>
+      <rect x="40" y="1004" width="460" height="96" rx="12"/>
+      <rect x="40" y="1170" width="460" height="84" rx="12"/>
+      <rect x="20" y="1300" width="880" height="100" rx="12"/>
+      <rect x="20" y="1430" width="430" height="190" rx="12"/>
+      <rect x="470" y="1430" width="430" height="190" rx="12"/>
+    </g>
+
+    
+    <g stroke="#e8590c" stroke-width="2" fill="#ffffff">
+      <rect x="56" y="530" width="460" height="246" rx="12" stroke-opacity="0.45"/>
+      <rect x="48" y="522" width="460" height="246" rx="12" stroke-opacity="0.7"/>
+    </g>
+    <rect x="40" y="514" width="460" height="246" rx="12" stroke="#e8590c" stroke-width="3" fill="#fdf0e8"/>
+
+    
+    <g font-size="26" font-weight="700">
+      <text x="270" y="64">idx (token IDs)</text>
+      <text x="150" y="220">wte(idx)</text>
+      <text x="390" y="220">wpe(pos)</text>
+      <text x="270" y="394">x = tok_emb + pos_emb</text>
+      <text x="270" y="552" fill="#e8590c">Block x 12 (h[0] to h[11])</text>
+      <text x="270" y="884">ln_f(x)</text>
+      <text x="270" y="1038">lm_head: Linear 768 to 50257</text>
+      <text x="270" y="1204">logits</text>
+    </g>
+
+    
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26">
+      <text x="270" y="100">[1, 10]</text>
+      <text x="150" y="258" font-size="24">[1, 10, 768]</text>
+      <text x="390" y="258" font-size="24">[10, 768]</text>
+      <text x="270" y="430">[1, 10, 768]</text>
+      <text x="270" y="920">[1, 10, 768]</text>
+      <text x="270" y="1080" font-size="22">[1, 10, 768] to [1, 10, 50257]</text>
+      <text x="270" y="1240">[1, 10, 50257]</text>
+    </g>
+
+    
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" text-anchor="start" xml:space="preserve" style="white-space: pre">
+      <text x="66" y="598">x = x + attn(ln_1(x))</text>
+      <text x="66" y="632">x = x + mlp(ln_2(x))</text>
+      <text x="66" y="684" font-size="20">att         [1, 12, 10, 10]</text>
+      <text x="66" y="712" font-size="20">mlp hidden  [1, 10, 3072]</text>
+      <text x="66" y="740" font-size="20">in and out  [1, 10, 768]</text>
+    </g>
+
+    
+    <g stroke="#1f2937" stroke-width="2.5" fill="none">
+      <path d="M150 114V180" marker-end="url(#arrow)"/>
+      <path d="M390 162V180" marker-end="url(#arrow)"/>
+      <path d="M150 290V325H384M390 290V325" />
+      <path d="M270 325V356" marker-end="url(#arrow)"/>
+      <path d="M270 444V510" marker-end="url(#arrow)"/>
+      <path d="M270 778V846" marker-end="url(#arrow)"/>
+      <path d="M270 934V1000" marker-end="url(#arrow)"/>
+      <path d="M270 1100V1166" marker-end="url(#arrow)"/>
+    </g>
+    <circle cx="270" cy="325" r="13" fill="#ffffff" stroke="#1f2937" stroke-width="2.5"/>
+    <text x="270" y="333" font-size="24" font-weight="700">+</text>
+    <text x="390" y="152" font-size="20">pos = arange(10)</text>
+
+    
+    <path d="M40 1052H22V237H40" stroke="#e8590c" stroke-width="2.5" stroke-dasharray="8 6" fill="none"/>
+
+    
+    <g font-size="21" text-anchor="start">
+      <text x="545" y="64">B = 1 sentence, T = 10 tokens</text>
+      <text x="545" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18">464 3797 3332 ... 10032</text>
+      <text x="545" y="224">wte: 50257 x 768 = 38,597,376</text>
+      <text x="545" y="256">wpe: 1024 x 768 = 786,432</text>
+      <text x="545" y="394">pos_emb [10, 768] is</text>
+      <text x="545" y="424">broadcast over the batch</text>
+      <text x="545" y="570">7,087,872 parameters per block</text>
+      <text x="545" y="600">12 x 7,087,872 = 85,054,464</text>
+      <text x="545" y="652">attn: tokens exchange information</text>
+      <text x="545" y="682">mlp: each token on its own</text>
+      <text x="545" y="732">every block keeps the shape</text>
+      <text x="545" y="884">ln_f: 1,536 parameters</text>
+      <text x="545" y="914">the final LayerNorm GPT-2 added</text>
+      <text x="545" y="1040">0 new parameters:</text>
+      <text x="545" y="1070" fill="#e8590c">lm_head.weight is wte.weight</text>
+      <text x="545" y="1098" font-size="18" fill-opacity="0.75">(dashed line, weight tying)</text>
+      <text x="545" y="1204">row t scores the token after t</text>
+      <text x="545" y="1234">top token after ' tired': '.'</text>
+    </g>
+
+    
+    <text x="460" y="1340" font-size="25" font-weight="700">124,439,808 parameters (wte counted once), 474.7 MiB in fp32</text>
+    <text x="460" y="1378" font-size="21">about 2 x parameters = 248.9 million FLOPs per token; measured 247.4 million (T = 10)</text>
+
+    
+    <g font-size="24" font-weight="700">
+      <text x="235" y="1466">prefill: the whole prompt</text>
+      <text x="685" y="1466">decode: one new token</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="19" text-anchor="start" xml:space="preserve" style="white-space: pre">
+      <text x="44" y="1504">idx     [1, 10]  pos 0 to 9</text>
+      <text x="44" y="1536">logits  [1, 10, 50257]</text>
+      <text x="44" y="1568">K, V    [1, 12, 10, 64] per layer</text>
+      <text x="44" y="1600">FLOPs   2,474,327,040</text>
+      <text x="494" y="1504">idx     [1, 1]  pos 10</text>
+      <text x="494" y="1536">logits  [1, 1, 50257]</text>
+      <text x="494" y="1568">K, V    [1, 12, 11, 64] per layer</text>
+      <text x="494" y="1600">FLOPs   247,469,568</text>
+    </g>
+
+    <text x="460" y="1672" font-size="24">L2: real shapes and numbers from run.py (GPT-2 small, T = 10), agent 绘制</text>
+    <text x="460" y="1708" font-size="22" fill-opacity="0.7">"The cat sat on the mat because it was tired"</text>
+  </g>
+</svg>
