@@ -13,8 +13,8 @@
 #   3. Shows that nn.Linear stores its weight as [out, in], the same rows-are-outputs layout as the
 #      video, while Hugging Face's GPT-2 stores the same matrices transposed as [in, out].
 #   4. Builds nanoGPT's GPT (vendored, unmodified, commit 3adf61e) with the Hugging Face "gpt2"
-#      weights at a pinned revision and lists every nonsquare weight with its shape and parameter
-#      count: c_attn 768 -> 2304, c_fc 768 -> 3072, c_proj 3072 -> 768, lm_head 768 -> 50257.
+#      weights at a pinned revision and lists the weight of every linear layer with its shape and
+#      parameter count: c_attn 768 -> 2304, c_fc 768 -> 3072, c_proj 3072 -> 768, lm_head 768 -> 50257.
 #   5. Runs one sentence through the model, prints the shape after each nonsquare matrix, and maps
 #      the last 768-dim hidden state to 50257 logits by hand.
 #
@@ -259,7 +259,7 @@ def main():
     rec("c.y.shape", "shape", shape(Y))
     rec("c.y", "ints", Yi.tolist())
 
-    # ---------- d. GPT-2 small: every nonsquare weight ----------
+    # ---------- d. GPT-2 small: the linear-layer weights ----------
     nanogpt = load_nanogpt()
     model, hf_shapes, hf_c_fc = build_gpt2_small(nanogpt)
     block0 = model.transformer.h[0]
@@ -415,7 +415,7 @@ def main():
         },
     }
 
-    (HERE / "output.txt").write_text(text, encoding="ascii")
+    (HERE / "output.txt").write_text(text, encoding="utf-8")  # SENTENCE may be non-ASCII
     (HERE / "output.json").write_text(json.dumps(payload, indent=2, ensure_ascii=True) + "\n", encoding="ascii")
     print(text, end="")
 

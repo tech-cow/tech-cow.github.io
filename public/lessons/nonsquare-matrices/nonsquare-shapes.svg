@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 800" width="900" height="800" role="img" aria-label="Nonsquare matrices change the dimension. Top: the video's 3 x 2 matrix M with columns (2, -1, -2) and (0, 1, 1) maps v = (3, 2) to (6, -1, -4); rank 2, so every output lies on the plane through the origin with normal (1, -2, 2). Bottom, GPT-2 small per token, bar length proportional to width: c_attn weight [2304, 768] maps 768 to 2304 (q, k, v, 768 each), 1,769,472 weights; c_fc [3072, 768] maps 768 to 3072 and c_proj [768, 3072] maps 3072 back to 768, 2,359,296 weights each; lm_head [50257, 768] maps the last hidden state [768] to 50257 logits, 38,597,376 weights, tied to wte. Hugging Face stores the block weights transposed as [in, out]. Nonsquare weights hold 116,454,144 of 124,439,808 parameters, 93.6 percent.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 800" width="900" height="800" role="img" aria-label="Nonsquare matrices change the dimension. Top: the video's 3 x 2 matrix M with columns (2, -1, -2) and (0, 1, 1) maps v = (3, 2) to (6, -1, -4); rank 2, so every output lies on the plane through the origin with normal (1, -2, 2). Bottom, GPT-2 small per token, bar length proportional to width: c_attn weight [2304, 768] maps 768 to 2304 (q, k, v, 768 each), 1,769,472 weights; c_fc [3072, 768] maps 768 to 3072 and c_proj [768, 3072] maps 3072 back to 768, 2,359,296 weights each; lm_head [50257, 768] maps the last hidden state [768] to 50257 logits, 38,597,376 weights, tied to wte. Hugging Face stores the block weights transposed as [in, out]. The nonsquare linear-layer weights (c_attn, c_fc and c_proj in all 12 blocks, plus lm_head) hold 116,454,144 of 124,439,808 parameters, 93.6 percent.">
   <rect id="ls-bg" x="0" y="0" width="900" height="800" rx="16" fill="#ffffff"/>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -121,7 +121,7 @@
     <line x1="40" y1="732" x2="860" y2="732" stroke="#1f2937" stroke-opacity="0.15" stroke-width="1"/>
     <g font-size="13">
       <text x="40" y="752">Hugging Face's Conv1D stores the block weights transposed as [in, out]: c_attn [768, 2304], c_fc [768, 3072], c_proj [3072, 768].</text>
-      <text x="40" y="770">Nonsquare weights hold 116,454,144 of 124,439,808 parameters (93.6%), counting the tied wte and lm_head once.</text>
+      <text x="40" y="770">Linear-layer nonsquare weights (12 x c_attn, c_fc, c_proj, plus lm_head) hold 116,454,144 of 124,439,808 parameters (93.6%).</text>
     </g>
 
     <text x="450" y="792" font-size="13" text-anchor="middle" fill-opacity="0.75">L2: real shapes and counts from examples/nonsquare-matrices/run.py (GPT-2 small, T = 10). Agent drawn.</text>
