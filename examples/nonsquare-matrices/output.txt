@@ -1,0 +1,95 @@
+Nonsquare matrices: transformations between dimensions, from a 3 x 2 matrix to GPT-2 small
+
+a. The video's 3 x 2 matrix: two columns in, three rows out
+  M:
+    [ 2  0]
+    [-1  1]
+    [-2  1]
+  M.shape = [3, 2]  (rows = output dims, columns = input dims)
+  column 0: i-hat lands at (2, -1, -2); column 1: j-hat lands at (0, 1, 1)
+  v = (3, 2), v.shape = [2]
+  M @ v = 3 * (2, -1, -2) + 2 * (0, 1, 1) = (6, -1, -4), shape [3]
+  rank(M) = 2 = number of input dims, so M is full rank
+  normal to the column space: column 0 x column 1 = (1, -2, 2)
+  normal . (M @ v) = 0
+  normal . (M @ u) == 0 for 1000 seeded random 2D inputs u: True
+  Every output lands on one 2D plane through the origin of 3D space (the column space).
+
+b. Other shapes from the video: the shape alone says which spaces are connected
+  A (2 x 3, three basis vectors land in 2D):
+    [3 1 4]
+    [1 5 9]
+  A.shape = [2, 3]: 3D -> 2D; A @ (1, 1, 1) = (8, 15), shape [3] -> [2]
+  L (1 x 2, two basis vectors land on the number line):
+    [1 2]
+  L.shape = [1, 2]: 2D -> 1D; L @ (3, 2) = (7), shape [2] -> [1]
+  the same number as the dot product (1, 2) . (3, 2) = 7
+  M @ (1, 1, 1): [3, 2] needs a 2D input, got [3]; RuntimeError raised: True
+  Composition reads right to left; the inner sizes must agree:
+  A @ M: [2, 3] @ [3, 2] = [2, 2], 2D -> 3D -> 2D:
+      [ -3   5]
+      [-21  14]
+    rank(A @ M) = 2
+  M @ A: [3, 2] @ [2, 3] = [3, 3], 3D -> 2D -> 3D:
+      [ 6  2  8]
+      [-2  4  5]
+      [-5  3  1]
+    rank(M @ A) = 2: a square 3 x 3 matrix that cannot be full rank,
+    because every vector passed through 2D on the way.
+
+c. The same layout in PyTorch: nn.Linear(in_features=2, out_features=3)
+  weight.shape = [3, 2]  [out, in], the video's rows-out, columns-in layout
+  weight set to M, bias set to 0; y = x @ weight.T + bias, one row per input vector
+  x.shape = [4, 2] (4 vectors of 2 dims) -> y.shape = [4, 3]
+    (3, 2) -> (6, -1, -4)
+    (1, 0) -> (2, -1, -2)
+    (0, 1) -> (0, 1, 1)
+    (1, 1) -> (2, 0, -1)
+  Row i of y equals M @ (row i of x): True
+
+d. GPT-2 small (nanoGPT, Hugging Face weights): the weight matrices and their shapes
+  name          nn.Linear weight [out, in]   maps            weight params   bias params  square
+  attn.c_attn   [2304, 768]                   768 -> 2304       1,769,472         2,304  no
+  attn.c_proj   [768, 768]                    768 -> 768          589,824           768  yes
+  mlp.c_fc      [3072, 768]                   768 -> 3072       2,359,296         3,072  no
+  mlp.c_proj    [768, 3072]                  3072 -> 768        2,359,296           768  no
+  lm_head       [50257, 768]                  768 -> 50257     38,597,376             0  no
+  c_attn holds the query, key and value projections side by side: 2304 = 3 x 768.
+  attn.c_proj is the only square weight in a block; it is listed for contrast.
+  Hugging Face stores the block weights as Conv1D [in, out], transposed:
+    attn.c_attn.weight   Hugging Face [768, 2304]   nanoGPT [2304, 768]
+    mlp.c_fc.weight      Hugging Face [768, 3072]   nanoGPT [3072, 768]
+    mlp.c_proj.weight    Hugging Face [3072, 768]   nanoGPT [768, 3072]
+  Hugging Face c_fc.weight.T equals nanoGPT c_fc.weight: True
+  So a "[768, 3072] matrix" is the [in, out] form used in x @ W; nn.Linear keeps it as [3072, 768].
+  lm_head.weight is the token embedding wte.weight (weight tying, model.py line 138): True
+  nonsquare weights per block (c_attn + c_fc + mlp.c_proj): 6,488,064
+  x 12 blocks + lm_head: 77,856,768 + 38,597,376 = 116,454,144
+  all parameters (tied matrix counted once): 124,439,808, nonsquare share 93.6%
+  memory of one c_fc.weight: 2,359,296 params x 4 bytes (FP32) = 9,437,184 bytes; x 2 bytes (FP16) = 4,718,592 bytes
+
+e. One sentence through GPT-2 small: the shape after each nonsquare matrix
+  Sentence: 'The cat sat on the mat because it was tired', T = 10 tokens
+  Tokens: 'The' ' cat' ' sat' ' on' ' the' ' mat' ' because' ' it' ' was' ' tired'
+  h = wte(idx) + wpe(pos)                            [1, 10, 768]
+  block 0 c_attn(ln_1(h)): 768 -> 2304               [1, 10, 2304]
+    split into q, k, v                               [1, 10, 768] each (12 heads x 64 dims)
+  block 0 c_fc(ln_2(h)): 768 -> 3072                 [1, 10, 3072]
+  block 0 c_proj(gelu(.)): 3072 -> 768               [1, 10, 768]
+  after block 0 (residual stream)                    [1, 10, 768]
+  after all 12 blocks and ln_f                       [1, 10, 768]
+  last token hidden state h_last                     [768]
+  lm_head.weight                                     [50257, 768]
+  logits = h_last @ lm_head.weight.T: 768 -> 50257   [50257]
+  nanoGPT model(idx) logits                          [1, 1, 50257]
+  max abs difference, written out vs model(idx): 0.000e+00
+  top 5 next tokens after ' tired':
+    '.'          id    13  logit -73.2572
+    ' and'       id   290  logit -73.5353
+    ','          id    11  logit -73.6213
+    ' of'        id   286  logit -74.0134
+    ' from'      id   422  logit -75.0928
+  logit of '.' = h_last . wte[13] = -73.2572 (difference 0.000e+00)
+  Each of the 50257 logits is one row of lm_head.weight dotted with h_last.
+
+torch 2.15.0, transformers 5.24.1, nanoGPT 3adf61e154c3fe3fca428ad6bc3818b27a3b8291, gpt2 revision 607a30d783dfa663caf39e06633721c8d4cfcd7e

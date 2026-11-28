@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 800" width="900" height="800" role="img" aria-label="Nonsquare matrices change the dimension. Top: the video's 3 x 2 matrix M with columns (2, -1, -2) and (0, 1, 1) maps v = (3, 2) to (6, -1, -4); rank 2, so every output lies on the plane through the origin with normal (1, -2, 2). Bottom, GPT-2 small per token, bar length proportional to width: c_attn weight [2304, 768] maps 768 to 2304 (q, k, v, 768 each), 1,769,472 weights; c_fc [3072, 768] maps 768 to 3072 and c_proj [768, 3072] maps 3072 back to 768, 2,359,296 weights each; lm_head [50257, 768] maps the last hidden state [768] to 50257 logits, 38,597,376 weights, tied to wte. Hugging Face stores the block weights transposed as [in, out]. Nonsquare weights hold 116,454,144 of 124,439,808 parameters, 93.6 percent.">
+  <rect id="ls-bg" x="0" y="0" width="900" height="800" rx="16" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#1f2937" stroke="none">
+
+    <text x="40" y="44" font-size="22" font-weight="700">Nonsquare matrices: a weight of shape [out, in] maps in dims to out dims</text>
+
+    
+    <text x="40" y="92" font-size="17" font-weight="700">1. The video's 3 x 2 matrix: 2D in, 3D out</text>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="60" y="133" width="80" height="102" rx="4"/>
+      <rect x="185" y="150" width="40" height="68" rx="4"/>
+    </g>
+    <rect x="270" y="133" width="46" height="102" rx="4" stroke="#e8590c" stroke-width="3" fill="#e8590c" fill-opacity="0.12"/>
+    <line x1="100" y1="139" x2="100" y2="229" stroke="#1f2937" stroke-width="1" stroke-dasharray="3 3"/>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" text-anchor="middle">
+      <text x="80" y="156">2</text><text x="120" y="156">0</text>
+      <text x="80" y="190">-1</text><text x="120" y="190">1</text>
+      <text x="80" y="224">-2</text><text x="120" y="224">1</text>
+      <text x="205" y="173">3</text>
+      <text x="205" y="207">2</text>
+      <g fill="#e8590c" font-weight="700">
+        <text x="293" y="156">6</text>
+        <text x="293" y="190">-1</text>
+        <text x="293" y="224">-4</text>
+      </g>
+    </g>
+    <g font-size="26" text-anchor="middle">
+      <text x="163" y="193">&#215;</text>
+      <text x="248" y="193">=</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" text-anchor="middle">
+      <text x="100" y="260" font-weight="700">M [3, 2]</text>
+      <text x="205" y="260" font-weight="700">v [2]</text>
+      <text x="293" y="260" font-weight="700" fill="#e8590c">M @ v [3]</text>
+    </g>
+
+    <g font-size="15">
+      <text x="360" y="148"><tspan font-weight="700">2 columns</tspan> = where i-hat and j-hat land = 2 input dims</text>
+      <text x="360" y="174"><tspan font-weight="700">3 rows</tspan> = 3 coordinates per landing spot = 3 output dims</text>
+      <text x="360" y="200" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">M @ v = 3 * (2, -1, -2) + 2 * (0, 1, 1) = (6, -1, -4)</text>
+      <text x="360" y="226">rank 2: every output lies on one plane through the origin,</text>
+      <text x="360" y="248">normal (1, -2, 2), checked on 1000 random inputs</text>
+    </g>
+
+    <line x1="40" y1="290" x2="860" y2="290" stroke="#1f2937" stroke-opacity="0.15" stroke-width="1"/>
+
+    
+    <text x="40" y="324" font-size="17" font-weight="700">2. GPT-2 small, per token: three nonsquare layers in every block, plus lm_head</text>
+    <text x="40" y="346" font-size="13" fill-opacity="0.75">Bar length is proportional to the vector width (1 px = 8 dims). Weight shapes are nn.Linear [out, in].</text>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" text-anchor="middle">
+      
+      <text x="88" y="384">[1, 10, 768]</text>
+      <text x="180" y="390" font-weight="700">c_attn</text>
+      <text x="180" y="436" font-size="12">[2304, 768]</text>
+      <text x="364" y="384" fill="#e8590c" font-weight="700">[1, 10, 2304]</text>
+
+      
+      <text x="88" y="484">[1, 10, 768]</text>
+      <text x="180" y="490" font-weight="700">c_fc</text>
+      <text x="180" y="536" font-size="12">[3072, 768]</text>
+      <text x="412" y="484" fill="#e8590c" font-weight="700">[1, 10, 3072]</text>
+      <text x="648" y="490" font-weight="700">c_proj</text>
+      <text x="648" y="536" font-size="12">[768, 3072]</text>
+      <text x="736" y="484">[1, 10, 768]</text>
+
+      
+      <text x="88" y="624">h_last [768]</text>
+      <text x="180" y="630" font-weight="700">lm_head</text>
+      <text x="180" y="676" font-size="12">[50257, 768]</text>
+      <text x="500" y="624" fill="#e8590c" font-weight="700">logits [50257]</text>
+    </g>
+
+    <g stroke="#1f2937" stroke-width="2.5" fill="#1f2937" fill-opacity="0.06">
+      <rect x="40" y="394" width="96" height="26" rx="3"/>
+      <rect x="40" y="494" width="96" height="26" rx="3"/>
+      <rect x="688" y="494" width="96" height="26" rx="3"/>
+      <rect x="40" y="634" width="96" height="26" rx="3"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="3" fill="#e8590c" fill-opacity="0.12">
+      <rect x="220" y="394" width="288" height="26" rx="3"/>
+      <rect x="220" y="494" width="384" height="26" rx="3"/>
+      <rect x="220" y="634" width="410" height="26" rx="3"/>
+      <rect x="652" y="634" width="128" height="26" rx="3"/>
+    </g>
+    <g stroke="#e8590c" stroke-width="2">
+      <line x1="316" y1="394" x2="316" y2="420"/>
+      <line x1="412" y1="394" x2="412" y2="420"/>
+      <line x1="634" y1="666" x2="642" y2="628"/>
+      <line x1="642" y1="666" x2="650" y2="628"/>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" text-anchor="middle" fill="#e8590c" font-weight="700">
+      <text x="268" y="412">q 768</text>
+      <text x="364" y="412">k 768</text>
+      <text x="460" y="412">v 768</text>
+    </g>
+
+    <g stroke="#1f2937" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <line x1="144" y1="407" x2="214" y2="407"/>
+      <line x1="144" y1="507" x2="214" y2="507"/>
+      <line x1="612" y1="507" x2="682" y2="507"/>
+      <line x1="144" y1="647" x2="214" y2="647"/>
+    </g>
+
+    <g font-size="14">
+      <text x="530" y="404" font-weight="700">768 to 2304</text>
+      <text x="530" y="424">1,769,472 weights</text>
+      <text x="220" y="552">c_fc: 768 to 3072, 2,359,296 weights. gelu keeps [1, 10, 3072].</text>
+      <text x="220" y="572">c_proj: 3072 back to 768, 2,359,296 weights.</text>
+      <text x="220" y="692">768 to 50257, 38,597,376 weights, the same matrix as wte (weight tying).</text>
+      <text x="220" y="712">Bar cut: at full scale it would be 65.4 times the 768 bar.</text>
+    </g>
+
+    <line x1="40" y1="732" x2="860" y2="732" stroke="#1f2937" stroke-opacity="0.15" stroke-width="1"/>
+    <g font-size="13">
+      <text x="40" y="752">Hugging Face's Conv1D stores the block weights transposed as [in, out]: c_attn [768, 2304], c_fc [768, 3072], c_proj [3072, 768].</text>
+      <text x="40" y="770">Nonsquare weights hold 116,454,144 of 124,439,808 parameters (93.6%), counting the tied wte and lm_head once.</text>
+    </g>
+
+    <text x="450" y="792" font-size="13" text-anchor="middle" fill-opacity="0.75">L2: real shapes and counts from examples/nonsquare-matrices/run.py (GPT-2 small, T = 10). Agent drawn.</text>
+  </g>
+</svg>

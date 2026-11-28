@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "a.M",
+      "type": "ints",
+      "value": [
+        [
+          2,
+          0
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          -2,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "a.M.shape",
+      "type": "shape",
+      "value": [
+        3,
+        2
+      ]
+    },
+    {
+      "name": "a.v",
+      "type": "ints",
+      "value": [
+        3,
+        2
+      ]
+    },
+    {
+      "name": "a.Mv",
+      "type": "ints",
+      "value": [
+        6,
+        -1,
+        -4
+      ]
+    },
+    {
+      "name": "a.rank_M",
+      "type": "int",
+      "value": 2
+    },
+    {
+      "name": "a.normal",
+      "type": "ints",
+      "value": [
+        1,
+        -2,
+        2
+      ]
+    },
+    {
+      "name": "a.on_plane",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "b.A",
+      "type": "ints",
+      "value": [
+        [
+          3,
+          1,
+          4
+        ],
+        [
+          1,
+          5,
+          9
+        ]
+      ]
+    },
+    {
+      "name": "b.L",
+      "type": "ints",
+      "value": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "name": "b.AM",
+      "type": "ints",
+      "value": [
+        [
+          -3,
+          5
+        ],
+        [
+          -21,
+          14
+        ]
+      ]
+    },
+    {
+      "name": "b.MA",
+      "type": "ints",
+      "value": [
+        [
+          6,
+          2,
+          8
+        ],
+        [
+          -2,
+          4,
+          5
+        ],
+        [
+          -5,
+          3,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "b.A.shape",
+      "type": "shape",
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "b.Au",
+      "type": "ints",
+      "value": [
+        8,
+        15
+      ]
+    },
+    {
+      "name": "b.L.shape",
+      "type": "shape",
+      "value": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "b.Lv",
+      "type": "ints",
+      "value": [
+        7
+      ]
+    },
+    {
+      "name": "b.mismatch_raised",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "b.AM.shape",
+      "type": "shape",
+      "value": [
+        2,
+        2
+      ]
+    },
+    {
+      "name": "b.MA.shape",
+      "type": "shape",
+      "value": [
+        3,
+        3
+      ]
+    },
+    {
+      "name": "b.rank_AM",
+      "type": "int",
+      "value": 2
+    },
+    {
+      "name": "b.rank_MA",
+      "type": "int",
+      "value": 2
+    },
+    {
+      "name": "c.weight.shape",
+      "type": "shape",
+      "value": [
+        3,
+        2
+      ]
+    },
+    {
+      "name": "c.y.shape",
+      "type": "shape",
+      "value": [
+        4,
+        3
+      ]
+    },
+    {
+      "name": "c.y",
+      "type": "ints",
+      "value": [
+        [
+          6,
+          -1,
+          -4
+        ],
+        [
+          2,
+          -1,
+          -2
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          2,
+          0,
+          -1
+        ]
+      ]
+    },
+    {
+      "name": "d.attn.c_attn.weight.shape",
+      "type": "shape",
+      "value": [
+        2304,
+        768
+      ]
+    },
+    {
+      "name": "d.attn.c_attn.params",
+      "type": "ints",
+      "value": [
+        1769472,
+        2304
+      ]
+    },
+    {
+      "name": "d.attn.c_proj.weight.shape",
+      "type": "shape",
+      "value": [
+        768,
+        768
+      ]
+    },
+    {
+      "name": "d.attn.c_proj.params",
+      "type": "ints",
+      "value": [
+        589824,
+        768
+      ]
+    },
+    {
+      "name": "d.mlp.c_fc.weight.shape",
+      "type": "shape",
+      "value": [
+        3072,
+        768
+      ]
+    },
+    {
+      "name": "d.mlp.c_fc.params",
+      "type": "ints",
+      "value": [
+        2359296,
+        3072
+      ]
+    },
+    {
+      "name": "d.mlp.c_proj.weight.shape",
+      "type": "shape",
+      "value": [
+        768,
+        3072
+      ]
+    },
+    {
+      "name": "d.mlp.c_proj.params",
+      "type": "ints",
+      "value": [
+        2359296,
+        768
+      ]
+    },
+    {
+      "name": "d.lm_head.weight.shape",
+      "type": "shape",
+      "value": [
+        50257,
+        768
+      ]
+    },
+    {
+      "name": "d.lm_head.params",
+      "type": "ints",
+      "value": [
+        38597376,
+        0
+      ]
+    },
+    {
+      "name": "d.hf.attn.c_attn.weight.shape",
+      "type": "shape",
+      "value": [
+        768,
+        2304
+      ]
+    },
+    {
+      "name": "d.hf.mlp.c_fc.weight.shape",
+      "type": "shape",
+      "value": [
+        768,
+        3072
+      ]
+    },
+    {
+      "name": "d.hf.mlp.c_proj.weight.shape",
+      "type": "shape",
+      "value": [
+        3072,
+        768
+      ]
+    },
+    {
+      "name": "d.hf_c_fc_T_equals_nanogpt",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "d.lm_head_tied_to_wte",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "d.per_block_nonsquare_params",
+      "type": "int",
+      "value": 6488064
+    },
+    {
+      "name": "d.nonsquare_params",
+      "type": "int",
+      "value": 116454144
+    },
+    {
+      "name": "d.total_params",
+      "type": "int",
+      "value": 124439808
+    },
+    {
+      "name": "d.c_fc_bytes",
+      "type": "ints",
+      "value": [
+        9437184,
+        4718592
+      ]
+    },
+    {
+      "name": "e.tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " sat",
+        " on",
+        " the",
+        " mat",
+        " because",
+        " it",
+        " was",
+        " tired"
+      ]
+    },
+    {
+      "name": "e.token_ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        3332,
+        319,
+        262,
+        2603,
+        780,
+        340,
+        373,
+        10032
+      ]
+    },
+    {
+      "name": "e.h_embed.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "e.c_attn_out.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        2304
+      ]
+    },
+    {
+      "name": "e.q.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "e.c_fc_out.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        3072
+      ]
+    },
+    {
+      "name": "e.c_proj_out.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "e.h_final.shape",
+      "type": "shape",
+      "value": [
+        1,
+        10,
+        768
+      ]
+    },
+    {
+      "name": "e.h_last.shape",
+      "type": "shape",
+      "value": [
+        768
+      ]
+    },
+    {
+      "name": "e.logits.shape",
+      "type": "shape",
+      "value": [
+        50257
+      ]
+    },
+    {
+      "name": "e.logits_model.shape",
+      "type": "shape",
+      "value": [
+        1,
+        1,
+        50257
+      ]
+    },
+    {
+      "name": "e.max_abs_diff_logits",
+      "type": "float",
+      "decimals": 4,
+      "value": 0.0
+    },
+    {
+      "name": "e.top_ids",
+      "type": "ints",
+      "value": [
+        13,
+        290,
+        11,
+        286,
+        422
+      ]
+    },
+    {
+      "name": "e.top_tokens",
+      "type": "strings",
+      "value": [
+        ".",
+        " and",
+        ",",
+        " of",
+        " from"
+      ]
+    },
+    {
+      "name": "e.top_logits",
+      "type": "floats",
+      "decimals": 4,
+      "value": [
+        -73.2572,
+        -73.5353,
+        -73.6213,
+        -74.0134,
+        -75.0928
+      ]
+    },
+    {
+      "name": "e.dot_top1",
+      "type": "float",
+      "decimals": 4,
+      "value": -73.2572
+    }
+  ],
+  "meta": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "nanogpt_commit": "3adf61e154c3fe3fca428ad6bc3818b27a3b8291",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
+  }
+}
