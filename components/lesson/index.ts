@@ -1,11 +1,18 @@
+export { AskPanel } from './AskPanel';
 export { Checklist } from './Checklist';
 export { LearningLogList } from './LearningLogList';
 export { LearningLogStatus } from './LearningLogStatus';
+export { LearningRecord } from './LearningRecord';
 export { LessonMeta } from './LessonMeta';
 export { MappingCallout, MAPPING_ANCHOR, MAPPING_TITLE } from './MappingCallout';
+export { MappingList } from './MappingList';
+export { Misconception } from './Misconception';
 export { OutputBlock } from './OutputBlock';
 export { ProgressBar } from './ProgressBar';
+export { QuestionBlock, type QuestionPathContext } from './QuestionBlock';
+export { QuestionList } from './QuestionList';
 export { SelfTest } from './SelfTest';
 export { StageSummary } from './StageSummary';
 export { StatusBadge } from './StatusBadge';
+export { StopPoint } from './StopPoint';
 export { VideoCard } from './VideoCard';

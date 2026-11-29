@@ -8,17 +8,17 @@ export interface LessonMetaProps {
   lessonId?: string;
   status?: LessonStatus;
   authorReviewedAt?: string | null;
+  /** question-path pages show only the duration and the status badge */
+  questionPath?: boolean;
 }
 
-export function LessonMeta({ lessonId, status, authorReviewedAt }: LessonMetaProps) {
+export function LessonMeta({ lessonId, status, authorReviewedAt, questionPath }: LessonMetaProps) {
   const lesson = lessonId ? getLesson(lessonId) : undefined;
   if (!lesson) throw new Error(`LessonMeta: unknown lesson "${lessonId}"`);
   const stage = getStage(lesson.stage)!;
-  const tags = [
-    ...(stage.layers ?? []).map((l) => layerNames[l]),
-    `约 ${lesson.duration_min} 分钟`,
-    `目标深度 ${lesson.depth}`,
-  ];
+  const tags = questionPath
+    ? [`约 ${lesson.duration_min} 分钟`]
+    : [...(stage.layers ?? []).map((l) => layerNames[l]), `约 ${lesson.duration_min} 分钟`, `目标深度 ${lesson.depth}`];
   return (
     <div className="not-prose flex flex-col gap-3">
       <p className="text-lg text-fd-muted-foreground">{lesson.goal}</p>

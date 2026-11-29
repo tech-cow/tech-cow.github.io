@@ -1,5 +1,6 @@
 import 'server-only';
 import { getCurriculum, getStages } from './curriculum';
+import { QUESTION_PATH, trimSlash, validateAppendixPage, validateQuestionPathPage } from './question-path';
 import { source } from './source';
 
 let validated = false;
@@ -29,6 +30,24 @@ export function validateContent(): void {
     else if (page.path !== `${lesson.stage}/${lesson.id}.mdx`)
       problems.push(`${page.path} claims lesson_id "${id}", which belongs to ${lesson.stage}/${lesson.id}.mdx`);
     if (!page.data.status) problems.push(`${page.path} must set status (planned, draft, needs-author or published)`);
+  }
+  // Question-path pages and their appendix pages.
+  const lessonIds = new Set(lessons.map((l) => l.id));
+  for (const page of source.getPages()) {
+    const { data } = page;
+    if (data.page_format === QUESTION_PATH) {
+      const appendix = data.appendix
+        ? source.getPages().find((p) => trimSlash(p.url) === trimSlash(data.appendix!))
+        : undefined;
+      problems.push(
+        ...validateQuestionPathPage(
+          { path: page.path, lessonId: data.lesson_id, questions: data.questions, appendix: data.appendix, toc: data.toc },
+          appendix?.data,
+        ),
+      );
+    }
+    if (data.appendix_of !== undefined)
+      problems.push(...validateAppendixPage({ path: page.path, appendix_of: data.appendix_of, lessonId: data.lesson_id }, lessonIds));
   }
   for (const [id, concept] of Object.entries(concepts)) {
     const page = source.getPage([concept.stage]);
