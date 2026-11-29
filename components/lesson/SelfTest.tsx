@@ -12,6 +12,8 @@ export interface SelfTestProps {
   transfer?: string;
   /** mark the questions as draft questions */
   draft?: boolean;
+  /** bound by the page on question-path lessons */
+  questionPath?: boolean;
 }
 
 const TEMPLATE_PATH = path.join(process.cwd(), 'curriculum', 'validator-prompt.md');
@@ -33,7 +35,7 @@ export function buildValidatorPrompt(
   return out.replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 
-export function SelfTest({ lessonId, questions, transfer, draft }: SelfTestProps) {
+export function SelfTest({ lessonId, questions, transfer, draft, questionPath }: SelfTestProps) {
   const lesson = lessonId ? getLesson(lessonId) : undefined;
   if (!lesson) throw new Error(`SelfTest: unknown lesson "${lessonId}"`);
   const numbered = [...questions, ...(transfer ? [`迁移题：${transfer}`] : [])]
@@ -56,7 +58,8 @@ export function SelfTest({ lessonId, questions, transfer, draft }: SelfTestProps
           {draft && <span className="ml-2 text-xs text-amber-700 dark:text-amber-300">(草稿题)</span>}
         </div>
       )}
-      <SelfTestClient lessonId={lesson.id} promptTemplate={promptTemplate} />
+      {/* questionPath is passed only when set, so other pages keep the exact same props */}
+      <SelfTestClient lessonId={lesson.id} promptTemplate={promptTemplate} {...(questionPath && { questionPath })} />
     </div>
   );
 }

@@ -28,8 +28,14 @@ async function loadStructuredData(page: (ReturnType<typeof source.getPages>)[num
   throw new Error(`search index: no structured data for ${page.url}`);
 }
 
+// Appendix pages (frontmatter appendix_of) keep a lesson's original material and stay out of search.
+const indexedSource: typeof source = {
+  ...source,
+  getPages: (...args) => source.getPages(...args).filter((page) => page.data.appendix_of === undefined),
+};
+
 // Query options (threshold, tolerance) live in components/search.tsx, where the static index is queried.
-export const { staticGET: GET } = createFromSource(source, {
+export const { staticGET: GET } = createFromSource(indexedSource, {
   tokenizer: createSearchTokenizer(),
   async buildIndex(page) {
     const structured = await loadStructuredData(page);

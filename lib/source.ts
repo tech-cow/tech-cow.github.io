@@ -19,6 +19,21 @@ const docSchema = pageSchema.extend({
   // YAML `author_reviewed_at:` with no value parses as null.
   author_reviewed_at: isoDate.nullish(),
   video_start: z.number().int().nonnegative().optional(),
+  // Question-path lesson pages (see lib/question-path.ts); lib/validate-content.ts checks the details.
+  page_format: z.literal('question-path').optional(),
+  appendix: z.string().optional(),
+  questions: z
+    .array(
+      z.object({
+        id: z.string(),
+        part: z.string(),
+        level: z.enum(['core', 'optional']),
+        minutes: z.number().int().positive(),
+      }),
+    )
+    .optional(),
+  // Appendix pages: the lesson id whose original material this page keeps. Not indexed for search.
+  appendix_of: z.string().optional(),
 });
 
 // Only content/docs is a page source; content-raw/ (raw captures) is never compiled.
