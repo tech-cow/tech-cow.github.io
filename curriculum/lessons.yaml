@@ -171,7 +171,7 @@ lessons:
     stage: transformer
     order: 1
     title: "Tokenizer"
-    title_zh: "Tokenizer"
+    title_zh: "分词器"
     goal: "文本怎么变成 token ID：BPE 的合并规则，以及 token 数为什么决定推理成本。"
     depth: L2
     duration_min: 90
@@ -188,7 +188,7 @@ lessons:
     stage: transformer
     order: 2
     title: "Embedding"
-    title_zh: "Embedding"
+    title_zh: "词嵌入"
     goal: "token ID 怎么查表变成向量，embedding 表的形状和参数量。"
     depth: L2
     duration_min: 90
@@ -220,7 +220,7 @@ lessons:
     stage: transformer
     order: 4
     title: "Self-Attention"
-    title_zh: "Self-Attention"
+    title_zh: "自注意力"
     goal: "每个 token 如何从其他 token 取信息：Q、K、V 从哪里来，为什么要除以 √d。"
     depth: L3
     duration_min: 90
@@ -290,7 +290,7 @@ lessons:
     stage: transformer
     order: 8
     title: "GPT-2 Forward Pass"
-    title_zh: "GPT-2 Forward Pass"
+    title_zh: "GPT-2 前向计算"
     goal: "把前面的部件串起来：从 token ID 到 logits，画出 GPT-2 small 完整的 forward pass 和每一步的张量形状。"
     depth: L3
     duration_min: 90

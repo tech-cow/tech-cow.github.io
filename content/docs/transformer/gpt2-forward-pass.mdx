@@ -821,7 +821,7 @@ $$
 
 #### 完整 Forward Pass 数据流
 
-![ChatGPT 生成的示意图：GPT-2 完整 Forward Pass 数据流：Input Token IDs \[1, 10\] 经 wte 与 wpe 得到 \[1, 10, 768\]，相加后穿过 Block 0 到 Block 11 共 12 层 Transformer Block，再经 ln_f 和 lm_head (768 → 50,257) 得到 \[1, 10, 50257\] 的 Logits，取最后一个位置 Argmax 得到 Token ID 13 的句号](/lessons/gpt2-forward-pass/l2-visual-1.png)
+![ChatGPT 生成的示意图：GPT-2 完整 Forward Pass 数据流：Input Token IDs \[1, 10\] 经 wte 得到 \[1, 10, 768\]、经 wpe 得到 \[10, 768\]，两者广播相加后穿过 Block 0 到 Block 11 共 12 层 Transformer Block，再经 ln_f 和 lm_head (768 → 50,257) 得到 \[1, 10, 50257\] 的 Logits，取最后一个位置 Argmax 得到 Token ID 13 的句号](/lessons/gpt2-forward-pass/l2-visual-1.png)
 
 这张图对应材料 2 中的实际张量形状和预测结果。
 
