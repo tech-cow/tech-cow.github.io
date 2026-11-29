@@ -75,7 +75,7 @@ lessons:
     order: 1
     title: "Vectors"
     title_zh: "向量"
-    goal: "一组有序的数，可以作为一个整体参与运算；GPT-2 small 用 768 个这样的数表示一个 token。"
+    goal: "GPT-2 如何用数字表示信息"
     depth: L2
     duration_min: 90
     video: {youtube_id: fNk_zzaMoSs, title: "Vectors | Chapter 1, Essence of linear algebra", author: "3Blue1Brown", start: 0}
