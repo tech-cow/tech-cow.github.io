@@ -1,6 +1,6 @@
 ---
 title: "Vectors"
-description: "一组有序的数，可以作为一个整体参与运算；GPT-2 用 768 个这样的数表示一个 token。"
+description: "一组有序的数，可以作为一个整体参与运算；GPT-2 small 用 768 个这样的数表示一个 token。"
 lesson_id: vectors
 status: draft
 author_reviewed_at:
@@ -23,7 +23,7 @@ questions:
 
 <QuestionBlock id="q-why-many-numbers" points={["一个数只能描述一个方向上的信息；要描述几个方向（维度），就需要几个数", "平面上的位置要两个数一起给出；只知道其中一个，信息不完整，但不是没用", "几个数描述的是同一个对象，还要一起参与计算，所以把它们当成一个整体，这就是向量的出发点"]}>
 
-**结论**：当一件事要从几个方面同时描述时，一个数字装不下，需要把几个数字放在一起，当成一个整体来记录和计算。这样一组数，就是向量（vector）；代码里它通常是一个一维的数组，例如 `torch.tensor([3, 4])`。
+**结论**：当一件事要从几个方面同时描述时，一个数字装不下，需要把几个数字放在一起，当成一个整体来记录和计算。这样一组数，就是向量（vector）；代码里它通常是一个一维的数组，例如用 PyTorch（一个 Python 深度学习库，本课的代码都用它）写成 `torch.tensor([3, 4])`。
 
 **原理**：假设你在写一个游戏，要记录角色的位置。
 
@@ -41,9 +41,9 @@ questions:
 
 图里标的"长度 5"是箭头本身有多长，第 6 题会推导它。
 
-同样的道理不限于空间位置。一套房子可以用 [面积, 价格] 两个数描述（第 3 题会用到这个例子）；屏幕上一个像素的颜色可以用 [红, 绿, 蓝] 三个数描述。后半课会看到，GPT-2 用 768 个数描述一个 token。
+同样的道理不限于空间位置。一套房子可以用 [面积, 价格] 两个数描述（第 3 题会用到这个例子）；屏幕上一个像素的颜色可以用 [红, 绿, 蓝] 三个数描述。后半课会看到，GPT-2 small 用 768 个数描述一个 token（文本被切成的小片段，常是一个词或词的一部分）。
 
-**动手看**：run.py 输出的 a 段（第 2 题会完整展示）里有一行 `coordinates (-2, 3): walk 2 left along the x-axis, then 3 up`：二维向量 (-2, 3) 就是一条两步的走法，先沿 x 轴向左走 2，再向上走 3。两个数缺一个，终点就定不下来。
+**动手看**：这一题没有单独的输出。第 2 题展示的 run.py 输出 a 段里，Arrow view 下的第二行把二维向量 (-2, 3) 解释成一条两步的走法：先沿 x 轴向左走 2，再向上走 3，两个数缺一个，终点就定不下来。那一行还说，向量习惯竖着写成一列，是为了和平面上的点区分开：竖写的 $\begin{bmatrix}-2\\3\end{bmatrix}$ 指从原点到 (-2, 3) 的那个箭头，横写的 (-2, 3) 常用来表示那个点本身。
 
 <Misconception belief="单独一个数没有用">
 
@@ -80,13 +80,13 @@ questions:
 | 计算机 | 一列有序的数，列表里有几个数就是几维 | 房子 = [面积, 价格] = [2600, 300000] |
 | 数学 | 任何能相加、能乘以一个数，并且遵守一组运算规则的对象 | p + q = q + p 这类规则都成立 |
 
-线性代数里的箭头一律从原点出发。这样，每个箭头的终点坐标正好是一组数，每组数也正好对应一个箭头：箭头和数列可以来回翻译，画图时看箭头，计算时看数字。视频最后一节强调的就是这种来回翻译。
+线性代数里的箭头默认从原点出发（做加法时会临时把箭头挪到别处，见第 4 题）。这样，每个箭头的终点坐标正好是一组数，每组数也正好对应一个箭头：箭头和数列可以来回翻译，画图时看箭头，计算时看数字。视频最后一节强调的就是这种来回翻译。
 
 <VideoCard />
 
 L1 原文的分法是几何、代数、计算机三个角度，和视频略有不同，内容是一致的：几何角度就是箭头，代数角度就是有序的数，计算机角度强调向量是能表示信息、能参与运算的数据。
 
-在 GPT-2 里三种视角同时成立：一个 token 的向量是 768 维空间里的一个箭头，是内存里按固定顺序存放的 768 个浮点数，也遵守同样的加法和数乘规则。
+在 GPT-2 small 里三种视角同时成立：一个 token 的向量是 768 维空间里的一个箭头，是内存里按固定顺序存放的 768 个浮点数，也遵守同样的加法和数乘规则。
 
 **例子**：run.py 的 a 段把三种视角各写成了几行 PyTorch 代码。
 
@@ -198,7 +198,7 @@ $$
 \begin{bmatrix}3\\4\end{bmatrix}\cdot\begin{bmatrix}1\\2\end{bmatrix}=3\times1+4\times2=11
 $$
 
-本课只用点积的这个算法。点积在几何上衡量两个向量的方向有多一致，在 [点积与对偶](/docs/linear-algebra/dot-products) 一课讲。
+本课只用点积的这个算法。点积在几何上衡量两个向量的方向有多一致，同时受两个向量长度的影响：$\mathbf a\cdot\mathbf b=\|\mathbf a\|\,\|\mathbf b\|\cos\theta$，θ 是两个箭头的夹角。这些在 [点积与对偶](/docs/linear-algebra/dot-products) 一课讲。
 
 GPT-2 里也是这样。模型的每一层都在做大量"对应位置相乘再相加"：矩阵（matrix，排成行和列的一张数表，第 5 题细讲）乘一个向量，结果的每个数就是矩阵的一行和这个向量的点积。所以，把一个 token 的 768 个数打乱顺序，而不同时调整模型权重，后面每一层拿到的就是错位的输入，计算结果通常会改变。房子向量的两个维度有人能读懂的含义（面积、价格），GPT-2 向量的单个维度通常没有这种含义（第 7 题），但"位置固定、和权重一一对应"这一点完全一样。
 
@@ -271,7 +271,7 @@ $$
 
 ![ChatGPT 生成的示意图：向量加法首尾相接：p = (1, 2) 加 q = (3, -1) 得到 p + q = (4, 1)，水平分量 1 + 3](/lessons/vectors/l2-visual-4.png)
 
-另一种画法：把两个箭头都从原点画出来，以它们为两条边作平行四边形，和向量就是从原点出发的那条对角线。先走 a 再走 b，和先走 b 再走 a，终点相同，所以两条路线围成一个平行四边形（这也是第 2 题里的加法交换律）。L1 原文的例子是 (3, 1) + (1, 2) = (4, 3)：
+另一种画法：把两个箭头都从原点画出来，以它们为两条边作平行四边形，和向量就是从原点出发的那条对角线。记这两个向量为 u 和 w：先走 u 再走 w，和先走 w 再走 u，终点相同，所以两条路线围成一个平行四边形（这也是第 2 题里的加法交换律）。L1 原文的例子是 u = (3, 1)、w = (1, 2)，u + w = (4, 3)（下图沿用原文的记号 a、b）：
 
 $$
 \begin{bmatrix}3\\1\end{bmatrix}+\begin{bmatrix}1\\2\end{bmatrix}=\begin{bmatrix}4\\3\end{bmatrix}
@@ -279,7 +279,7 @@ $$
 
 ![ChatGPT 生成的示意图：向量加法的平行四边形法则：a = (3, 1) 加 b = (1, 2) 得到 a + b = (4, 3)](/lessons/vectors/l1-visual-4.png)
 
-有两点要注意。第一，加法产生的是一个新向量，参与运算的 p 和 q 没有被修改（第 5 题用代码确认）。第二，两个二维向量相加，结果还是二维：形状从 [2] 和 [2] 得到 [2]，维度不会增加。第 8 题里 token 向量加位置向量，768 维加 768 维还是 768 维，靠的就是这一点。
+有两点要注意。第一，加法产生的是一个新向量，参与运算的 p 和 q 没有被修改（第 5 题用代码确认）。代码里要注意：普通的 `p + q` 生成新张量；`p += q` 或 `p.add_(q)` 这类原地（in-place）操作才会直接改写 p。第二，两个二维向量相加，结果还是二维：形状从 [2] 和 [2] 得到 [2]，维度不会增加。第 8 题里 token 向量加位置向量，768 维加 768 维还是 768 维，靠的就是这一点。
 
 *数乘*。用一个数 c 乘以向量，就是每个分量都乘以 c：
 
@@ -347,7 +347,7 @@ for c in [2.0, 1.0 / 3.0, -1.8]:
 
 <Misconception belief="向量相加，是向量在更新自己的维度信息">
 
-加法不修改任何一个参与运算的向量。它计算每个维度上两个数的和，得到一个新向量；加完以后，p 和 q 还是原来的 p 和 q。说"更新"，容易让人以为 p 被改成了 p + q。第 8 题的 `x = tok_emb + pos_emb` 也一样：生成了一个新的张量 x（张量即 tensor，PyTorch 里存一组数的数据结构 `torch.Tensor`，第 5 题细讲），embedding 表里的数一个都没变。
+加法不修改任何一个参与运算的向量。它计算每个维度上两个数的和，得到一个新向量；加完以后，p 和 q 还是原来的 p 和 q。说"更新"，容易让人以为 p 被改成了 p + q。（只有 `p += q`、`p.add_(q)` 这类原地操作才会改写 p，那是代码里的写法，不是向量加法本身的含义。）第 8 题的 `x = tok_emb + pos_emb` 也一样：生成了一个新的张量 x（张量即 tensor，PyTorch 里存一组数的数据结构 `torch.Tensor`，第 5 题细讲），embedding 表（GPT-2 存放每个 token 向量的那张表，第 7 题讲）里的数一个都没变。
 
 </Misconception>
 
@@ -364,11 +364,11 @@ for c in [2.0, 1.0 / 3.0, -1.8]:
 **原理**：同样写 `a + b`，做什么由 a 和 b 的类型决定。
 
 - Python 给 list 定义的 + 是拼接（concatenation）：把 b 的元素接在 a 后面，元素个数从 2 变成 4，没有做任何算术。
-- NumPy 的数组（`np.ndarray`）和 PyTorch 的张量（`torch.Tensor`）把 + 定义成逐元素加法（element-wise addition）：第 i 个加第 i 个，元素个数不变。
+- NumPy 的数组（`np.ndarray`）和 PyTorch 的张量（`torch.Tensor`）把 + 定义成逐元素加法（element-wise addition）：形状相同时，第 i 个加第 i 个，元素个数不变（形状不同时的广播规则见第 8 题）。
 
 乘法也一样：`2 * a` 对 list 是把列表重复两遍，对数组和张量是每个元素乘 2，也就是第 4 题的数乘。
 
-所以向量和 list 不在同一层。向量是一个数学概念：一组有序的数，加上加法和数乘的规则。list、NumPy 数组、PyTorch 张量是计算机里存一组数的不同数据结构；其中数组和张量实现了向量的运算规则，list 没有。说"向量就是数组"只对了一半：存储方式像，运算规则要看是哪种数组。Transformer 的代码几乎都用 PyTorch 张量，它按向量的规则计算，还能在 GPU 上一次处理大量的数。
+所以向量和 list 不在同一层。向量是一个数学概念：一组有序的数，加上加法和数乘的规则。list、NumPy 数组、PyTorch 张量是计算机里存一组数的不同数据结构；其中数组和张量实现了向量的运算规则，list 没有。说"向量就是数组"只对了一半：存储方式像，运算规则要看是哪种数组。本站用的 nanoGPT 代码用 PyTorch 张量，它按向量的规则计算，还能在 GPU（图形处理器，擅长同时做大量相同计算的芯片）上一次处理大量的数。
 
 几个名字在这里一次说清楚。它们的区别是"定位一个数需要几个下标"，也就是有几个轴（axis）：
 
@@ -449,7 +449,7 @@ $$
 \|\mathbf v\|^2=3^2+4^2=9+16=25,\qquad \|\mathbf v\|=\sqrt{25}=5
 $$
 
-长度也叫模（magnitude）或范数（norm）。写法是 ‖v‖，两条竖线，读作"v 的范数"；PyTorch 里是 `torch.linalg.vector_norm(v)`。纯文本的输出里常写成单竖线 |v|，意思相同。
+长度也叫模（magnitude）或范数（norm）。写法是 ‖v‖，两条竖线，读作"v 的范数"；PyTorch 里是 `torch.linalg.vector_norm(v)`。纯文本的输出里常写成单竖线 |v|，意思相同。注意另一种"长度"：Python 的 `len(v)` 和第 2 题输出里的 "length of the list" 数的是元素个数，也就是维度；本课说向量的"长度"，指的都是范数。
 
 维度和长度互不决定：
 
@@ -460,7 +460,7 @@ $$
 | (3, 1) | 2 | 3.1623 |
 | (5) | 1 | 5 |
 
-前三个都是二维，长度各不相同；(5) 和 (3, 4) 维度不同，却一样长。后半课里 GPT-2 的向量全都是 768 维，长度也各不相同。
+前三个都是二维，长度各不相同；(5) 和 (3, 4) 维度不同，却一样长。后半课里 GPT-2 small 的向量全都是 768 维，长度也各不相同。
 
 **例子**：(1, 2) 的长度是 $\sqrt{1^2+2^2}=\sqrt5\approx2.2361$，(3, 1) 的长度是 $\sqrt{3^2+1^2}=\sqrt{10}\approx3.1623$。这两个数在 run.py 的 a、b 段里已经出现过。
 
@@ -503,6 +503,13 @@ $$
 *GPT-2 真实向量的长度*。e 段对三个 768 维向量算了长度：' cat' 这个 token 的向量 wte[3797]、位置 1 的位置向量 wpe[1]，以及两者之和（这些名字在第 7、8 题正式讲）。
 
 ```python
+k = tokens.index(ADD_TOKEN)   # ADD_TOKEN = " cat"，k = 1
+e = tok_emb[0, k]             # ' cat' 的 token 向量，就是 wte[3797]
+pvec = pos_emb[k]             # 位置 1 的位置向量 wpe[1]
+xk = x[0, k]                  # 两者之和
+```
+
+```python
 norm_e = norm(e)      # |wte[3797]|
 norm_p = norm(pvec)   # |wpe[1]|
 norm_x = norm(xk)     # |wte[3797] + wpe[1]|
@@ -512,15 +519,22 @@ norm_x = norm(xk)     # |wte[3797] + wpe[1]|
 
 ![ChatGPT 生成的示意图：模长对比：wte\[3797\] 为 3.2578，wpe\[1\] 为 5.1922，二者相加后为 6.0581](/lessons/vectors/l2-visual-13.png)
 
-*三角不等式*。6.0581 比 3.2578 + 5.1922 = 8.4499 小：两个向量相加，和的长度一般不等于长度之和。用箭头看：e 和 p 首尾相接，e + p 是从起点直接到终点的第三条边。三角形任何一条边都不长于另外两条边之和，所以
+*三角不等式*。6.0581 比 3.2578 + 5.1922 ≈ 8.45 小（输出按完整精度算出 8.4499：打印的两个加数已经四舍五入，所以手加的末位可能差 1）。两个向量相加，和的长度一般不等于长度之和。用箭头看：把 e（token 向量）和 p（位置向量）首尾相接，e + p 是从起点直接到终点的第三条边。三角形任何一条边都不长于另外两条边之和，所以
 
 $$
 \|\mathbf e+\mathbf p\|\le\|\mathbf e\|+\|\mathbf p\|
 $$
 
-这叫三角不等式（triangle inequality）。两个向量方向不同时，一部分分量会互相抵消，和就更短。只有两个向量方向完全相同（一个是另一个的正数倍），或者其中一个是零向量时，等号才成立，这时两个箭头排在一条直线上。
+这叫三角不等式（triangle inequality）。只要两个箭头不是同一个方向，三条边就围成真正的三角形，和就严格短于长度之和。例如 (1, 0) + (0, 1) = (1, 1)，长度是 $\sqrt2\approx1.414$，小于 1 + 1 = 2，这里没有任何分量互相抵消。符号相反的分量互相抵消，只是让和变短的情形之一。只有两个向量同向排在一条直线上（一个是另一个的正数倍），或者其中一个是零向量时，等号才成立；方向相反的两个向量虽然也在一条直线上，和仍然严格更短。
 
 ![ChatGPT 生成的示意图：三角不等式的二维示意：e 和 p 首尾相接，e + p 这条边不长于另外两条边的长度之和](/lessons/vectors/l2-visual-14.png)
+
+run.py 把这条不等式当成断言检查了一遍，输出里的 `6.0581 <= 8.4499  True` 就是它的结果：
+
+```python
+triangle = norm_x <= norm_e + norm_p
+assert triangle
+```
 
 *一次算整张表的长度*。
 
@@ -533,7 +547,7 @@ wpe_norms = torch.linalg.vector_norm(wpe, dim=1)   # [1024, 768] -> [1024]
 
 ![ChatGPT 生成的示意图：全部 token embedding 和位置 embedding 的模长最小值、平均值、最大值对比](/lessons/vectors/l2-visual-15.png)
 
-**练习**：|wte[3797] + wpe[1]| = 6.0581，而 |wte[3797]| + |wpe[1]| = 8.4499。合上上面的内容，用箭头解释为什么前者更小，什么情况下两者会相等。
+**练习**：|wte[3797] + wpe[1]| = 6.0581，而 |wte[3797]| + |wpe[1]| = 8.4499（完整精度）。合上上面的内容，用箭头解释为什么前者更小，什么情况下两者会相等。
 
 </QuestionBlock>
 
@@ -558,11 +572,11 @@ L1 原文最后从四个层面总结向量：
 
 ![ChatGPT 生成的示意图：理解向量的四个层面：几何上的箭头、数学上可做加法和数乘的元素、计算上的有序数字、人工智能里信息在高维空间的表示](/lessons/vectors/l1-visual-8.png)
 
-前三个层面就是第 2 题的三种视角。第四个层面"信息在高维空间里的表示"是后半课的内容：GPT-2 用 768 维向量表示一个 token，并对它做和二维时完全相同的加法和数乘。再往后的课里，向量是表示信息的方式，矩阵是对向量做线性变换的工具（[线性变换与矩阵](/docs/linear-algebra/linear-transformations)），点积是衡量两个向量方向是否一致的工具之一（[点积与对偶](/docs/linear-algebra/dot-products)）。
+前三个层面就是第 2 题的三种视角。第四个层面"信息在高维空间里的表示"是后半课的内容：GPT-2 small 用 768 维向量表示一个 token，并对它做和二维时完全相同的加法和数乘。再往后的课里，向量是表示信息的方式，矩阵是对向量做线性变换的工具（[线性变换与矩阵](/docs/linear-algebra/linear-transformations)），点积是衡量两个向量方向是否一致的工具之一，结果同时受两个向量长度的影响（[点积与对偶](/docs/linear-algebra/dot-products)）。
 
-<StopPoint>读到这里可以停。下次从第 7 题接着读：GPT-2 里一个 token 为什么是 768 个数。</StopPoint>
+<StopPoint>读到这里可以停。下次从第 7 题接着读：GPT-2 small 里一个 token 为什么是 768 个数。</StopPoint>
 
-## GPT-2 里一个 token 为什么是 768 个数 [#q-gpt2-768]
+## GPT-2 small 里一个 token 为什么是 768 个数 [#q-gpt2-768]
 
 <QuestionBlock id="q-gpt2-768" points={["文本先被切成 token，每个 token 有一个整数编号 token ID；用这个编号去 embedding 表 wte 里取一行，就得到 768 个数的向量", "768 是 GPT-2 small 的设计选择 n_embd（和 12 个注意力头乘每头 64 维配套），不是 token 天生的属性", "这 768 个数是确定的，固定模型和 token ID 就能打印出来；但单个维度通常没有人能读懂的含义，信息分散在很多维里"]}>
 
@@ -570,14 +584,16 @@ L1 原文最后从四个层面总结向量：
 
 **原理**：
 
-*从 2 个数到 768 个数*。第 1 题里，平面上的位置用 2 个数，空间里的位置用 3 个数，每个数描述一个方向。模型要用一组数描述一个词，要装下的信息多得多：它和哪些词意思相近、常出现在什么语境里、在句子里起什么作用……两三个数装不下，所以模型给每个 token 分配了更多的数。GPT-2 small 用 768 个；nanoGPT 的配置里，更大的 gpt2-medium 用 1024 个，gpt2-xl 用 1600 个。L1 原文的例子是：包含 4096 个数的向量，就是一个 4096 维向量。四维以上画不出来，但第 4、6 题的加法、数乘、长度的算法照样成立。（这些信息并不是一个维度装一项，下文会讲。）
+*从 2 个数到 768 个数*。第 1 题里，平面上的位置用 2 个数，空间里的位置用 3 个数，每个数描述一个方向。模型要用一组数描述一个词，要装下的信息多得多：它和哪些词意思相近、常出现在什么语境里、在句子里起什么作用……两三个数装不下，所以模型给每个 token 分配了更多的数。GPT-2 small 用 768 个；更大的 GPT-2 用得更多，本站代码用的 nanoGPT（一份用 PyTorch 写的、精简的 GPT-2 实现）在 [model.py 第 216 到 221 行](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L216-L221) 列出了四种尺寸：gpt2-medium 用 1024 个，gpt2-xl 用 1600 个。L1 原文的例子是：包含 4096 个数的向量，就是一个 4096 维向量。四维以上画不出来，但第 4、6 题的加法、数乘、长度的算法照样成立。（这些信息并不是一个维度装一项，下文会讲。）
 
 *第一步：文本变成 token ID*。分词器（tokenizer）先把文本切成 token。常见的词通常是一个 token，而且前面带空格和不带空格是不同的 token，所以下面写成 `' cat'`，前面有一个空格。每个 token 在 GPT-2 的词表里有一个编号，叫 token ID；词表一共有 50,257 个 token。
 
 ```python
 SENTENCE = "The cat sat on the mat because it was tired"
 ids = tokenizer.encode(SENTENCE)
-idx = torch.tensor([ids], dtype=torch.long)
+tokens = [tokenizer.decode([i]) for i in ids]
+T = len(ids)                                              # token 个数，这里是 10
+idx = torch.tensor([ids], dtype=torch.long, device=device)
 ```
 
 这句话切成 10 个 token：
@@ -606,6 +622,15 @@ idx = torch.tensor([ids], dtype=torch.long)
 
 ![ChatGPT 生成的示意图：wte 是 50,257 行 × 768 列的 token embedding 表，' cat' 取第 3797 行；wpe 是 1,024 行 × 768 列的位置 embedding 表，位置 1 取第 1 行](/lessons/vectors/l2-visual-6.png)
 
+代码里先把两张表本身取出来：
+
+```python
+wte = model.transformer.wte.weight  # token embedding table
+wpe = model.transformer.wpe.weight  # position embedding table
+```
+
+`model.transformer.wte` 是一个层（`nn.Embedding` 模块），它的 `.weight` 才是那张 [50257, 768] 的表本身。所以 `wte[3797]` 是直接按行号取表里的一行：
+
 ```python
 row = wte[3797]
 row.shape        # torch.Size([768])
@@ -613,7 +638,7 @@ row.shape        # torch.Size([768])
 
 下面的输出只打印每行的前 8 个数，那只是为了版面；模型用的始终是全部 768 个。
 
-*整句一起查*。`model.transformer.wte` 是一个 `nn.Embedding` 层。把整个 idx 交给它，一次查出 10 行：
+*整句一起查*。另一种写法是调用这个层本身：`model.transformer.wte(idx)`，把整个 idx 交给它，一次查出 10 行。注意这里没有 `.weight`，是把层当函数调用：
 
 ```python
 tok_emb = model.transformer.wte(idx)
@@ -643,7 +668,7 @@ config = nanogpt.GPTConfig(
 
 ![ChatGPT 生成的示意图：768 维表示按注意力头划分：768 = 12 × 64](/lessons/vectors/l2-visual-8.png)
 
-不要反过来理解成"embedding 的每 64 个数天然属于一个头"。分头发生在注意力层里，切的是投影之后的向量（[多头注意力](/docs/transformer/multi-head-attention) 一课讲）。768 是设计选择，12 和 64 是和它匹配的配置。
+不要反过来理解成"embedding 的每 64 个数天然属于一个头"。分头发生在注意力层里，切的是投影之后的向量（投影：用一个矩阵把向量变换成另一个向量，[多头注意力](/docs/transformer/multi-head-attention) 一课讲）。768 是设计选择，12 和 64 是和它匹配的配置。
 
 *这 768 个数是什么意思*。先看一个只有四维的示意（数字是编的）：
 
@@ -688,7 +713,7 @@ $$
 
 **原理**：
 
-*查表和上下文无关*。看两句话："The river bank"（河岸）和 "The central bank"（中央银行）。用 GPT-2 的分词器切，两句都是 3 个 token，' bank' 是同一个 token ID，而且都在位置 2。查表时，wte 只收到这个 ID，返回第 ID 行：
+*查表和上下文无关*。看两句话："The river bank"（河岸）和 "The central bank"（中央银行）。用 GPT-2 的分词器切，两句都是 3 个 token，' bank' 是同一个 token ID（3331），而且都在位置 2（下面动手看的 questions/run.py c 段打印了这些编号）。查表时，wte 只收到这个 ID，返回第 ID 行：
 
 ```python
 embedding_a = wte[bank_id]   # "The river bank" 里的 bank
@@ -697,7 +722,7 @@ embedding_b = wte[bank_id]   # "The central bank" 里的 bank
 
 查表这一步根本看不到 bank 前面是 river 还是 central，两个向量完全相同。"同一个词在不同句子里意思不同"这句话是对的，但这个区别还没有出现在查到的向量里。
 
-换一个场景再验证一次：两个请求 "I ate an apple" 和 "I bought an apple" 同时发给同一个 GPT-2。两句的 ' apple' 也是同一个 token ID，都在位置 3，查表得到的两个向量相同。
+换一个场景再验证一次：两个请求 "I ate an apple" 和 "I bought an apple" 同时发给同一个 GPT-2。两句的 ' apple' 也是同一个 token ID（17180），都在位置 3，查表得到的两个向量相同。
 
 *表在推理时不变*。wte 是训练得到的模型权重（weights）：加载模型时读进内存，普通推理过程中一个数都不改；两个请求共用同一张表，谁也不会改动它。推理时变化的，是根据输入算出来的中间结果，叫激活（activations）。每个位置在每一层算出来的向量叫 hidden state（隐藏状态），它属于激活。
 
@@ -706,19 +731,19 @@ embedding_b = wte[bank_id]   # "The central bank" 里的 bank
 | 从哪来 | 用 token ID 取 wte 的一行 | 加上位置向量以后，经过各层计算得到 |
 | 含不含上下文 | 不含 | 含：前面的词会影响它 |
 | 同一个 token ID | 永远相同 | 通常不同 |
-| 属于 | 模型权重（表里的一行） | 激活（推理时的中间结果） |
+| 属于 | 数值来自 wte 的一行（权重）；查出的 tok_emb 是一份拷贝，算激活，但还不含上下文 | 激活（推理时的中间结果） |
 | 推理时变不变 | 不变 | 每次随输入重新计算 |
 | GPT-2 small 里的维度 | 768 | 768 |
 
 *位置不同，输入就不同*。GPT-2 查完表，马上把位置向量加上去。位置 t 的位置向量就是 wpe 的第 t 行：
 
 ```python
-pos = torch.arange(0, T, dtype=torch.long)   # tensor([0, 1, 2, ..., 9])
-pos_emb = model.transformer.wpe(pos)          # [10] -> [10, 768]
-x = tok_emb + pos_emb                         # [1, 10, 768]
+pos = torch.arange(0, T, dtype=torch.long, device=device)   # tensor([0, 1, 2, ..., 9])
+pos_emb = model.transformer.wpe(pos)   # [10] -> [10, 768]
+x = tok_emb + pos_emb                  # [1, 10, 768]
 ```
 
-对位置 1 的 ' cat'，就是 `x[0, 1] = wte[3797] + wpe[1]`。两个 768 维向量逐个分量相加，正是第 4 题的向量加法，只不过二维时做 2 次加法，这里做 768 次：
+对位置 1 的 ' cat'，就是 `x[0, 1] = wte[3797] + wpe[1]`。记 e = wte[3797]（token 向量），p = wpe[1]（位置向量），两个 768 维向量逐个分量相加，正是第 4 题的向量加法，只不过二维时做 2 次加法，这里做 768 次：
 
 $$
 (\mathbf e+\mathbf p)_i=e_i+p_i,\qquad i=1,\dots,768
@@ -736,7 +761,16 @@ $W_{\text{te}}$ 就是 wte，$W_{\text{pe}}$ 就是 wpe，方括号表示取第�
 
 所以同一个词出现在不同位置，查到的 token 向量相同，但加上的是 wpe 的不同行，x 就不同。"The cat saw the cat" 里的两个 ' cat' 分别在位置 1 和位置 4：tok_emb 的这两行相同，x 的这两行不同（动手验证里的实验让你亲手看到这一点）。river bank 和 central bank 里的 bank，token ID 和位置都相同，所以连 x 也完全相同，两者的区别只能在后面的层里出现。
 
-代码还逐个分量验证了这就是向量加法：
+代码还逐个分量验证了这就是向量加法。先取出位置 1 的三个向量：
+
+```python
+k = tokens.index(ADD_TOKEN)   # ADD_TOKEN = " cat"，k = 1
+e = tok_emb[0, k]             # wte[3797]
+pvec = pos_emb[k]             # wpe[1]
+xk = x[0, k]                  # wte[3797] + wpe[1]
+```
+
+再把 768 个分量一个一个相加，和 PyTorch 一次算出的 xk 比较：
 
 ```python
 elementwise = torch.equal(xk, torch.stack([e[i] + pvec[i] for i in range(cfg.n_embd)]))
@@ -756,7 +790,15 @@ b 是第几句话，t 是第几个位置，i 是 768 个分量里的第几个。
 
 注意这是相加，不是拼接（concatenation）：加完还是 768 维，不是 1536 维。这和第 5 题里 list 的 + 正好相反。
 
-*768 维的数乘*。数乘在 768 维里也一样，每个数都乘以 c。d 段后半把 wte[3797] 分别乘以 2、-1、0.5，长度从 3.2578 变成 6.5155、3.2578、1.6289，正好是原来的 |c| 倍；乘 -1 时 768 个数全部变号，方向反过来，长度不变。
+*768 维的数乘*。数乘在 768 维里也一样，每个数都乘以 c：
+
+```python
+for c in [2.0, -1.0, 0.5]:
+    se = c * e
+    n_se = norm(se)
+```
+
+d 段后半把 wte[3797] 分别乘以 2、-1、0.5，长度从 3.2578 变成 6.5155、3.2578、1.6289，正好是原来的 |c| 倍（打印值四舍五入，末位可能差 1：2 × 3.2578 = 6.5156，按完整精度算是 6.5155）。乘 -1 时 768 个数全部变号，方向反过来，长度不变。
 
 ![ChatGPT 生成的示意图：' cat' 向量数乘后的模长：原始 3.2578，乘 2.0 为 6.5155，乘 -1.0 仍为 3.2578，乘 0.5 为 1.6289，即 ‖ce‖ = |c|‖e‖](/lessons/vectors/l2-visual-12.png)
 
@@ -782,9 +824,17 @@ b 是第几句话，t 是第几个位置，i 是 768 个分量里的第几个。
 **例子**：
 
 - "The river bank" 和 "The central bank" 里的 bank：查表结果相同；token ID 和位置都相同，所以 x 也相同；经过各层以后，hidden state 通常不同。
-- "The cat saw the cat" 里的两个 cat：查表结果相同；位置不同（1 和 4），加上的 wpe 行不同，所以 x 不同。
+- "The cat saw the cat" 里的两个 ' cat'：查表结果相同；位置不同（1 和 4），加上的 wpe 行不同，所以 x 不同。
 
 **动手看**：
+
+先看分词器给的编号：
+
+<OutputBlock src="examples/vectors/questions/output.txt" section="c" title="questions/run.py 真实输出 c 段" />
+
+river bank 和 central bank 里，' bank' 的 ID 都是 3331，位置都是 2；两个 apple 的 ID 都是 17180，位置都是 3（same id: True, same position: True）。"The cat saw the cat" 里的两个 ' cat' ID 都是 3797，位置分别是 1 和 4。最后一行说明前面带空格的 ' cat'（3797）和不带空格的 'cat'（9246）是两个不同的 token。查表只看这些 ID，所以 ID 相同，查到的向量就相同。
+
+再看位置向量加上去以后：
 
 <OutputBlock src="examples/vectors/output.txt" section="d" title="run.py 真实输出 d 段" />
 
@@ -849,7 +899,7 @@ KiB 是 1,024 字节，MiB 是 1,024 × 1,024 字节。
 
 ![ChatGPT 生成的交互图 (截图)：Hidden State 内存计算器：选择 hidden size、序列长度、batch size 和数据类型，当前配置 1 × 10 × 768 × 4 bytes = 30,720 bytes (30.00 KiB)](/lessons/vectors/l2-visual-17.png)
 
-**例子**：同一个 token 向量，float32 是 768 × 4 = 3,072 字节，16 位是 768 × 2 = 1,536 字节。把 n_embd 从 768 换成 1024（gpt2-medium 的值），每个 token 向量变成 1024 × 4 = 4,096 字节，按 1024 / 768 = 4/3 的比例变大。
+**例子**：同一个 token 向量，float32 是 768 × 4 = 3,072 字节，16 位是 768 × 2 = 1,536 字节。把 n_embd 从 768 换成 1024（gpt2-medium 的值，见 nanoGPT [model.py 第 218 行](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L218)），每个 token 向量变成 1024 × 4 = 4,096 字节，按 1024 / 768 = 4/3 的比例变大。
 
 **动手看**：
 
@@ -859,7 +909,7 @@ KiB 是 1,024 字节，MiB 是 1,024 × 1,024 字节。
 
 同样的算法以后会用在 [显存估算](/docs/inference-execution#memory-estimation) 和 [KV Cache](/docs/inference-execution#kv-cache) 上。KV Cache 是推理时为了不重复计算，把每一层、每个 token 的两组向量（叫 K 和 V）存下来的缓存；估算它要再考虑层数、K 和 V 两份、注意力头的配置和序列长度。本节代码没有计算完整的 KV Cache，也没有测量 GPU 显存的峰值。
 
-**练习**：推理时，每个 token 在每一层都要把 K 和 V 两个 n_embd 维的向量存进 KV Cache。算出 GPT-2 small（12 层，n_embd = 768）用 16 位存储时，每个 token 的 KV Cache 字节数；如果层数不变、n_embd 从 768 增加到 1024，每个 token 的激活和 KV Cache 会按什么比例变化？
+**练习**：推理时，每个 token 在每一层都要把 K 和 V 两个 n_embd 维的向量存进 KV Cache（GPT-2 里 K、V 的宽度等于 n_embd）。算出 GPT-2 small（12 层，n_embd = 768）用 16 位存储时，每个 token 的 KV Cache 字节数；如果层数不变、n_embd 从 768 增加到 1024，每个 token 的激活和 KV Cache 会按什么比例变化？
 
 <details>
 <summary>对答案</summary>
@@ -880,7 +930,7 @@ KiB 是 1,024 字节，MiB 是 1,024 × 1,024 字节。
 
 ## 动手验证 [#hands-on]
 
-整节课的链路放在一张图里：从文本 cat，到 token ID 3797，到 768 维向量 e，到加上位置向量的输入 x，再到它在内存里占的 3,072 字节。
+整节课的链路放在一张图里：从 token ' cat'（前面带空格），到 token ID 3797，到 768 维向量 e，到加上位置向量的输入 x，再到它在内存里占的 3,072 字节。
 
 ![ChatGPT 生成的示意图：从文本 cat 到 token ID 3797、768 维向量 e、Transformer 输入 x = e + p，再到 768 × 4 = 3072 bytes 的 FP32 内存](/lessons/vectors/l2-visual-18.png)
 
@@ -901,7 +951,7 @@ KiB 是 1,024 字节，MiB 是 1,024 × 1,024 字节。
 uv run python examples/vectors/run.py
 ```
 
-第 3、5 题的输出来自另一个小脚本 [`examples/vectors/questions/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/vectors/questions/run.py)，只用 NumPy 和 PyTorch，不加载模型：
+第 3、5、8 题的另一部分输出来自小脚本 [`examples/vectors/questions/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/vectors/questions/run.py)：它用 NumPy 和 PyTorch 做前两段实验，第三段只加载 GPT-2 的分词器（同一个 revision），不加载模型权重：
 
 ```bash
 uv run python examples/vectors/questions/run.py
@@ -942,7 +992,7 @@ device = torch.device("cpu")
 
 同时固定了 Hugging Face 模型的 revision 和 nanoGPT 的 commit，避免模型版本变化带来差异。
 
-*加载真实权重*。脚本按第 7 题的配置建一个 nanoGPT 的 GPT 模型，再用 `GPT2LMHeadModel.from_pretrained(GPT2_MODEL, revision=GPT2_REVISION)` 加载 Hugging Face 上指定版本的 GPT-2 权重，用 `copy_()` 逐个复制进 nanoGPT 模型。其中四类权重（`attn.c_attn`、`attn.c_proj`、`mlp.c_fc`、`mlp.c_proj` 的 weight）复制前要用 `.t()` 转置：Hugging Face 用 Conv1D 层，按（输入, 输出）存储，nanoGPT 用 `nn.Linear`，按（输出, 输入）存储。所以后面用到的 768 个数，不是随手生成的随机数，而是指定版本 GPT-2 预训练好的 embedding 权重。
+*加载真实权重*。脚本按第 7 题的配置建一个 nanoGPT 的 GPT 模型，再用 `GPT2LMHeadModel.from_pretrained(GPT2_MODEL, revision=GPT2_REVISION)` 加载 Hugging Face 上指定版本的 GPT-2 权重，用 `copy_()` 逐个复制进 nanoGPT 模型。其中四类权重（`attn.c_attn`、`attn.c_proj`、`mlp.c_fc`、`mlp.c_proj` 的 weight）复制前要用 `.t()` 转置：Hugging Face 用 Conv1D 层（它在 GPT-2 里做的事和线性层一样，只是权重矩阵的存储方向相反），按（输入, 输出）存储，nanoGPT 用 `nn.Linear`，按（输出, 输入）存储。所以后面用到的 768 个数，不是随手生成的随机数，而是指定版本 GPT-2 预训练好的 embedding 权重。
 
 *辅助函数*。`rnd()`、`fmt_shape()`、`fmt_row()` 这类函数只负责把数字格式化成输出里的样子；`rec()` 把每个结果记成一条记录，写进 `output.json`，供 `pipeline/compare_printout.py` 比对重跑结果。它们都不是模型的计算逻辑。
 
@@ -984,7 +1034,7 @@ hook 挂在 dropout 模块上（dropout 在训练时随机把一部分数置零�
 
 ![ChatGPT 生成的示意图：GPT-2 输入流程：idx \[1, 10\] 经过 wte、pos 经过 wpe，相加得到 tok_emb + pos_emb \[1, 10, 768\] (hook 捕获并验证)，再经过 Dropout 和 12 个 Transformer Block](/lessons/vectors/l2-visual-11.png)
 
-`model.eval()` 把模型切到评估模式（dropout 不再随机丢弃），`torch.no_grad()` 关掉这次计算的梯度记录。虽然 `model(idx)` 跑完了整个前向计算，这里截下和比对的只是进入 dropout 之前的 embedding 之和，不是最后的 hidden state，也不是 logits（给词表里每个 token 打的分数）。
+`model.eval()` 把模型切到评估模式（dropout 不再随机丢弃），`torch.no_grad()` 关掉这次计算的梯度记录（梯度是训练时用来调整权重的导数，推理用不到）。虽然 `model(idx)` 跑完了整个前向计算，这里截下和比对的只是进入 dropout 之前的 embedding 之和，不是最后的 hidden state，也不是 logits（给词表里每个 token 打的分数）。
 
 ### 实验：同一个词出现两次 [#experiment]
 
@@ -1035,7 +1085,7 @@ Transformer 的各个模块，都在对向量做这节课讲过的事：
 | [位置编码](/docs/transformer/positional-encoding) | 给每个位置一个向量，加到 token 向量上，让模型知道词的先后（第 8 题）。 |
 | [自注意力](/docs/transformer/self-attention) | 每个位置用点积给自己和前面的每个位置打分，再按分数把这些位置的信息加权合成一个新向量。 |
 | [多头注意力](/docs/transformer/multi-head-attention) | 把每个位置投影后的 768 维切成 12 个 64 维的头，各自做一遍注意力，再拼回 768 维。 |
-| [MLP](/docs/transformer/mlp-residual) | 对每个位置的向量单独做一次变换：先放大到 3072 维，经过一个非线性函数，再压回 768 维。 |
+| [MLP](/docs/transformer/mlp-residual) | 对每个位置的向量单独做一次变换：先放大到 4 × 768 = 3072 维（nanoGPT [model.py 第 82 行](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py#L82) 的 `4 * config.n_embd`），经过一个非线性函数，再压回 768 维。 |
 | [Residual](/docs/transformer/mlp-residual) | 把一层的输入向量和这一层算出的向量逐元素相加，就是第 4 题的向量加法。 |
 
 从二维箭头到 GPT-2，运算规则没有变，变的只是维度、数据的来源和用途。

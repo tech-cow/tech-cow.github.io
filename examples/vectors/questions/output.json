@@ -252,10 +252,152 @@
       "name": "b.torch.operands_unchanged",
       "type": "int",
       "value": 1
+    },
+    {
+      "name": "c.s0.tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " river",
+        " bank"
+      ]
+    },
+    {
+      "name": "c.s0.ids",
+      "type": "ints",
+      "value": [
+        464,
+        7850,
+        3331
+      ]
+    },
+    {
+      "name": "c.s1.tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " central",
+        " bank"
+      ]
+    },
+    {
+      "name": "c.s1.ids",
+      "type": "ints",
+      "value": [
+        464,
+        4318,
+        3331
+      ]
+    },
+    {
+      "name": "c.s2.tokens",
+      "type": "strings",
+      "value": [
+        "I",
+        " ate",
+        " an",
+        " apple"
+      ]
+    },
+    {
+      "name": "c.s2.ids",
+      "type": "ints",
+      "value": [
+        40,
+        15063,
+        281,
+        17180
+      ]
+    },
+    {
+      "name": "c.s3.tokens",
+      "type": "strings",
+      "value": [
+        "I",
+        " bought",
+        " an",
+        " apple"
+      ]
+    },
+    {
+      "name": "c.s3.ids",
+      "type": "ints",
+      "value": [
+        40,
+        5839,
+        281,
+        17180
+      ]
+    },
+    {
+      "name": "c.s4.tokens",
+      "type": "strings",
+      "value": [
+        "The",
+        " cat",
+        " saw",
+        " the",
+        " cat"
+      ]
+    },
+    {
+      "name": "c.s4.ids",
+      "type": "ints",
+      "value": [
+        464,
+        3797,
+        2497,
+        262,
+        3797
+      ]
+    },
+    {
+      "name": "c.bank.same_id",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "c.bank.same_position",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "c.apple.same_id",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "c.apple.same_position",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "c.cat_positions",
+      "type": "ints",
+      "value": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "c.cat_with_space",
+      "type": "ints",
+      "value": [
+        3797
+      ]
+    },
+    {
+      "name": "c.cat_no_space",
+      "type": "ints",
+      "value": [
+        9246
+      ]
     }
   ],
   "meta": {
     "numpy": "2.5.5",
-    "torch": "2.15.0"
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "gpt2_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e"
   }
 }

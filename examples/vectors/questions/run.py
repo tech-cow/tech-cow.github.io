@@ -1,4 +1,4 @@
-# Vectors, two small experiments for the question-path page (questions 3 and 5).
+# Vectors, three small experiments for the question-path page (questions 3, 5 and 8).
 #
 # Run from the repository root:
 #
@@ -12,15 +12,25 @@
 #   b. List vs NumPy vs PyTorch. The same + (and 2 *) on [3, 4] and [2, 1] concatenates (or
 #      repeats) a Python list, but adds (or scales) component by component for a NumPy array
 #      and a PyTorch tensor. The operands are unchanged afterwards: the result is a new object.
+#   c. Token IDs and positions. The pinned GPT-2 tokenizer (Hugging Face "gpt2", revision
+#      607a30d) splits a few sentences into tokens, so the page can show that the same word gets
+#      the same token ID, and at which position it sits. ' cat' (leading space) and 'cat' differ.
 #
 # Writes output.txt (also printed to stdout) and output.json next to this file.
-# CPU only, no randomness: two runs give byte-identical files.
+# CPU only, no randomness: two runs give byte-identical files. Part c reads the tokenizer from the
+# local Hugging Face cache (downloaded once on first run).
 
 import json
+import os
 from pathlib import Path
+
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 import numpy as np
 import torch
+import transformers
+from transformers import AutoTokenizer
 
 HERE = Path(__file__).resolve().parent
 
@@ -29,6 +39,17 @@ WEIGHTS = [2, 3, 4, 5]
 REORDERINGS = [[4, 3, 2, 1], [2, 1, 4, 3]]  # fixed, so the page can quote the sums
 A = [3, 4]
 B = [2, 1]
+GPT2_MODEL = "gpt2"
+GPT2_REVISION = "607a30d783dfa663caf39e06633721c8d4cfcd7e"  # same revision as examples/vectors/run.py
+SENTENCES = [
+    "The river bank",
+    "The central bank",
+    "I ate an apple",
+    "I bought an apple",
+    "The cat saw the cat",
+]
+# (token, sentence i, sentence j): compare its token ID and position across the two sentences
+SAME_WORD = [(" bank", 0, 1), (" apple", 2, 3)]
 
 
 def type_name(obj):
@@ -55,7 +76,7 @@ def main():
     def rec(name, kind, value):
         records.append({"name": name, "type": kind, "value": value})
 
-    out("Vectors: order times weights, and the same + on a list, an array and a tensor")
+    out("Vectors: order times weights; the same + on a list, an array and a tensor; token IDs and positions")
     out("")
 
     # ---------- a. order times weights ----------
@@ -63,7 +84,7 @@ def main():
     va, vb = [3, 4], [4, 3]
     out(f"  A = {va}, B = {vb}")
     checks = [
-        ("A == B", va == vb, "(as vectors: different)"),
+        ("A == B", va == vb, "(as lists: different)"),
         ("A[0] == B[0]", va[0] == vb[0], "(first component: 3 vs 4)"),
         ("sorted(A) == sorted(B)", sorted(va) == sorted(vb), "(sorting throws the positions away)"),
         ("set(A) == set(B)", set(va) == set(vb), "(a set ignores order)"),
@@ -152,14 +173,54 @@ def main():
         rec(f"b.{key}.operands_unchanged", "int", int(ok))
     out("")
 
-    out(f"numpy {np.__version__}, torch {torch.__version__.split('+')[0]}")
+    # ---------- c. token IDs and positions ----------
+    transformers.utils.logging.set_verbosity_error()
+    tokenizer = AutoTokenizer.from_pretrained(GPT2_MODEL, revision=GPT2_REVISION)
+    out("c. Token IDs and positions (GPT-2 tokenizer): the lookup sees only these IDs")
+    split = []
+    for n, sentence in enumerate(SENTENCES):
+        ids = tokenizer.encode(sentence)
+        tokens = [tokenizer.decode([i]) for i in ids]
+        split.append((ids, tokens))
+        pairs = ", ".join(f"{pos}:{ascii(tok)}={tid}" for pos, (tid, tok) in enumerate(zip(ids, tokens)))
+        out(f"  {ascii(sentence):<22} {len(ids)} tokens  {pairs}")
+        rec(f"c.s{n}.tokens", "strings", tokens)
+        rec(f"c.s{n}.ids", "ints", ids)
+    for word, i, j in SAME_WORD:
+        (ids_i, tok_i), (ids_j, tok_j) = split[i], split[j]
+        pi, pj = tok_i.index(word), tok_j.index(word)
+        same_id = ids_i[pi] == ids_j[pj]
+        same_pos = pi == pj
+        out(f"  {ascii(word)}: id {ids_i[pi]} at position {pi} vs id {ids_j[pj]} at position {pj}; "
+            f"same id: {same_id}, same position: {same_pos}")
+        rec(f"c.{word.strip()}.same_id", "int", int(same_id))
+        rec(f"c.{word.strip()}.same_position", "int", int(same_pos))
+    ids_cat, tok_cat = split[4]
+    cat_positions = [p for p, t in enumerate(tok_cat) if t == " cat"]
+    out(f"  ' cat' in 'The cat saw the cat': id {ids_cat[cat_positions[0]]} at positions {cat_positions}"
+        " (same id, different positions)")
+    rec("c.cat_positions", "ints", cat_positions)
+    with_space = tokenizer.encode(" cat")
+    no_space = tokenizer.encode("cat")
+    out(f"  ' cat' (leading space) -> {with_space}, 'cat' (no space) -> {no_space}: different tokens")
+    rec("c.cat_with_space", "ints", with_space)
+    rec("c.cat_no_space", "ints", no_space)
+    out("")
+
+    out(f"numpy {np.__version__}, torch {torch.__version__.split('+')[0]}, "
+        f"transformers {transformers.__version__}, gpt2 revision {GPT2_REVISION}")
     text = "\n".join(lines) + "\n"
     assert text.isascii(), "output.txt must be ASCII"
 
     payload = {
         "version": 1,
         "records": records,
-        "meta": {"numpy": np.__version__, "torch": torch.__version__.split("+")[0]},
+        "meta": {
+            "numpy": np.__version__,
+            "torch": torch.__version__.split("+")[0],
+            "transformers": transformers.__version__,
+            "gpt2_revision": GPT2_REVISION,
+        },
     }
     body = json.dumps(payload, indent=2, ensure_ascii=True) + "\n"
     (HERE / "output.txt").write_bytes(text.encode("ascii"))
