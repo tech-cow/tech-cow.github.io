@@ -1,0 +1,1283 @@
+---
+title: "向量：原始讲解"
+description: "Vector 一课最初由 ChatGPT 生成的 L1、L2 讲解原文，原样保留用于溯源；阅读路径在 Vector 页。"
+appendix_of: vectors
+---
+
+这一页原样保存 Vector 一课最初由 ChatGPT 生成的两段讲解：L1 是概念讲解，L2 是对 `run.py` 代码和真实输出的讲解。保留它们是为了溯源，也让流水线继续逐字节校验原文；这一页不是阅读路径。学这一课请读 [向量](/docs/linear-algebra/vectors)：那里按读者会问的问题重新组织了同样的内容，并补上了动机、记号说明、误解提示和练习。
+
+原文里有两处指代，需要对照正文来读：
+
+- L2 来源说明里的"上面的 run.py 代码和真实运行输出"，指正文的 [动手验证](/docs/linear-algebra/vectors#hands-on)：那里有运行命令、代码链接和完整输出。本页 L2 原文上方也原样保留了当时的那段说明和输出。
+- L2 里"你上传的两张截图"，指生成 L2 时作为材料提供的两张 3Blue1Brown 视频截帧。"第一张"是 6:44 的向量加法截图，正文放在 [向量怎么相加和缩放](/docs/linear-algebra/vectors#q-add-and-scale)；"第二张"是 1:10 的房子面积和价格截图，正文放在 [顺序为什么重要](/docs/linear-algebra/vectors#q-order-matters)。
+
+## L1 原文 [#l1]
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。prompt 只有一句：「给我解释线性代数里向量的概念」。下面除格式转换外没有任何改动；回答里 ChatGPT 生成的交互式示意图以截图呈现。
+
+{/* chatgpt:begin l1 */}
+### 1. 什么是向量（Vector）？
+
+在线性代数中，向量可以从三个角度理解：
+
+- **几何角度**：一个具有大小和方向的量。
+- **代数角度**：一组有序的数字。
+- **计算机角度**：一种表示信息和参与数学运算的数据结构。
+
+例如，一个二维向量：
+
+$$
+\mathbf v=
+\begin{bmatrix}
+3\\
+4
+\end{bmatrix}
+$$
+
+表示沿着 x 轴正方向移动 3 个单位，沿着 y 轴正方向移动 4 个单位。
+
+![ChatGPT 生成的示意图：向量 v = (3, 4) 画成从原点出发的箭头，水平分量 3、垂直分量 4，长度为 5](/lessons/vectors/l1-visual-1.png)
+
+向量不是单纯的一个数字，而是多个数字共同描述一个数学对象。
+
+### 2. 向量的维度（Dimension）
+
+向量的维度由它包含的分量数量决定。
+
+![ChatGPT 生成的示意图：一维、二维、三维向量：\[3\] ∈ ℝ¹、\[3, 4\] ∈ ℝ²、\[3, 4, 5\] ∈ ℝ³ 分别画在数轴、平面和三维坐标系里](/lessons/vectors/l1-visual-2.png)
+
+推广到 n 维空间：
+
+$$
+\mathbf v=
+\begin{bmatrix}
+v_1\\
+v_2\\
+\vdots\\
+v_n
+\end{bmatrix}
+\in\mathbb R^n
+$$
+
+虽然人类很难直观想象四维甚至更高维的空间，但数学运算和计算机处理并不受这个限制。
+
+例如，一个包含 4096 个数字的向量，就是一个 4096 维向量。
+
+### 3. 向量的大小和方向
+
+向量的大小也称为模（Magnitude）或范数（Norm）。这里以欧几里得范数为例：
+
+$$
+\|\mathbf v\|=\sqrt{v_1^2+v_2^2+\cdots+v_n^2}
+$$
+
+对于向量 $(3,4)$：
+
+$$
+\|\mathbf v\|=\sqrt{3^2+4^2}=5
+$$
+
+下面可以通过调整向量的分量，观察大小和方向的变化。
+
+![ChatGPT 生成的交互图 (截图)：用 x、y 两个滑块调整向量，实时显示当前向量 (3, 4)、长度 5.00 和与 x 轴的夹角 53.1°](/lessons/vectors/l1-visual-3.png)
+
+注意区分两个概念：
+
+- **维度（Dimension）**：向量包含多少个分量。
+- **长度（Magnitude）**：向量在空间中有多长。
+
+例如，$(3,4)$ 的维度是 2，长度是 5。
+
+### 4. 向量的基本运算
+
+#### 4.1 向量加法（Vector Addition）
+
+将对应位置的分量相加。
+
+$$
+\begin{bmatrix}3\\1\end{bmatrix}
++
+\begin{bmatrix}1\\2\end{bmatrix}
+=
+\begin{bmatrix}4\\3\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：向量加法的平行四边形法则：a = (3, 1) 加 b = (1, 2) 得到 a + b = (4, 3)](/lessons/vectors/l1-visual-4.png)
+
+#### 4.2 标量乘法（Scalar Multiplication）
+
+用一个普通数字乘以向量的每一个分量。
+
+$$
+2
+\begin{bmatrix}2\\1\end{bmatrix}
+=
+\begin{bmatrix}4\\2\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：数乘：v、2v 和 -v，乘正数改变长度，乘负数同时反转方向](/lessons/vectors/l1-visual-5.png)
+
+#### 4.3 点积（Dot Product）
+
+两个同维度向量对应分量相乘，然后求和。
+
+$$
+\begin{bmatrix}3\\4\end{bmatrix}
+\cdot
+\begin{bmatrix}1\\2\end{bmatrix}
+=3\times1+4\times2=11
+$$
+
+点积的几何含义：
+
+$$
+\mathbf a\cdot\mathbf b
+=\|\mathbf a\|\|\mathbf b\|\cos\theta
+$$
+
+点积反映两个向量在方向上的对齐程度，同时受到向量长度的影响。
+
+### 5. 标量、向量、矩阵之间的关系
+
+![ChatGPT 生成的示意图：标量、向量、矩阵的对比：单个数字是 0 阶张量，一组有序数字是 1 阶张量，二维数字阵列是 2 阶张量](/lessons/vectors/l1-visual-6.png)
+
+矩阵可以看作多个行向量或者列向量的组合，也可以用来描述对向量进行的线性变换。
+
+### 6. 向量在 Transformer 中的应用
+
+结合 Transformer 中的 Embedding 来理解，向量的作用远不只是表示空间中的位置，还可以表示抽象的语义信息。
+
+例如，假设模型将单词转换为四维向量（以下数字仅用于示意）：
+
+![ChatGPT 生成的示意图：Cat、Dog、Car 三个词的四维 Embedding 向量，颜色深浅表示分量大小，Cat 和 Dog 的数值相近](/lessons/vectors/l1-visual-7.png)
+
+在这个示意中，Cat 和 Dog 的向量比较接近，而 Car 的向量差异较大。
+
+真实模型中，向量的每一个维度通常并不直接对应某个可以明确命名的语义特征，而是通过训练学习得到的分布式表示。
+
+Transformer 中的大量操作，本质上都是围绕向量展开的：
+
+| 模块 | 向量的作用 |
+|---|---|
+| Embedding | 将 Token 转换为向量 |
+| Positional Encoding | 为向量表示引入位置信息 |
+| Self-Attention | 通过 Q、K 向量的点积计算注意力分数 |
+| Multi-Head Attention | 在不同表示子空间中处理向量 |
+| MLP | 对向量进行非线性变换 |
+| Residual Connection | 将原始向量与变换后的向量相加 |
+
+### 7. 核心理解
+
+从不同抽象层次看，向量具有不同的意义：
+
+![ChatGPT 生成的示意图：理解向量的四个层面：几何上的箭头、数学上可做加法和数乘的元素、计算上的有序数字、人工智能里信息在高维空间的表示](/lessons/vectors/l1-visual-8.png)
+
+**向量是信息的表示方式，矩阵是对向量进行线性变换的工具，点积是衡量向量对齐程度的工具之一。**
+
+这三个概念构成了理解 Transformer 数学原理的重要基础。
+{/* chatgpt:end l1 */}
+
+## L2 原文 [#l2]
+
+下面的输出由 [`examples/vectors/run.py`](https://github.com/tech-cow/tech-cow.github.io/blob/main/examples/vectors/run.py) 在 CPU 上运行得到：前半部分用视频里的二维例子演示向量的三种视角 (箭头、有序的一列数、满足加法和数乘规则的对象)，以及向量加法和数乘；后半部分用 GPT-2 small 的真实权重 (Hugging Face revision `607a30d`，nanoGPT commit [3adf61e](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py)) 查出 token 向量 (embedding 表 wte 的一行，768 个数)，把 token 向量和位置向量相加 (wte + wpe，并和 nanoGPT 自己 forward 里的结果逐位比对)，再做数乘、算范数和内存占用。固定随机种子和确定性算法，可以自己重跑并比对：
+
+```bash
+uv run python examples/vectors/run.py
+```
+
+<OutputBlock src="examples/vectors/output.txt" title="Output (run.py 真实输出)" />
+
+![L2 形状图：二维向量的加法和数乘，以及 GPT-2 small 里 idx [1, 10] 查表得到 tok_emb [1, 10, 768]、加上 pos_emb [10, 768] 得到 x [1, 10, 768]](/lessons/vectors/vector-shapes.svg)
+
+*图：agent 绘制，形状和数字全部来自上面的真实运行输出。*
+
+![视频截图：[1, 2] + [3, -1] = [1 + 3, 2 + (-1)]，两个箭头首尾相接](/lessons/vectors/frame-00h06m44s.webp)
+
+*截图来自 3Blue1Brown，[《Vectors | Chapter 1, Essence of linear algebra》](https://www.youtube.com/watch?v=fNk_zzaMoSs&t=404s) 6:44。*
+
+![视频截图：向量就是一列有序的数，房子的面积和价格交换顺序后是另一个向量](/lessons/vectors/frame-00h01m10s.webp)
+
+*截图来自 3Blue1Brown，[《Vectors | Chapter 1, Essence of linear algebra》](https://www.youtube.com/watch?v=fNk_zzaMoSs&t=70s) 1:10。*
+
+> **ChatGPT 原文**：chatgpt.com，模型 Latest，推理档 Extra High，2026-11-27。给 ChatGPT 的材料：上面的 run.py 代码和真实运行输出、视频的英文字幕 (只作为输入，不在本站公开) 和两张视频截帧；要求它讲解代码结构，并和视频里向量的三种视角、向量加法和数乘的讲法对应起来。下面除格式转换外没有任何改动。
+
+{/* chatgpt:begin l2 */}
+我会按代码的 a–f 六个实验顺序讲解，把每一步的 PyTorch 操作、张量形状、真实输出和视频中的几何直觉对应起来，最后连接到 GPT-2 推理的显存开销。
+
+### 向量（Vector）：L2 Implementation
+
+这段代码的核心，是把 3Blue1Brown 视频中二维平面上的向量，连接到 GPT-2 small 中真实存在的 768 维向量。
+
+整段代码实际上在验证一件事：
+
+**从二维箭头到大语言模型中的高维向量，向量的基本运算规则没有发生变化，变化的只是维度、数据来源和应用场景。**
+
+#### 1. 整体代码结构
+
+`examples/vectors/run.py` 可以分为六个核心实验。
+
+| 部分 | 实验内容 | 核心概念 |
+|---|---|---|
+| a | 向量的三种视角 | 几何、数据、数学 |
+| b | 二维向量的加法与数乘 | 逐元素运算 |
+| c | GPT-2 的真实 token 向量 | Embedding、768 维 |
+| d | 768 维向量的加法与数乘 | Token + Position |
+| e | 计算向量的长度 | L2 Norm |
+| f | 计算向量的内存开销 | 推理显存基础 |
+
+![ChatGPT 生成的示意图：从二维向量 \[1, 2\] 到 PyTorch 张量、GPT-2 的 768 维 token embedding、Transformer 输入 x = e + p，再到推理内存估算的路线](/lessons/vectors/l2-visual-1.png)
+
+#### 2. 准备工作：加载真实的 GPT-2
+
+##### 2.1 固定运行环境
+
+```python
+torch.manual_seed(1337)
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+device = torch.device("cpu")
+```
+
+| 代码 | 作用 |
+|---|---|
+| `manual_seed(1337)` | 固定随机种子 |
+| `use_deterministic_algorithms(True)` | 要求使用确定性算法 |
+| `set_num_threads(1)` | 限制为单线程运行 |
+| `device("cpu")` | 在 CPU 上执行实验 |
+
+这些设置服务于实验的可复现性。代码还固定了 Hugging Face 模型的 revision 和 nanoGPT 的 commit，减少模型版本变化带来的差异。
+
+##### 2.2 配置 GPT-2 small
+
+```python
+config = nanogpt.GPTConfig(
+    n_layer=12,
+    n_head=12,
+    n_embd=768,
+    vocab_size=50257,
+    block_size=1024,
+    bias=True,
+)
+```
+
+| 参数 | 数值 | 含义 |
+|---|---:|---|
+| `n_layer` | 12 | Transformer Block 数量 |
+| `n_head` | 12 | 注意力头数量 |
+| `n_embd` | 768 | 每个 token 的表示维度 |
+| `vocab_size` | 50,257 | 词表大小 |
+| `block_size` | 1,024 | 最大上下文长度 |
+
+本节最重要的参数就是 `n_embd=768`。
+
+随后，代码通过：
+
+```python
+model_hf = GPT2LMHeadModel.from_pretrained(
+    GPT2_MODEL,
+    revision=GPT2_REVISION
+)
+```
+
+加载预训练权重，再通过 `copy_()` 将权重复制到 nanoGPT 模型中。
+
+部分权重需要调用 `.t()` 转置，这是因为 Hugging Face 和 nanoGPT 对部分线性层权重采用了不同的存储方向。
+
+这意味着后面的实验使用的不是随意生成的 768 个随机数，而是指定版本 GPT-2 的真实预训练 embedding 权重。
+
+另外，代码中的 `rnd()`、`fmt_shape()`、`fmt_row()` 等函数主要负责格式化输出；`rec()` 负责记录实验结果，最终生成 `output.txt` 和 `output.json`。它们不是模型的核心计算逻辑。
+
+---
+
+#### 3. Part A：向量的三种视角
+
+视频的第一部分从物理学、计算机科学和数学三个角度理解向量。代码分别实现了这三种视角。
+
+##### 3.1 物理学视角：向量是有长度和方向的箭头
+
+```python
+v = torch.tensor([1, 2], dtype=torch.float64)
+
+length_v = norm(v)
+
+angle_v = math.degrees(
+    math.atan2(v[1].item(), v[0].item())
+)
+```
+
+这里创建了二维向量：
+
+$$
+\mathbf v=
+\begin{bmatrix}
+1\\2
+\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：向量 v = (1, 2) 的箭头视角：长度 √5 = 2.2361，方向角 63.4349°](/lessons/vectors/l2-visual-2.png)
+
+代码中的 `norm()` 实际调用：
+
+```python
+torch.linalg.vector_norm(v).item()
+```
+
+根据勾股定理：
+
+$$
+\|\mathbf v\|_2
+=\sqrt{1^2+2^2}
+=\sqrt{5}
+\approx 2.2361
+$$
+
+真实输出：
+
+```text
+v = (1, 2): length sqrt(1^2 + 2^2) = 2.2361,
+direction 63.4349 degrees from the x-axis
+```
+
+这对应视频 0:10–0:44 和 2:04–4:28 的几何讲解。
+
+同样，代码中的 `[-2, 3]` 表示向左移动两个单位，再向上移动三个单位。
+
+关键是区分两个概念：
+
+- **Dimension（维度）**：向量包含多少个分量。
+- **Norm（模长）**：向量在空间中的长度。
+
+一个二维向量的维度是 2，但它的模长不一定是 2。
+
+##### 3.2 计算机科学视角：向量是一组有序的数字
+
+对应你上传的第二张视频截图。
+
+```python
+house = torch.tensor(
+    [2600, 300000],
+    dtype=torch.long
+)
+
+swapped = house.flip(0)
+
+torch.equal(house, swapped)
+```
+
+![ChatGPT 生成的示意图：列表视角：房子的向量 \[2600, 300000\] 交换顺序后变成 \[300000, 2600\]，含义完全不同](/lessons/vectors/l2-visual-3.png)
+
+真实输出：
+
+```text
+house = [square feet, price] = (2600, 300000)
+shape [2]
+
+same numbers, other order = (300000, 2600)
+equal: False
+```
+
+`.flip(0)` 沿着第 0 个轴反转元素的顺序。
+
+虽然两个向量包含相同的数字，但每个数字所处的位置不同，因此它们是不同的向量。
+
+这对 LLM 非常重要。一个 768 维 embedding 的分量顺序不能随意打乱，因为模型后续的权重和运算都依赖固定的坐标顺序。
+
+不过，房屋向量的每个维度有明确的人为含义，而 GPT-2 的 embedding 分量是训练学习出来的，通常不能简单地解释成某一个独立的人类语义特征。
+
+##### 3.3 数学视角：向量是可以进行加法和数乘的对象
+
+```python
+p = torch.tensor([1, 2])
+q = torch.tensor([3, -1])
+r = torch.tensor([-2, 3])
+
+a, b = 2, -3
+```
+
+代码验证了六条运算规则：
+
+| 运算规则 | 数学含义 | 输出 |
+|---|---|---|
+| `p + q == q + p` | 加法交换律 | True |
+| `(p + q) + r == p + (q + r)` | 加法结合律 | True |
+| `a * (p + q) == a*p + a*q` | 数乘分配律 | True |
+| `(a+b)*p == a*p + b*p` | 标量加法分配律 | True |
+| `a*(b*p) == (a*b)*p` | 数乘结合律 | True |
+| `1*p == p` | 数乘单位元 | True |
+
+例如第三条：
+
+$$
+2\left(
+\begin{bmatrix}1\\2\end{bmatrix}
++
+\begin{bmatrix}3\\-1\end{bmatrix}
+\right)
+=
+\begin{bmatrix}8\\2\end{bmatrix}
+$$
+
+分别数乘之后再相加：
+
+$$
+\begin{bmatrix}2\\4\end{bmatrix}
++
+\begin{bmatrix}6\\-2\end{bmatrix}
+=
+\begin{bmatrix}8\\2\end{bmatrix}
+$$
+
+两种计算方式得到相同的结果。
+
+这里的实验使用小规模整数向量，避免了浮点舍入误差的干扰。它验证的是给定样例中的六条规则，并不是对所有向量空间公理的完整数学证明。
+
+##### 三种视角的统一
+
+| 视角 | 如何理解向量 |
+|---|---|
+| 物理学 | 空间中的箭头 |
+| 计算机科学 | 有序的数字列表 |
+| 数学 | 满足特定运算规则的对象 |
+
+在 LLM 中，这三种视角同时成立：embedding 是高维空间中的向量，是内存中的有序浮点数，也遵循向量加法和数乘的基本规则。
+
+---
+
+#### 4. Part B：二维向量的两种基本运算
+
+##### 4.1 向量加法（Vector Addition）
+
+对应你上传的第一张视频截图，时间点 6:44。
+
+```python
+p = torch.tensor([1, 2])
+q = torch.tensor([3, -1])
+
+s = p + q
+```
+
+数学表达式：
+
+$$
+\begin{bmatrix}1\\2\end{bmatrix}
++
+\begin{bmatrix}3\\-1\end{bmatrix}
+=
+\begin{bmatrix}1+3\\2+(-1)\end{bmatrix}
+=
+\begin{bmatrix}4\\1\end{bmatrix}
+$$
+
+![ChatGPT 生成的示意图：向量加法首尾相接：p = (1, 2) 加 q = (3, -1) 得到 p + q = (4, 1)，水平分量 1 + 3](/lessons/vectors/l2-visual-4.png)
+
+几何上，这是两个箭头的首尾相接（tip-to-tail）。
+
+数值上，这是对应分量分别相加（element-wise addition）。
+
+PyTorch 中：
+
+```python
+p + q
+```
+
+等价于：
+
+```python
+torch.tensor([
+    p[0] + q[0],
+    p[1] + q[1]
+])
+```
+
+张量形状变化：
+
+$$
+[2]+[2]\longrightarrow[2]
+$$
+
+真实输出：
+
+```text
+(1, 2) + (3, -1) = (1 + 3, 2 + (-1)) = (4, 1)
+```
+
+**两个同维度向量相加，不会增加向量的维度。**
+
+这个性质将直接用于后面的 token embedding 与 position embedding 相加。
+
+##### 4.2 数乘（Scalar Multiplication）
+
+```python
+u = torch.tensor([3, 1], dtype=torch.float64)
+
+for c in [2.0, 1.0 / 3.0, -1.8]:
+    su = c * u
+    len_su = norm(su)
+```
+
+数学上：
+
+$$
+c\mathbf u=
+c\begin{bmatrix}3\\1\end{bmatrix}
+=
+\begin{bmatrix}3c\\c\end{bmatrix}
+$$
+
+下面可以直接调整标量，观察数乘对向量方向和模长的影响。
+
+![ChatGPT 生成的交互图 (截图)：用滑块或 2、1/3、-1.8、0、1 按钮选择标量 c，显示 c · u 的箭头、数乘后的向量 (6.0000, 2.0000) 和模长 6.3246](/lessons/vectors/l2-visual-5.png)
+
+材料中的真实运行结果：
+
+| 标量 | 数乘结果 | 模长 |
+|---:|---|---:|
+| 原向量 | (3, 1) | 3.1623 |
+| 2 | (6, 2) | 6.3246 |
+| 1/3 | (1, 0.3333) | 1.0541 |
+| −1.8 | (−5.4, −1.8) | 5.6921 |
+
+对应公式：
+
+$$
+\|c\mathbf u\|=|c|\|\mathbf u\|
+$$
+
+注意绝对值符号。负数会改变向量方向，但模长不会变成负数。
+
+张量形状：
+
+$$
+\underbrace{c}_{\text{scalar}}
+\times
+\underbrace{\mathbf u}_{[2]}
+=
+\underbrace{c\mathbf u}_{[2]}
+$$
+
+数乘同样不会改变向量维度。
+
+至此，视频中的两种基本运算已经全部转化成了 PyTorch 代码。下面进入真实的 GPT-2 模型。
+
+---
+
+#### 5. Part C：GPT-2 中一个 token 为什么是 768 个数
+
+这是整节课最重要的部分。
+
+##### 5.1 获取两个 Embedding Table
+
+```python
+wte = model.transformer.wte.weight
+wpe = model.transformer.wpe.weight
+```
+
+真实输出：
+
+```text
+wte.weight.shape = [50257, 768]
+wpe.weight.shape = [1024, 768]
+```
+
+其中：
+
+- `wte`：Token Embedding Table，存储每个词表 token 的向量。
+- `wpe`：Position Embedding Table，存储每个位置的向量。
+
+![ChatGPT 生成的示意图：wte 是 50,257 行 × 768 列的 token embedding 表，' cat' 取第 3797 行；wpe 是 1,024 行 × 768 列的位置 embedding 表，位置 1 取第 1 行](/lessons/vectors/l2-visual-6.png)
+
+这两张表都是 GPT-2 的可学习参数，里面的数字来自预训练过程。
+
+##### 5.2 Tokenization：把文本转换成整数 ID
+
+```python
+SENTENCE = "The cat sat on the mat because it was tired"
+
+ids = tokenizer.encode(SENTENCE)
+tokens = [tokenizer.decode([i]) for i in ids]
+
+T = len(ids)
+idx = torch.tensor([ids], dtype=torch.long)
+```
+
+真实输出：
+
+| Position | Token | Token ID |
+|---:|---|---:|
+| 0 | `The` | 464 |
+| 1 | ` cat` | 3797 |
+| 2 | ` sat` | 3332 |
+| 3 | ` on` | 319 |
+| 4 | ` the` | 262 |
+| 5 | ` mat` | 2603 |
+| 6 | ` because` | 780 |
+| 7 | ` it` | 340 |
+| 8 | ` was` | 373 |
+| 9 | ` tired` | 10032 |
+
+这里需要区分 Token ID 和 Position ID。
+
+以 ` cat` 为例：
+
+$$
+\text{Token ID}=3797
+$$
+
+表示它在 GPT-2 词表中的索引。
+
+$$
+\text{Position ID}=1
+$$
+
+表示它在当前句子中处于第二个位置，因为索引从 0 开始。
+
+代码中的 `idx` 实际上是：
+
+```python
+tensor([[464, 3797, 3332, 319, 262,
+         2603, 780, 340, 373, 10032]])
+```
+
+张量形状：
+
+$$
+\text{idx.shape}=[1,10]
+$$
+
+其中 `1` 是 batch size，`10` 是 token 数量。
+
+此时还没有 768 维向量，只有用于查表的整数 ID。
+
+##### 5.3 Embedding Lookup：从整数 ID 获取向量
+
+```python
+tid = ids[tokens.index(tok)]
+row = wte[tid]
+```
+
+当 `tok = " cat"` 时，实际上执行的是：
+
+```python
+row = wte[3797]
+```
+
+真实输出只展示了前 8 个分量：
+
+| Token | ID | 向量的前四个分量 |
+|---|---:|---|
+| `The` | 464 | −0.0686, −0.0203, 0.0645, −0.0621 |
+| ` cat` | 3797 | 0.0100, 0.0366, 0.1640, −0.2185 |
+| ` mat` | 2603 | 0.2155, −0.1353, −0.1371, −0.1003 |
+
+以 ` cat` 为例，它的完整向量可以表示成：
+
+$$
+\mathbf e_{\text{cat}}=
+\begin{bmatrix}
+0.0100\\
+0.0366\\
+0.1640\\
+-0.2185\\
+0.0285\\
+-0.0979\\
+-0.3361\\
+-0.0747\\
+\vdots\\
+e_{768}
+\end{bmatrix}
+$$
+
+```python
+row.shape
+# torch.Size([768])
+
+row[:8].shape
+# torch.Size([8])
+```
+
+注意，`row[:8]` 仅仅是为了方便打印，并不意味着模型只使用这 8 个数字。
+
+模型始终使用完整的 768 个分量。
+
+##### 5.4 一次查找整个句子的 Embedding
+
+```python
+tok_emb = model.transformer.wte(idx)
+```
+
+![ChatGPT 生成的示意图：idx \[1, 10\] 里的 10 个 token ID 经过 wte(idx) 查表，变成 tok_emb \[1, 10, 768\]，共 7,680 个浮点数](/lessons/vectors/l2-visual-7.png)
+
+真实输出：
+
+```text
+wte(idx).shape = [1, 10, 768]
+
+wte(idx)[0, i] equals row wte[id_i]
+exactly for every i: True
+```
+
+代码通过以下方式验证：
+
+```python
+same_rows = all(
+    torch.equal(tok_emb[0, i], wte[ids[i]])
+    for i in range(T)
+)
+
+assert same_rows
+```
+
+结果说明 `nn.Embedding` 的基本功能就是查表：给定整数 ID，取出对应的向量。
+
+张量形状变化：
+
+$$
+[B,T]\longrightarrow[B,T,C]
+$$
+
+本例中：
+
+$$
+[1,10]\longrightarrow[1,10,768]
+$$
+
+这里的 `C` 代表 embedding dimension，也就是 `n_embd`。
+
+##### 5.5 为什么恰好是 768 维？
+
+根本原因是 GPT-2 small 的模型架构选择了：
+
+```python
+n_embd = 768
+```
+
+真实输出：
+
+```text
+n_embd = 768 = n_head 12 x head_size 64
+```
+
+![ChatGPT 生成的示意图：768 维表示按注意力头划分：768 = 12 × 64](/lessons/vectors/l2-visual-8.png)
+
+在 GPT-2 small 的多头注意力中，Q、K、V 投影后的 768 维表示分别被划分为 12 个头，每个头 64 维。
+
+但不要把这个关系理解成所有 token 天生就是 768 维，也不要理解成 embedding 的每 64 个分量天然对应某个独立的注意力头。
+
+768 是模型设计选择，12 和 64 则是与之匹配的注意力维度配置。
+
+更准确地说：
+
+**Token 本身是离散的符号或整数 ID；Embedding 是模型为该 token 学习出来的 768 维连续向量。**
+
+---
+
+#### 6. Part D：768 维向量的加法和数乘
+
+这是视频中的二维向量运算真正进入 Transformer 的地方。
+
+##### 6.1 构造 Position Embedding
+
+```python
+pos = torch.arange(0, T, dtype=torch.long)
+
+pos_emb = model.transformer.wpe(pos)
+```
+
+因为 `T = 10`：
+
+```python
+pos = tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+```
+
+形状变化：
+
+$$
+[10]\longrightarrow[10,768]
+$$
+
+每个位置都得到一个 768 维向量。
+
+##### 6.2 Token Embedding + Position Embedding
+
+```python
+x = tok_emb + pos_emb
+```
+
+以处在位置 1 的 ` cat` 为例：
+
+```python
+e = tok_emb[0, 1]
+pvec = pos_emb[1]
+
+xk = x[0, 1]
+```
+
+等价于：
+
+```python
+xk = wte[3797] + wpe[1]
+```
+
+材料中的真实数据如下：
+
+| 分量索引 | Token 向量 | Position 向量 | 相加结果 |
+|---:|---:|---:|---:|
+| 0 | 0.0100 | 0.0240 | 0.0339 |
+| 1 | 0.0366 | −0.0538 | −0.0172 |
+| 2 | 0.1640 | −0.0949 | 0.0691 |
+| 3 | −0.2185 | −0.0129 | −0.2314 |
+| 4 | 0.0285 | −0.0101 | 0.0185 |
+| 5 | −0.0979 | 0.0311 | −0.0669 |
+| 6 | −0.3361 | 0.0509 | −0.2852 |
+| 7 | −0.0747 | 0.1848 | 0.1102 |
+| … | … | … | … |
+| 767 | 未打印 | 未打印 | 未打印 |
+
+第一个分量看起来存在误差：
+
+$$
+0.0100+0.0240=0.0340
+$$
+
+为什么输出是 `0.0339`？
+
+因为代码先使用原始浮点数计算，再将结果四舍五入到四位小数后打印。打印出的数字不是参与计算的完整精度数据。
+
+##### 6.3 为什么这就是视频中的向量加法？
+
+![ChatGPT 生成的示意图：视频里的二维加法 \[1, 2\] + \[3, -1\] = \[4, 1\] 推广到 768 维：token 向量加位置向量，逐个分量相加](/lessons/vectors/l2-visual-9.png)
+
+两者使用的是完全相同的数学规则：
+
+$$
+(\mathbf e+\mathbf p)_i=e_i+p_i
+$$
+
+二维空间中，进行两次标量加法。
+
+768 维空间中，进行 768 次标量加法。
+
+虽然无法直接把 768 维空间画出来，但是视频中的首尾相接、方向和长度等数学概念仍然适用。
+
+代码还专门验证了这一点：
+
+```python
+elementwise = torch.equal(
+    xk,
+    torch.stack([
+        e[i] + pvec[i]
+        for i in range(cfg.n_embd)
+    ])
+)
+
+assert elementwise
+```
+
+真实输出：
+
+```text
+sum computed one component at a time
+equals the tensor sum: True
+```
+
+也就是说，PyTorch 的向量加法与手动逐个分量相加，在这个实验中得到完全相同的结果。
+
+##### 6.4 张量形状与 Broadcasting
+
+完整句子的加法不是只计算 ` cat` 一个 token，而是一次计算全部 10 个 token。
+
+```python
+x = tok_emb + pos_emb
+```
+
+| 张量 | Shape | 含义 |
+|---|---|---|
+| `tok_emb` | `[1, 10, 768]` | 10 个 token 的向量 |
+| `pos_emb` | `[10, 768]` | 10 个位置的向量 |
+| `x` | `[1, 10, 768]` | 相加后的输入表示 |
+
+![ChatGPT 生成的示意图：tok_emb \[1, 10, 768\] 加 pos_emb \[10, 768\] 得到 x \[1, 10, 768\]，位置 embedding 沿 batch 维度广播](/lessons/vectors/l2-visual-10.png)
+
+PyTorch 自动将 `[10, 768]` 按照广播规则视为可与 `[1, 10, 768]` 对齐的形状：
+
+$$
+[1,10,768]+[1,10,768]
+\longrightarrow[1,10,768]
+$$
+
+如果有多个 batch 样本，同一组位置向量也可以广播到所有样本。
+
+数学上：
+
+$$
+x_{b,t,i}
+=
+\text{tok\_emb}_{b,t,i}
++
+\text{pos\_emb}_{t,i}
+$$
+
+这里：
+
+- $b$：第几个 batch 样本。
+- $t$：第几个 token 位置。
+- $i$：768 个分量中的第几个分量。
+
+注意，Embedding 相加不是拼接（Concatenation）。相加之后仍然是 768 维，而不是 1536 维。
+
+##### 6.5 验证真实的 nanoGPT Forward
+
+代码没有停留在手动模拟，而是使用 forward hook 捕获 nanoGPT 内部的真实张量。
+
+```python
+captured = {}
+
+def hook(_module, inputs, _output):
+    captured["x"] = inputs[0].detach().clone()
+
+handle = model.transformer.drop.register_forward_hook(hook)
+
+with torch.no_grad():
+    model(idx)
+
+handle.remove()
+```
+
+nanoGPT 的真实计算逻辑是：
+
+```python
+tok_emb = self.transformer.wte(idx)
+pos_emb = self.transformer.wpe(pos)
+
+x = self.transformer.drop(tok_emb + pos_emb)
+```
+
+Hook 捕获的是 dropout 模块的输入，也就是 `tok_emb + pos_emb`。
+
+随后比较：
+
+```python
+model_equal = torch.equal(
+    x, captured["x"]
+)
+
+assert model_equal
+```
+
+真实输出：
+
+```text
+x equals the tok_emb + pos_emb
+inside nanoGPT's GPT.forward: True
+```
+
+![ChatGPT 生成的示意图：GPT-2 输入流程：idx \[1, 10\] 经过 wte、pos 经过 wpe，相加得到 tok_emb + pos_emb \[1, 10, 768\] (hook 捕获并验证)，再经过 Dropout 和 12 个 Transformer Block](/lessons/vectors/l2-visual-11.png)
+
+`model.eval()` 用于切换到评估模式，`torch.no_grad()` 用于关闭这段推理过程的梯度记录。
+
+需要注意，虽然 `model(idx)` 执行了完整的 forward pass，但本实验捕获和验证的只是进入 dropout 之前的 Embedding 和，而不是最终的 hidden state 或 logits。
+
+##### 6.6 768 维向量的数乘
+
+```python
+for c in [2.0, -1.0, 0.5]:
+    se = c * e
+    n_se = norm(se)
+```
+
+真实输出：
+
+![ChatGPT 生成的示意图：' cat' 向量数乘后的模长：原始 3.2578，乘 2.0 为 6.5155，乘 -1.0 仍为 3.2578，乘 0.5 为 1.6289，即 ‖ce‖ = |c|‖e‖](/lessons/vectors/l2-visual-12.png)
+
+这与 Part B 的二维向量数乘完全一致。
+
+例如乘以 `-1`，全部 768 个分量的符号反转，向量方向反转，但长度不变。
+
+---
+
+#### 7. Part E：高维向量的模长（L2 Norm）
+
+代码中的函数：
+
+```python
+def norm(t):
+    return torch.linalg.vector_norm(t).item()
+```
+
+二维向量的模长是：
+
+$$
+\|\mathbf v\|
+=\sqrt{v_1^2+v_2^2}
+$$
+
+768 维向量的模长则是：
+
+$$
+\|\mathbf e\|
+=\sqrt{e_1^2+e_2^2+\cdots+e_{768}^2}
+$$
+
+本质上仍然是勾股定理在高维空间中的推广。
+
+##### 7.1 真实 GPT-2 向量的模长
+
+```python
+norm_e = norm(e)
+norm_p = norm(pvec)
+norm_x = norm(xk)
+```
+
+真实输出：
+
+![ChatGPT 生成的示意图：模长对比：wte\[3797\] 为 3.2578，wpe\[1\] 为 5.1922，二者相加后为 6.0581](/lessons/vectors/l2-visual-13.png)
+
+三个向量都是 768 维，但是模长并不相同。
+
+这再次体现了维度与模长的区别。
+
+##### 7.2 三角不等式（Triangle Inequality）
+
+```python
+triangle = norm_x <= norm_e + norm_p
+assert triangle
+```
+
+真实输出：
+
+```text
+|a + b| <= |a| + |b|:
+6.0581 <= 8.4499  True
+```
+
+数学上：
+
+$$
+\|\mathbf e+\mathbf p\|
+\leq
+\|\mathbf e\|+\|\mathbf p\|
+$$
+
+![ChatGPT 生成的示意图：三角不等式的二维示意：e 和 p 首尾相接，e + p 这条边不长于另外两条边的长度之和](/lessons/vectors/l2-visual-14.png)
+
+这并不意味着两个向量相加，模长也直接相加，因为两个向量的方向可能不同，某些分量也可能互相抵消。
+
+##### 7.3 批量计算全部 Embedding 的模长
+
+```python
+wte_norms = torch.linalg.vector_norm(wte, dim=1)
+wpe_norms = torch.linalg.vector_norm(wpe, dim=1)
+```
+
+`dim=1` 表示沿第 1 个轴，也就是每行的 768 个分量计算模长。
+
+形状变化：
+
+$$
+[50257,768]\longrightarrow[50257]
+$$
+
+$$
+[1024,768]\longrightarrow[1024]
+$$
+
+每个向量的 768 个数字被归约为一个代表模长的数字。
+
+真实输出统计：
+
+![ChatGPT 生成的示意图：全部 token embedding 和位置 embedding 的模长最小值、平均值、最大值对比](/lessons/vectors/l2-visual-15.png)
+
+这些数字说明 GPT-2 的 Embedding 向量并没有被统一限制为单位长度。不同 token、不同位置的向量可以有不同的模长。
+
+但仅凭模长大小不能判断 token 的语义重要性。
+
+---
+
+#### 8. Part F：768 个数字的内存开销
+
+这是从线性代数进入 LLM Inference 工程的起点。
+
+```python
+bytes_fp32 = cfg.n_embd * wte.element_size()
+
+n_wte = wte.numel()
+n_x = x.numel()
+```
+
+这里有两个非常重要的 PyTorch API。
+
+| API | 作用 |
+|---|---|
+| `tensor.numel()` | 返回张量中的元素总数 |
+| `tensor.element_size()` | 返回每个元素占用的字节数 |
+
+通用计算公式：
+
+$$
+\boxed{
+\text{Memory}
+=
+\text{numel}\times\text{element\_size}
+}
+$$
+
+##### 8.1 一个 Token 向量
+
+真实输出使用的数据类型为 `float32`，每个数字占用 4 bytes。
+
+$$
+768\times4=3072\text{ bytes}
+$$
+
+![ChatGPT 生成的示意图：一个 768 维 token 向量的内存：FP32 为 3,072 bytes (3 KiB)，FP16 / BF16 为 1,536 bytes (1.5 KiB)](/lessons/vectors/l2-visual-16.png)
+
+##### 8.2 整个句子的输入张量
+
+```python
+x.shape
+# [1, 10, 768]
+
+x.numel()
+# 7680
+```
+
+因此：
+
+$$
+1\times10\times768\times4
+=30720\text{ bytes}
+$$
+
+即 30 KiB。
+
+##### 8.3 整个 Token Embedding Table
+
+```python
+wte.shape
+# [50257, 768]
+
+wte.numel()
+# 38597376
+```
+
+因此：
+
+$$
+50257\times768\times4
+=154389504\text{ bytes}
+$$
+
+约为 147.24 MiB。
+
+| 对象 | 元素数量 | FP32 内存 |
+|---|---:|---:|
+| 一个 token 向量 | 768 | 3 KiB |
+| 当前句子的 `x` | 7,680 | 30 KiB |
+| 完整 `wte` 表 | 38,597,376 | 147.24 MiB |
+
+这也体现了推理中的两类不同内存：
+
+`wte` 属于模型权重（Weights），而 `x` 属于当前输入产生的激活张量（Activations）。
+
+##### 8.4 交互式推理张量内存计算
+
+![ChatGPT 生成的交互图 (截图)：Hidden State 内存计算器：选择 hidden size、序列长度、batch size 和数据类型，当前配置 1 × 10 × 768 × 4 bytes = 30,720 bytes (30.00 KiB)](/lessons/vectors/l2-visual-17.png)
+
+后续学习 KV Cache 时，仍然会使用同样的内存计算思想，只是需要进一步考虑层数、K 和 V 两份缓存、注意力头配置以及序列长度。
+
+本节代码并没有实际计算完整的 KV Cache 占用，也没有测量 GPU 显存峰值。
+
+---
+
+#### 9. 完整的张量形状变化总结
+
+这是整段代码最值得记住的一张表。
+
+| 操作 | 输入 Shape | 输出 Shape |
+|---|---|---|
+| 创建二维向量 | — | `[2]` |
+| 二维向量加法 | `[2]`, `[2]` | `[2]` |
+| 二维向量数乘 | Scalar, `[2]` | `[2]` |
+| 获取 token ID | Text | `[1, 10]` |
+| 单个 Embedding 查表 | `[50257, 768]` + ID | `[768]` |
+| 批量 Embedding 查表 | `[1, 10]` | `[1, 10, 768]` |
+| Position Embedding | `[10]` | `[10, 768]` |
+| Token + Position | `[1, 10, 768]`, `[10, 768]` | `[1, 10, 768]` |
+| 768 维数乘 | Scalar, `[768]` | `[768]` |
+| 计算单个向量模长 | `[768]` | Scalar |
+| 计算整张表的行模长 | `[50257, 768]` | `[50257]` |
+
+还有一个容易混淆的概念：
+
+| Shape | 张量的轴数（ndim） | 含义 |
+|---|---:|---|
+| `[768]` | 1 | 一个 768 维向量 |
+| `[10, 768]` | 2 | 10 个 768 维向量 |
+| `[1, 10, 768]` | 3 | 一批包含 10 个 768 维向量的数据 |
+
+**数学上的向量维度与 PyTorch 张量的轴数不是同一个概念。**
+
+一个 768 维向量在 PyTorch 中仍然是一个一维张量。
+
+---
+
+#### 10. 本节需要建立的 Mental Model
+
+![ChatGPT 生成的示意图：从文本 cat 到 token ID 3797、768 维向量 e、Transformer 输入 x = e + p，再到 768 × 4 = 3072 bytes 的 FP32 内存](/lessons/vectors/l2-visual-18.png)
+
+这个过程将四个领域连接了起来：
+
+| 领域 | 对同一个对象的理解 |
+|---|---|
+| 自然语言 | 一个 token |
+| 线性代数 | 一个 768 维空间中的向量 |
+| PyTorch | Shape 为 `[768]` 的 Tensor |
+| 推理工程 | 一块包含 768 个浮点数的数值存储 |
+
+#### 11. 理解自测
+
+![ChatGPT 生成的交互图 (截图)：本节核心概念的 5 道选择题测验：Tensor 的轴数、向量相加后的维度、token ID 的含义、FP16 embedding 的字节数、乘以 -1 的效果](/lessons/vectors/l2-visual-19.png)
+
+---
+
+#### 12. 核心结论
+
+如果把整节课压缩成三个公式，就是：
+
+**向量加法：**
+
+$$
+(\mathbf u+\mathbf v)_i=u_i+v_i
+$$
+
+**向量数乘：**
+
+$$
+(c\mathbf v)_i=cv_i
+$$
+
+**GPT-2 的初始输入表示：**
+
+$$
+\boxed{
+\mathbf x_t
+=
+W_{\text{te}}[\text{token\_id}_t]
++
+W_{\text{pe}}[t]
+}
+$$
+
+其中：
+
+$$
+\mathbf x_t\in\mathbb R^{768}
+$$
+
+3Blue1Brown 视频中的二维箭头并不是与大语言模型无关的数学例子。GPT-2 正在对真实的高维向量执行同样的数学运算。
+
+掌握这个对应关系，就是从理解线性代数过渡到阅读 Transformer 源码的第一步。
+
+*说明：以上实验数值来自你提供的真实运行输出，未独立重新运行 GPT-2 模型。几何图、交互演示及内存计算器是根据材料构建的辅助理解工具。*
+{/* chatgpt:end l2 */}

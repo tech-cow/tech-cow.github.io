@@ -75,15 +75,15 @@ lessons:
     order: 1
     title: "Vectors"
     title_zh: "向量"
-    goal: "向量的三种视角，以及为什么一个 token 在 GPT-2 里是 768 个数。"
+    goal: "一组有序的数，可以作为一个整体参与运算；GPT-2 用 768 个这样的数表示一个 token。"
     depth: L2
     duration_min: 90
     video: {youtube_id: fNk_zzaMoSs, title: "Vectors | Chapter 1, Essence of linear algebra", author: "3Blue1Brown", start: 0}
     mappings:
       - target: embedding
-        why: "token embedding 表的每一行就是一个 768 维向量，768 是 GPT-2 small 的 n_embd。"
+        why: "这节课的查表在那里讲完整：GPT-2 有一张 50,257 行、每行 768 个数的表，每个 token 的编号（token ID）对应一行，取出的这一行就是这个 token 的向量。"
       - target: memory-estimation
-        why: "hidden state 有多少维，决定了每个 token 的激活和 KV Cache 占多少字节。"
+        why: "估算推理要占多少显存（GPU 上的内存）时，用的就是这节课的乘法：一个向量有多少个数，乘以每个数占几个字节。一个向量从 768 个数变成更多个数，每个 token 要存的字节就按同样的比例变多。"
 
   - id: linear-combinations
     stage: linear-algebra

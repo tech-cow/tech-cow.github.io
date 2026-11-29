@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "name": "a.A_equals_B",
+      "type": "int",
+      "value": 0
+    },
+    {
+      "name": "a.A0_equals_B0",
+      "type": "int",
+      "value": 0
+    },
+    {
+      "name": "a.sorted_A_equals_sorted_B",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "a.set_A_equals_set_B",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "a.input",
+      "type": "ints",
+      "value": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "a.weights",
+      "type": "ints",
+      "value": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "name": "a.products",
+      "type": "ints",
+      "value": [
+        2,
+        6,
+        12,
+        20
+      ]
+    },
+    {
+      "name": "a.sum",
+      "type": "int",
+      "value": 40
+    },
+    {
+      "name": "a.reorder1",
+      "type": "ints",
+      "value": [
+        4,
+        3,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "a.reorder1.products",
+      "type": "ints",
+      "value": [
+        8,
+        9,
+        8,
+        5
+      ]
+    },
+    {
+      "name": "a.reorder1.sum",
+      "type": "int",
+      "value": 30
+    },
+    {
+      "name": "a.reorder1.same_sorted_values",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "a.reorder2",
+      "type": "ints",
+      "value": [
+        2,
+        1,
+        4,
+        3
+      ]
+    },
+    {
+      "name": "a.reorder2.products",
+      "type": "ints",
+      "value": [
+        4,
+        3,
+        16,
+        15
+      ]
+    },
+    {
+      "name": "a.reorder2.sum",
+      "type": "int",
+      "value": 38
+    },
+    {
+      "name": "a.reorder2.same_sorted_values",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "a.sums",
+      "type": "ints",
+      "value": [
+        40,
+        30,
+        38
+      ]
+    },
+    {
+      "name": "a.sums_all_different",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "a.np_dot",
+      "type": "int",
+      "value": 40
+    },
+    {
+      "name": "b.list.sum",
+      "type": "ints",
+      "value": [
+        3,
+        4,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "b.list.sum.type",
+      "type": "strings",
+      "value": [
+        "list"
+      ]
+    },
+    {
+      "name": "b.list.sum.len",
+      "type": "int",
+      "value": 4
+    },
+    {
+      "name": "b.list.sum.new_object",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "b.numpy.sum",
+      "type": "ints",
+      "value": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "b.numpy.sum.type",
+      "type": "strings",
+      "value": [
+        "numpy.ndarray"
+      ]
+    },
+    {
+      "name": "b.numpy.sum.len",
+      "type": "int",
+      "value": 2
+    },
+    {
+      "name": "b.numpy.sum.new_object",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "b.torch.sum",
+      "type": "ints",
+      "value": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "b.torch.sum.type",
+      "type": "strings",
+      "value": [
+        "torch.Tensor"
+      ]
+    },
+    {
+      "name": "b.torch.sum.len",
+      "type": "int",
+      "value": 2
+    },
+    {
+      "name": "b.torch.sum.new_object",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "b.list.scaled",
+      "type": "ints",
+      "value": [
+        3,
+        4,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "b.numpy.scaled",
+      "type": "ints",
+      "value": [
+        6,
+        8
+      ]
+    },
+    {
+      "name": "b.torch.scaled",
+      "type": "ints",
+      "value": [
+        6,
+        8
+      ]
+    },
+    {
+      "name": "b.list.operands_unchanged",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "b.numpy.operands_unchanged",
+      "type": "int",
+      "value": 1
+    },
+    {
+      "name": "b.torch.operands_unchanged",
+      "type": "int",
+      "value": 1
+    }
+  ],
+  "meta": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0"
+  }
+}

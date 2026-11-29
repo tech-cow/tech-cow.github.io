@@ -1,0 +1,30 @@
+Vectors: order times weights, and the same + on a list, an array and a tensor
+
+a. Order matters: the same numbers in another order are another vector
+  A = [3, 4], B = [4, 3]
+    A == B                  False  (as vectors: different)
+    A[0] == B[0]            False  (first component: 3 vs 4)
+    sorted(A) == sorted(B)  True   (sorting throws the positions away)
+    set(A) == set(B)        True   (a set ignores order)
+  Fixed weights w = [2, 3, 4, 5]; multiply position by position, then add:
+    x = [1, 2, 3, 4]: 1x2 + 2x3 + 3x4 + 4x5 = 2 + 6 + 12 + 20 = 40
+    x = [4, 3, 2, 1]: 4x2 + 3x3 + 2x4 + 1x5 = 8 + 9 + 8 + 5 = 30
+    x = [2, 1, 4, 3]: 2x2 + 1x3 + 4x4 + 3x5 = 4 + 3 + 16 + 15 = 38
+    sorted values equal in all three: True; sums [40, 30, 38] all different: True
+    np.dot(x, w) for the first x = 40: this multiply-then-add is the dot product
+
+b. The same + on a list, a NumPy array and a PyTorch tensor
+  a = [3, 4], b = [2, 1]
+    a + b                             = [3, 4, 2, 1]  type list, 4 numbers, new object: True
+    np.array(a) + np.array(b)         = array([5, 5])  type numpy.ndarray, 2 numbers, new object: True
+    torch.tensor(a) + torch.tensor(b) = tensor([5, 5])  type torch.Tensor, 2 numbers, new object: True
+  Scaling with the same * :
+    2 * a                             = [3, 4, 3, 4]  type list
+    2 * np.array(a)                   = array([6, 8])  type numpy.ndarray
+    2 * torch.tensor(a)               = tensor([6, 8])  type torch.Tensor
+  After the additions the operands are unchanged:
+    list   a = [3, 4], b = [2, 1]  unchanged: True
+    numpy  a = [3, 4], b = [2, 1]  unchanged: True
+    torch  a = [3, 4], b = [2, 1]  unchanged: True
+
+numpy 2.5.5, torch 2.15.0
