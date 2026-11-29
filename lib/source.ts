@@ -19,8 +19,9 @@ const docSchema = pageSchema.extend({
   // YAML `author_reviewed_at:` with no value parses as null.
   author_reviewed_at: isoDate.nullish(),
   video_start: z.number().int().nonnegative().optional(),
-  // Question-path lesson pages (see lib/question-path.ts); lib/validate-content.ts checks the details.
-  page_format: z.literal('question-path').optional(),
+  // Question-path lesson pages (see lib/question-path.ts) and article pages (see lib/article.ts);
+  // lib/validate-content.ts checks the details.
+  page_format: z.enum(['question-path', 'article']).optional(),
   appendix: z.string().optional(),
   questions: z
     .array(
