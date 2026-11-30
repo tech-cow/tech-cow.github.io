@@ -15,6 +15,13 @@
       "target": "content/docs/linear-algebra/vectors-original.mdx",
       "base_level": 3,
       "visual_map": "l2.visual-map.json"
+    },
+    {
+      "name": "r3",
+      "raw": "r3.md",
+      "target": "content/docs/linear-algebra/vectors.mdx",
+      "base_level": 2,
+      "visual_map": "r3.visual-map.json"
     }
   ]
 }

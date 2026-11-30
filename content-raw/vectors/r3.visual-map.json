@@ -1,0 +1,134 @@
+{
+  "1": {
+    "file": "r3-visual-1.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：' cat' 经 Tokenizer 变成编号 3797，再经 Embedding 查表得到 768 维向量，进入 Transformer 计算"
+  },
+  "2": {
+    "file": "r3-visual-2.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：GPT-2 推理流程，从输入文本经 Tokenizer、Token Embedding、Position Embedding、Transformer Blocks、Logits 到 Sampling"
+  },
+  "3": {
+    "file": "r3-visual-3.png",
+    "alt": "ChatGPT 生成的示意图：向量 (3, 4) 画成从原点出发的箭头，水平分量 3、垂直分量 4，长度 5"
+  },
+  "4": {
+    "file": "r3-visual-4.png",
+    "alt": "ChatGPT 生成的示意图：理解向量的三个视角，几何视角是箭头，计算机视角是一组有序的数，数学视角是能相加和数乘的对象"
+  },
+  "5": {
+    "file": "r3-visual-5.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：几何视角：向量是一个箭头"
+  },
+  "6": {
+    "file": "r3-visual-6.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：9. 向量的顺序不是排序"
+  },
+  "7": {
+    "file": "r3-visual-7.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：9. 向量的顺序不是排序"
+  },
+  "8": {
+    "file": "r3-visual-8.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：10. 为什么顺序会影响 Transformer 的计算？"
+  },
+  "9": {
+    "file": "r3-visual-9.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：11. 向量加法：如何把两组信息组合起来？"
+  },
+  "10": {
+    "file": "r3-visual-10.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：从几何上理解数乘"
+  },
+  "11": {
+    "file": "r3-visual-11.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：13. Python list、NumPy array 和 PyTorch tensor 的区别"
+  },
+  "12": {
+    "file": "r3-visual-12.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：14. 什么是标量、向量、矩阵和张量？"
+  },
+  "13": {
+    "file": "r3-visual-13.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：15. 为什么 768 维向量在 PyTorch 里是一维张量？"
+  },
+  "14": {
+    "file": "r3-visual-14.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：17. 向量的长度是什么？"
+  },
+  "15": {
+    "file": "r3-visual-15.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：19. 两个向量相加，长度也会相加吗？"
+  },
+  "16": {
+    "file": "r3-visual-16.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：22. 第二步：Embedding 把 token ID 转换成向量"
+  },
+  "17": {
+    "file": "r3-visual-17.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：24. 为什么正好是 768 个数？"
+  },
+  "18": {
+    "file": "r3-visual-18.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：25. GPT-2 如何一次性查出整句话的向量？"
+  },
+  "19": {
+    "file": "r3-visual-19.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：26. 查表得到的向量包含上下文吗？"
+  },
+  "20": {
+    "file": "r3-visual-20.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：27. 给 token 向量加入位置信息"
+  },
+  "21": {
+    "file": "r3-visual-21.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：27. 给 token 向量加入位置信息"
+  },
+  "22": {
+    "file": "r3-visual-22.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：29. 为什么不同 shape 的张量还能相加？"
+  },
+  "23": {
+    "file": "r3-visual-23.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：30. 真正的上下文信息在哪里出现？"
+  },
+  "24": {
+    "file": "r3-visual-24.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：32. 真实的 768 维向量数乘"
+  },
+  "25": {
+    "file": "r3-visual-25.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：33. GPT-2 向量的实际长度是多少？"
+  },
+  "26": {
+    "file": "r3-visual-26.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：34. GPT-2 的所有 token 向量长度都一样吗？"
+  },
+  "27": {
+    "file": "r3-visual-27.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：为什么数据类型会影响内存占用？"
+  },
+  "28": {
+    "file": "r3-visual-28.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：37. 为什么输入越长，推理内存通常越大？"
+  },
+  "29": {
+    "file": "r3-visual-29.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：43. 单独计算的 embedding 之和，真的是模型内部使用的输入吗？"
+  },
+  "30": {
+    "file": "r3-visual-30.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：第十二部分：把整节课串起来"
+  },
+  "31": {
+    "file": "r3-visual-31.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：45. 基础数学与 Python 练习"
+  },
+  "32": {
+    "file": "r3-visual-32.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：47. GPT-2 核心概念小测"
+  },
+  "33": {
+    "file": "r3-visual-33.png",
+    "alt": "ChatGPT 生成的交互图 (截图)：最终心智模型"
+  }
+}

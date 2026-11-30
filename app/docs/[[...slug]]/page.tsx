@@ -9,6 +9,7 @@ import { source } from '@/lib/source';
 import { getLesson, getStage, stageUrl } from '@/lib/curriculum';
 import { validateContent } from '@/lib/validate-content';
 import { QUESTION_PATH, trimSlash } from '@/lib/question-path';
+import { ARTICLE, ARTICLE_TOC_DEPTH, tocUpToDepth } from '@/lib/article';
 import { stageContent } from '@/lib/stage-content';
 import { getMDXComponents } from '@/components/mdx';
 import {
@@ -112,7 +113,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       <DocsPage toc={data.toc} full={data.full} breadcrumb={{ enabled: false }}>
         {breadcrumb}
         <DocsTitle>{lesson.title_zh}</DocsTitle>
-        <LessonMeta lessonId={lesson.id} status={data.status} authorReviewedAt={data.author_reviewed_at} questionPath />
+        <LessonMeta lessonId={lesson.id} status={data.status} authorReviewedAt={data.author_reviewed_at} compact />
         <QuestionList
           questions={questionPath.questions}
           titles={Object.fromEntries(questionPath.questions.map((q) => [q.id, tocTitles.get(q.id)]))}
@@ -122,6 +123,21 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           <MDX components={components} />
         </DocsBody>
         <AskPanel lessonTitle={lesson.title_zh} askPrompt={askPromptTemplate(lesson.title_zh)} titles={questionPath.titles} />
+      </DocsPage>
+    );
+  }
+
+  if (data.page_format === ARTICLE) {
+    // Title, goal and status, then the imported body. No top video or mapping; the TOC lists h1 and h2 only.
+    return (
+      <DocsPage toc={tocUpToDepth(data.toc, ARTICLE_TOC_DEPTH)} full={data.full} breadcrumb={{ enabled: false }}>
+        {breadcrumb}
+        <DocsTitle>{lesson.title_zh}</DocsTitle>
+        <LessonMeta lessonId={lesson.id} status={data.status} authorReviewedAt={data.author_reviewed_at} compact />
+        <DocsBody data-ask-scope="">
+          <MDX components={components} />
+        </DocsBody>
+        <AskPanel lessonTitle={lesson.title_zh} askPrompt={askPromptTemplate(lesson.title_zh)} titles={{}} />
       </DocsPage>
     );
   }
