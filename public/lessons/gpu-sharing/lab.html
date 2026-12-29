@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU 借用策略实验</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fcfcfc;
+  --fg: #0d0d0d;
+  --muted: #5d5d5d;
+  --line: #e2e2e2;
+  --grid: #ededed;
+  --surface: #f6f6f6;
+  --blue: #5695ef;
+  --link: #2563b5;
+  --positive: #087b36;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  --radius: 16px;
+  --radius-inner: 9px;
+  --space: 8px;
+  --body: 16px;
+  --caption: 14px;
+  --heading: 18px;
+  --metric: 28px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg:#212121; --fg:#f0f0f0; --muted:#b5b5b5; --line:#424242; --grid:#353535; --surface:#2b2b2b; --blue:#659cf0; --link:#94baf9; --positive:#72ce92; }
+}
+:root[data-theme="light"] {color-scheme:light;--bg:#fcfcfc;--fg:#0d0d0d;--muted:#5d5d5d;--line:#e2e2e2;--grid:#ededed;--surface:#f6f6f6;--blue:#5695ef;--link:#2563b5;--positive:#087b36;}
+:root[data-theme="dark"] {color-scheme:dark;--bg:#212121;--fg:#f0f0f0;--muted:#b5b5b5;--line:#424242;--grid:#353535;--surface:#2b2b2b;--blue:#659cf0;--link:#94baf9;--positive:#72ce92;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--body)/1.6 var(--font);-webkit-font-smoothing:antialiased}
+button,select{font:inherit;color:inherit;background:transparent}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
+button{cursor:pointer;border:0}button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+h1,h2,h3,p{margin:0}h1{font-size:22px;font-weight:600;line-height:1.35}h2{font-size:var(--heading);font-weight:600;line-height:1.4}h3{font-size:16px;font-weight:600;line-height:1.5}p+p{margin-top:12px}
+.caption,.muted{color:var(--muted);font-size:var(--caption);font-weight:400;line-height:1.55}
+.positive{color:var(--positive)}.strong{font-weight:600}
+.panel{border:1px solid var(--line);border-radius:var(--radius);padding:19px 20px;background:var(--bg);min-width:0}
+.stack{display:flex;flex-direction:column;gap:16px}.row{display:flex;align-items:center;gap:10px}.spread{justify-content:space-between}.divider{border:0;border-top:1px solid var(--line);margin:0}
+/* Metric grid: labels, prominent numbers, supporting notes. No individual boxes. */
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.metric{min-width:0;display:flex;flex-direction:column;gap:8px}.metric-label{color:var(--muted);font-size:16px;line-height:1.45}.metric-value{font-size:var(--metric);font-weight:650;line-height:1.2;letter-spacing:-.45px;font-variant-numeric:tabular-nums}.metric-note{font-size:15px;color:var(--muted);line-height:1.45;min-height:22px}.metric-note.positive{color:var(--positive)}
+input[type=range]{width:100%;margin:8px 0 0;accent-color:var(--link);cursor:pointer}
+output{font-variant-numeric:tabular-nums;font-weight:600}
+.marks{display:flex;justify-content:space-between}
+.marks button{color:var(--link);min-width:28px;padding:2px 0;font-size:14px}
+#checks .row{gap:8px;font-size:15px}
+#checks strong{white-space:nowrap}
+#reset{color:var(--link);font-size:14px;align-self:flex-start;padding:0}
+@media(max-width:480px){
+  .panel{padding:14px}
+  .stack{gap:12px}
+  .metric-grid{gap:12px}
+  .metric-value{font-size:21px}
+  .metric-label,#checks .row{font-size:14px}
+}
+#queue{display:block;max-width:500px;margin:0 auto} .metric-grid{align-items:end} .marks button{border-radius:6px;background:var(--surface);min-width:38px} .marks button:hover{outline:1px solid var(--blue)}
+</style>
+</head>
+<body>
+<main class="panel stack">
+  <header>
+    <h2>GPU 借用策略实验</h2>
+    <p class="caption">总共 100 张 GPU，每秒 90 条请求，归还耗时 20 秒。拖动滑块或点击下方数值。</p>
+  </header>
+  <div>
+    <label for="borrow" class="row spread">借出 GPU <output id="count" for="borrow"></output></label>
+    <input type="range" min="0" max="40" value="40" id="borrow">
+    <div class="marks" data-input="borrow"><button>0</button><button>10</button><button>20</button><button>40</button></div>
+  </div>
+  <div>
+    <label for="load" class="row spread">副本准备时间 <output id="seconds" for="load"></output></label>
+    <input type="range" min="0" max="70" value="70" id="load">
+    <div class="marks" data-input="load"><button>0</button><button>25</button><button>70</button></div>
+  </div>
+  <svg font-family="-apple-system-body, ui-sans-serif, -apple-system, system-ui, &quot;Segoe UI&quot;, Helvetica, &quot;Apple Color Emoji&quot;, Arial, sans-serif, &quot;Segoe UI Emoji&quot;, &quot;Segoe UI Symbol&quot;" font-weight="400" data-d-component="svg" fill="currentColor" id="queue" role="img" aria-label="积压变化曲线" viewBox="0 0 350 201" width="100%" xmlns="http://www.w3.org/2000/svg"><path d="M40 160 H330" stroke="#94a3b8" stroke-opacity=".2"/><text x="33" y="164" font-size="10" text-anchor="end" fill="currentColor">0</text><path d="M40 118.33333333333334 H330" stroke="#94a3b8" stroke-opacity=".2"/><text x="33" y="122.33333333333334" font-size="10" text-anchor="end" fill="currentColor">900</text><path d="M40 76.66666666666667 H330" stroke="#94a3b8" stroke-opacity=".2"/><text x="33" y="80.66666666666667" font-size="10" text-anchor="end" fill="currentColor">1800</text><path d="M40 35 H330" stroke="#94a3b8" stroke-opacity=".2"/><text x="33" y="39" font-size="10" text-anchor="end" fill="currentColor">2700</text><path d="M40 160 V21 M40 160 H336" stroke="currentColor" stroke-opacity=".5" fill="none"/><rect x="185" y="25" width="145" height="135" fill="#dc2626" fill-opacity=".045"/><path d="M185 25 V160" stroke="#dc2626" stroke-dasharray="4 3"/><path id="area" d="M40 160 L112.5 35 L330 160 Z" fill="#3b82f6" fill-opacity=".1"/><path id="trend" d="M40 160 L112.5 35 L330 160 H330" stroke="#3b82f6" stroke-width="2.5" fill="none"/><circle id="peak" cx="112.5" cy="35" r="4" fill="#3b82f6"/><text id="backlog" x="112.5" y="25" font-size="11" text-anchor="middle" font-weight="600" fill="#3b82f6">2700 条</text><text x="40" y="12" font-size="10" fill="currentColor">积压（条）</text><text x="189" y="18" font-size="10" fill="#dc2626">180 秒限制</text><text x="40" y="178" text-anchor="middle" font-size="10" fill="currentColor">0</text><text x="112.5" y="178" text-anchor="middle" font-size="10" fill="currentColor">90</text><text x="185" y="178" text-anchor="middle" font-size="10" fill="currentColor">180</text><text x="257.5" y="178" text-anchor="middle" font-size="10" fill="currentColor">270</text><text x="330" y="178" text-anchor="middle" font-size="10" fill="currentColor">360</text><text x="331" y="193" font-size="10" text-anchor="end" fill="currentColor">时间（秒）</text></svg>
+  <hr class="divider">
+  <div id="results" class="metric-grid" aria-live="polite"></div>
+  <div id="checks">
+    <div class="row spread">180 秒内清空积压<strong id="drain"></strong></div>
+    <div class="row spread">就绪时首位用户用时不超过 10 秒<strong id="wait"></strong></div>
+  </div>
+  <button id="reset">恢复默认参数</button>
+</main>
+<script>
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function metricGrid(items){return items.map(m=>`<div class="metric"><div class="metric-label">${esc(m.label)}</div><div class="metric-value">${esc(m.value)}</div>${m.note?`<div class="metric-note${m.positive?' positive':''}">${esc(m.note)}</div>`:''}</div>`).join('')}
+const byId = id => document.getElementById(id)
+function condition(id, met) {
+  byId(id).textContent = met ? '满足' : '不满足'
+  byId(id).classList.toggle('positive', met)
+}
+function show() {
+  const borrow = Number(byId('borrow').value)
+  const load = Number(byId('load').value)
+  const ready = borrow ? 20 + load : 0
+  const queue = Math.max(0, 90 - (100 - borrow)) * ready
+  const cleared = queue ? ready + Math.ceil(queue / (100 - 90)) : 0
+  const first = Math.ceil((queue + 1) / 100)
+  const x = 40 + ready * 290 / 360
+  const y = 160 - queue * 125 / 2700
+  const end = 40 + cleared * 290 / 360
+  const path = 'M40 160 L' + x + ' ' + y + ' L' + end + ' 160'
+  byId('area').setAttribute('d',path + ' Z')
+  byId('trend').setAttribute('d',path + ' H330')
+  byId('peak').setAttribute('cx',x)
+  byId('peak').setAttribute('cy',y)
+  byId('backlog').setAttribute('x',Math.max(68,x))
+  byId('backlog').setAttribute('y', y-10)
+  byId('backlog').textContent = queue + ' 条'
+  byId('queue').setAttribute('aria-label','峰值积压 ' + queue + ' 条，' + (queue ? '第 ' + cleared + ' 秒清空' : '没有积压'))
+  byId('count').textContent = borrow + ' 张'
+  byId('seconds').textContent = load + ' 秒'
+  byId('results').innerHTML = metricGrid([
+    {label:'副本就绪', value:borrow ? ready + ' 秒' : '全程在线'},
+    {label:'清空时刻', value:queue ? cleared + ' 秒' : '无积压'},
+    {label:'就绪时首位用户总用时', value:first + ' 秒'},
+    {label:'一小时训练计算机会', value:borrow + ' GPU 小时'}
+  ])
+  condition('drain',cleared <= 180)
+  condition('wait',first <= 10)
+}
+document.querySelectorAll('input').forEach(input=>input.addEventListener('input', show))
+document.querySelectorAll('.marks button').forEach(button=>button.addEventListener('click',()=>{
+  byId(button.parentElement.dataset.input).value = button.textContent
+  show()
+}))
+byId('reset').onclick = () => {
+  byId('borrow').value = 40
+  byId('load').value = 70
+  show()
+}
+show()
+</script>
+</body>
+</html>
